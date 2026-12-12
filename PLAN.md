@@ -2,7 +2,7 @@
 
 Derived from `SPEC.md`. Tick tasks off as they land. Each phase ends with its exit gate from the spec.
 
-**Dev models (D7):** Groq free tier only. Candidates to confirm against your key's `GET https://api.groq.com/openai/v1/models`: `llama-3.1-8b-instant` (small), `llama-3.3-70b-versatile` (mid), `openai/gpt-oss-20b`, `openai/gpt-oss-120b` (large, different family, good judge). Prices and free-tier limits differ across Groq pages, so read them from your console's limits page before filling `config/models.yaml`.
+**Dev models (D7):** Groq free tier. Verified on the key: `openai/gpt-oss-20b` (small), `qwen/qwen3.8-27b` (mid, different family), `openai/gpt-oss-120b` (large). Measured limit per model: 8,000 tokens/minute, 1,000 requests/day, so prompts must stay small. Prices in `config/models.yaml` are list prices; the Qwen price is a placeholder to verify.
 
 ## Phase 0: Audit and precedence registry
 - [x] Project skeleton, venv (Python 3.12), documents copied to `data/documents/`
@@ -22,12 +22,13 @@ Derived from `SPEC.md`. Tick tasks off as they land. Each phase ends with its ex
 - [x] Gate: hybrid recall@8 ≥ 0.85, currency accuracy ≥ 0.9
 
 ## Phase 2: Config and LLM gateway
-- [ ] `models.yaml` loader/validator, env limits
-- [ ] OpenAI and Anthropic adapters
-- [ ] Rate limiter (RPM/TPM), retries, timeouts, fallback, circuit breaker
-- [ ] Micro-dollar cost ledger with reserve/settle
-- [ ] `tools/fake_provider` (both APIs, injectable faults)
-- [ ] Gateway tests and 50-parallel load check
+- [x] `models.yaml` loader/validator, env limits (`config.py`)
+- [x] OpenAI and Anthropic adapters (`adapters.py`)
+- [x] Rate limiter (RPM/TPM/RPD), retries, timeouts, fallback, circuit breaker (`limiter.py`, `gateway.py`)
+- [x] Micro-dollar cost ledger with reserve/settle (`cost.py`)
+- [x] Fake provider with fault injection (`fake_provider.py`)
+- [x] Gateway tests, 50-parallel load check (`tools/loadtest_gateway.py`, `reports/gateway_load.md`)
+- [x] Gate: 0 provider-limit violations, exact totals, clean budget stop, fallback under chaos
 
 ## Phase 3: Pipeline and API
 - [ ] Prompts and the 5 steps; verify step
