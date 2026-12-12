@@ -244,3 +244,23 @@ def test_real_models_yaml_is_valid():
     models = load_models()
     assert {"gpt-oss-20b", "qwen-27b", "gpt-oss-120b"} <= set(models)
     assert all(m.tpm == 8000 for m in models.values())
+
+
+async def test_when_every_model_is_merely_busy_the_request_queues_instead_of_failing(fake, build):
+    """Both models allow 1 request per 0.3s window. A burst of 4 must all succeed (queued), not raise rate_limited."""
+    for m in ("a", "b"):
+        fake.set(m, rpm=1, window_s=0.3)
+    gw, led = build([make_cfg("a", rpm=1), make_cfg("b", rpm=1)], rate_window_s=0.3,
+                    rate_fallback_wait_s=0.05, rate_wait_max_s=20)
+    reqs = [led.open_request() for _ in range(4)]
+    out = await asyncio.gather(*(gw.complete(step="s", chain=["a", "b"], system=SYS, user=USER, max_tokens=10,
+                                             temperature=0, request=r) for r in reqs))
+    assert len(out) == 4 and fake.violations == {} and led.reserved == 0
+
+
+async def test_busy_for_longer_than_the_queue_limit_raises_rate_limited(fake, build):
+    gw, led = build([make_cfg("a", rpm=1)], rate_window_s=30, rate_fallback_wait_s=0.01, rate_wait_max_s=0.05)
+    await run(gw, led, ["a"])
+    with pytest.raises(RateLimited):
+        await run(gw, led, ["a"])
+    assert led.reserved == 0

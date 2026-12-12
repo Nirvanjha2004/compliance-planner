@@ -20,6 +20,7 @@ from fastapi.responses import JSONResponse, Response
 class Behavior:
     latency_s: float = 0.0
     reply: str = '{"ok": true}'
+    reply_fn: object = None           # optional callable(request_body: dict) -> str, for scripted pipelines
     in_tokens: int | None = None      # fixed usage; None = derive from the prompt length
     overhead_tokens: int = 0          # added to derived usage, like a provider's chat-template tokens
     out_tokens: int = 20
@@ -83,7 +84,7 @@ class FakeProvider:
             if not self._check_limits(model, b, in_tok + b.out_tokens):
                 return JSONResponse({"error": "provider limit exceeded"}, 429, headers={"retry-after": "0.05"})
             self.log.append((time.monotonic(), model))
-            reply = "" if fault == "empty" else b.reply
+            reply = "" if fault == "empty" else (b.reply_fn(body) if b.reply_fn else b.reply)
             if kind == "openai":
                 return {"choices": [{"message": {"role": "assistant", "content": reply}}],
                         "usage": {"prompt_tokens": in_tok, "completion_tokens": b.out_tokens}}

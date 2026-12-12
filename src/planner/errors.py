@@ -25,8 +25,8 @@ class BudgetExceeded(PlannerError):
         self.scope, self.cap_usd, self.spent_usd, self.needed_usd = scope, cap_usd, spent_usd, needed_usd
         label = "per-request" if scope == "request" else "total"
         super().__init__(
-            f"{label} cost cap of ${cap_usd:.4f} would be exceeded "
-            f"(spent or reserved ${spent_usd:.4f}, next call needs up to ${needed_usd:.4f}); request stopped"
+            f"{label} cost cap of ${cap_usd:.6f} would be exceeded "
+            f"(spent or reserved ${spent_usd:.6f}, next call needs up to ${needed_usd:.6f}); request stopped"
         )
 
 
@@ -47,9 +47,11 @@ class ProviderError(Exception):
 
     RETRYABLE = {"rate_limit", "timeout", "server", "connection"}
 
-    def __init__(self, kind: str, message: str, status: int | None = None, retry_after: float | None = None):
+    def __init__(self, kind: str, message: str, status: int | None = None, retry_after: float | None = None,
+                 local: bool = False):
         super().__init__(message)
         self.kind, self.message, self.status, self.retry_after = kind, message, status, retry_after
+        self.local = local  # True: our own limiter said "busy"; the provider was never contacted
 
     @property
     def retryable(self) -> bool:

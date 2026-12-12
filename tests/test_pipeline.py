@@ -1,0 +1,233 @@
+"""Pipeline and API tests with a scripted fake provider (no network). Uses the real index and documents."""
+import json
+import re
+from pathlib import Path
+
+import httpx
+import pytest
+
+from conftest import make_cfg
+from planner.api import AppState, create_app
+from planner.config import Settings
+from planner.cost import Ledger
+from planner.fake_provider import FakeProvider
+from planner.gateway import Gateway
+from planner.parsing import parse_document
+from planner.pipeline import Pipeline, PipelineConfig, extract_json, load_step_models
+from planner.registry import Registry
+from planner.retrieval import Retriever
+from planner.textnorm import quote_in_text
+
+ROOT = Path(__file__).resolve().parent.parent
+if not (ROOT / "data" / "index" / "vectors.npy").exists():
+    pytest.skip("search index not built (python -m planner.ingest)", allow_module_level=True)
+
+SCENARIO = "A stockbroker wants to let its retail clients run their own Python strategies through its trading API. What must it do?"
+
+
+@pytest.fixture(scope="module")
+def retriever():
+    return Retriever()
+
+
+def script(draft="good", verify="supported", analyze_ok=True):
+    """Scripted replies keyed on the `[step: x]` tag in the system prompt."""
+    def fn(body):
+        system, user = body["messages"][0]["content"], body["messages"][1]["content"]
+        if "[step: analyze]" in system:
+            if not analyze_ok:
+                return "sorry, no json here"
+            return json.dumps({"actors": ["stock broker"], "activities": ["client algos via API"],
+                               "sub_questions": ["What must a broker do to offer API algo trading to retail clients?"],
+                               "search_queries": ["retail client API algo broker responsibilities", "static IP whitelisted API key"]})
+        if "[step: select]" in system:
+            ids = re.findall(r"^\[([^\]]+)\]", user, re.M)[:3]
+            return json.dumps({"selected": [{"id": i, "reason": "relevant"} for i in ids]})
+        if "[step: draft]" in system:
+            chunks = re.findall(r"\[CHUNK (\S+?)\][^\n]*\n(.*?)(?=\n\n\[CHUNK|\Z)", user, re.S)
+            cid, text = chunks[0]
+            words = text.split()
+            quote = " ".join(words[:14])
+            if draft == "good":
+                ev = [{"chunk_id": cid, "quote": quote}]
+            elif draft == "invented_quote":
+                ev = [{"chunk_id": cid, "quote": "Brokers shall pay a fee of one crore rupees to the Exchange for every algo"}]
+            elif draft == "unknown_chunk":
+                ev = [{"chunk_id": "99-p9-09", "quote": quote}]
+            return json.dumps({
+                "plan": [{"step": "Register the algo with the exchange", "why": "Required by the operational modalities.", "evidence": ev}],
+                "not_allowed": [{"what": "Open APIs", "alternative": "Client-specific API key with whitelisted IP", "evidence": ev}],
+                "open_questions": [{"question": "Is a fee payable?", "why_unclear": "Documents are silent."}]})
+        if "[step: verify]" in system:
+            n = len(re.findall(r"^Item \d+", user, re.M))
+            return json.dumps({"verdicts": [{"i": i, "verdict": verify} for i in range(n)]})
+        return "{}"
+    return fn
+
+
+@pytest.fixture
+def make_app(retriever):
+    def _make(fake: FakeProvider, models=None, **settings_kw):
+        import httpx as hx
+        models = models or [make_cfg("small", price=(0.075, 0.3)), make_cfg("big", price=(0.15, 0.6))]
+        s = Settings(max_cost_per_request_usd=settings_kw.pop("per_request", 1.0),
+                     total_budget_usd=settings_kw.pop("total", 50.0), backoff_base_s=0.001, backoff_cap_s=0.005, **settings_kw)
+        led = Ledger(s.total_budget_usd, s.max_cost_per_request_usd)
+        gw = Gateway({m.id: m for m in models}, s, led, hx.AsyncClient(transport=hx.ASGITransport(app=fake.app)))
+        cfg = PipelineConfig.load()
+        pipe = Pipeline(gw, retriever, Registry.load(), cfg, load_step_models(gw, cfg.steps, ROOT / "nope.yaml"))
+        return pipe, gw, led, AppState(s, led, gw, pipe, 60.0)
+    return _make
+
+
+def scripted_fake(**kw):
+    fp = FakeProvider()
+    for m in ("small", "big"):
+        fp.set(m, reply_fn=script(**kw), overhead_tokens=40, out_tokens=150)
+    return fp
+
+
+async def test_happy_path_every_citation_is_verbatim_on_the_real_page(make_app):
+    pipe, gw, led, _ = make_app(scripted_fake())
+    req = led.open_request()
+    out, trace = await pipe.run(SCENARIO, req)
+    assert out.plan and out.not_allowed and out.open_questions
+    assert trace.dropped_claims == [] and trace.dropped_evidence == 0
+    for c in [c for p in out.plan for c in p.citations] + [c for n in out.not_allowed for c in n.citations]:
+        pages = {p.page: p.text for p in parse_document(ROOT / "data" / "documents" / c.document)}
+        assert c.page in pages and quote_in_text(c.quote, pages[c.page])   # checked against the raw PDF text
+    assert out.usage.cost_usd == req.cost_usd == led.spent / 1_000_000 and led.reserved == 0
+    assert [m.step for m in out.usage.models] == ["analyze", "select", "draft", "verify"]
+    assert out.usage.input_tokens > 0 and out.usage.latency_ms >= 0
+
+
+async def test_invented_quote_is_dropped_and_reported_as_unsubstantiated(make_app):
+    pipe, gw, led, _ = make_app(scripted_fake(draft="invented_quote"))
+    out, trace = await pipe.run(SCENARIO, led.open_request())
+    assert out.plan == [] and out.not_allowed == []
+    assert len(trace.dropped_claims) == 2 and trace.dropped_evidence == 2
+    texts = [q.question for q in out.open_questions]
+    assert any("Could not be substantiated" in t for t in texts) and any("fee payable" in t for t in texts)
+
+
+async def test_unknown_chunk_id_is_dropped(make_app):
+    pipe, gw, led, _ = make_app(scripted_fake(draft="unknown_chunk"))
+    out, trace = await pipe.run(SCENARIO, led.open_request())
+    assert out.plan == [] and trace.dropped_evidence == 2
+
+
+async def test_claims_judged_unsupported_are_dropped(make_app):
+    pipe, gw, led, _ = make_app(scripted_fake(verify="unsupported"))
+    out, trace = await pipe.run(SCENARIO, led.open_request())
+    assert out.plan == [] and out.not_allowed == [] and len(trace.dropped_claims) == 2
+
+
+async def test_partial_verdict_is_kept(make_app):
+    pipe, gw, led, _ = make_app(scripted_fake(verify="partial"))
+    out, _ = await pipe.run(SCENARIO, led.open_request())
+    assert len(out.plan) == 1
+
+
+async def test_analyze_failure_falls_back_to_searching_the_scenario(make_app):
+    pipe, gw, led, _ = make_app(scripted_fake(analyze_ok=False))
+    out, trace = await pipe.run(SCENARIO, led.open_request())
+    assert out.plan and trace.repairs == 1 and trace.analysis["queries"] == []
+
+
+async def test_invalid_json_is_repaired_once(make_app):
+    fp = scripted_fake()
+    good = fp.behaviors["big"].reply_fn
+    calls = {"n": 0}
+
+    def flaky(body):
+        if "[step: draft]" in body["messages"][0]["content"] and calls["n"] == 0:
+            calls["n"] += 1
+            return "Here is the plan: not json"
+        return good(body)
+    for m in ("small", "big"):
+        fp.set(m, reply_fn=flaky)
+    pipe, gw, led, _ = make_app(fp)
+    out, trace = await pipe.run(SCENARIO, led.open_request())
+    assert out.plan and trace.repairs == 1
+
+
+def test_extract_json_handles_fences_and_chatter():
+    assert extract_json('Sure!\n```json\n{"a": {"b": "}"}, "c": [1]}\n```\nbye') == {"a": {"b": "}"}, "c": [1]}
+    with pytest.raises(ValueError):
+        extract_json("no json")
+
+
+# ------------------------------------------------------------------ HTTP API
+
+async def client(app_state):
+    app = create_app(app_state)
+    await app.router.startup() if False else None
+    app.state.s = app_state
+    return httpx.AsyncClient(transport=httpx.ASGITransport(app=app, raise_app_exceptions=False), base_url="http://t")
+
+
+async def test_api_200_shape_and_headers(make_app):
+    _, _, led, st = make_app(scripted_fake())
+    async with await client(st) as c:
+        r = await c.post("/v1/plan", json={"scenario": SCENARIO, "max_cost_usd": 0.05})
+        assert r.status_code == 200 and r.headers["x-request-id"]
+        body = r.json()
+        assert set(body) == {"plan", "not_allowed", "open_questions", "usage"}
+        assert set(body["plan"][0]) == {"step", "why", "citations"}
+        assert set(body["plan"][0]["citations"][0]) == {"document", "page", "quote"}
+        assert set(body["usage"]) == {"cost_usd", "input_tokens", "output_tokens", "latency_ms", "models"}
+        assert (await c.get("/healthz")).json()["status"] == "ok"
+        assert (await c.get("/v1/usage")).json()["spent_usd"] > 0
+
+
+@pytest.mark.parametrize("payload", [{"scenario": ""}, {"scenario": "   "}, {}, {"scenario": "x", "max_cost_usd": -1},
+                                      {"scenario": "x" * 4001}])
+async def test_api_rejects_bad_requests_with_error_body(make_app, payload):
+    _, _, _, st = make_app(scripted_fake())
+    async with await client(st) as c:
+        r = await c.post("/v1/plan", json=payload)
+        assert r.status_code == 422 and r.json()["error"]["type"] == "invalid_request" and r.json()["error"]["message"]
+
+
+async def test_api_budget_cap_returns_402_and_spends_nothing_beyond_it(make_app):
+    pipe, gw, led, st = make_app(scripted_fake(), models=[make_cfg("small", price=(500, 500)), make_cfg("big", price=(900, 900))])
+    async with await client(st) as c:
+        r = await c.post("/v1/plan", json={"scenario": SCENARIO, "max_cost_usd": 0.01})
+        assert r.status_code == 402 and r.json()["error"]["type"] == "budget_exceeded"
+        assert led.spent <= 10_000 and led.reserved == 0
+
+
+async def test_api_total_budget_env_cap_returns_402(make_app):
+    _, _, led, st = make_app(scripted_fake(), total=0.0005)
+    async with await client(st) as c:
+        codes = [(await c.post("/v1/plan", json={"scenario": SCENARIO})).status_code for _ in range(3)]
+        assert 402 in codes and led.spent <= led.total_budget and led.reserved == 0
+
+
+async def test_api_provider_outage_returns_502_with_clean_body(make_app):
+    fp = scripted_fake()
+    fp.set("small", always="500")
+    fp.set("big", always="500")
+    _, _, led, st = make_app(fp, max_attempts=1)
+    async with await client(st) as c:
+        r = await c.post("/v1/plan", json={"scenario": SCENARIO})
+        assert r.status_code == 502 and r.json()["error"]["type"] == "upstream_error"
+        assert "Traceback" not in r.text and led.reserved == 0
+
+
+async def test_api_25_parallel_requests_all_succeed_with_exact_totals(make_app):
+    import asyncio
+    _, _, led, st = make_app(scripted_fake())
+    async with await client(st) as c:
+        rs = await asyncio.gather(*(c.post("/v1/plan", json={"scenario": SCENARIO}) for _ in range(25)))
+    assert all(r.status_code == 200 for r in rs)
+    assert abs(sum(r.json()["usage"]["cost_usd"] for r in rs) - led.spent / 1e6) < 1e-9
+    assert led.input_tokens == sum(r.json()["usage"]["input_tokens"] for r in rs) and led.reserved == 0
+
+
+def test_chunk_ids_with_unicode_hyphens_and_brackets_are_normalised():
+    from planner.pipeline import norm_chunk_id
+    assert norm_chunk_id("01‑p2‑02") == "01-p2-02"
+    assert norm_chunk_id("[CHUNK 05-p11-03]") == "05-p11-03"
+    assert norm_chunk_id(" 11-P48-01 ") == "11-p48-01"
+    assert norm_chunk_id(None) is None and norm_chunk_id(7) is None

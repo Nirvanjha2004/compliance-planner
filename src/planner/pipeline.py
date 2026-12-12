@@ -1,0 +1,318 @@
+"""The planning pipeline: analyze -> retrieve -> select -> draft -> verify.
+
+The LLM never writes document names or page numbers. It names a chunk id and copies a quote; the system
+looks up the document and page and checks the quote verbatim against that page's text.
+"""
+from __future__ import annotations
+
+import asyncio
+import json
+import re
+import time
+from dataclasses import dataclass, field
+from pathlib import Path
+
+import yaml
+
+from . import prompts
+from .config import ROOT, ConfigError
+from .cost import RequestLedger
+from .errors import BudgetExceeded, PlannerError, UpstreamError
+from .gateway import Gateway
+from .parsing import doc_number
+from .registry import Registry
+from .retrieval import Retriever
+from .schemas import Citation, ModelUse, NotAllowed, OpenQuestion, PlanResponse, PlanStep, Usage
+from .textnorm import clean, collapse_ws, quote_in_text
+
+
+# ---------------------------------------------------------------- configuration
+
+@dataclass
+class PipelineConfig:
+    steps: list[str]
+    step_tokens: dict[str, int]
+    candidates: int
+    snippet_chars: int
+    max_selected: int
+    chunk_chars: int
+    request_timeout_s: float
+
+    @classmethod
+    def load(cls, path: Path | None = None) -> "PipelineConfig":
+        raw = yaml.safe_load((path or ROOT / "config" / "app.yaml").read_text(encoding="utf-8"))
+        r = raw["retrieval"]
+        return cls(raw["steps"], raw["step_params"], r["candidates"], r["snippet_chars"], r["max_selected"],
+                   r["chunk_chars"], float(raw.get("request_timeout_s", 300)))
+
+
+@dataclass
+class StepModel:
+    model: str
+    fallbacks: list[str] = field(default_factory=list)
+
+
+def load_step_models(gateway: Gateway, steps: list[str], path: Path | None = None) -> dict[str, StepModel]:
+    """config/selected.yaml (written by `optimize`), else the baseline: the priciest model on every step."""
+    path = path or ROOT / "config" / "selected.yaml"
+    if path.exists():
+        raw = (yaml.safe_load(path.read_text(encoding="utf-8")) or {}).get("steps", {})
+        out = {}
+        for s in steps:
+            if s not in raw:
+                raise ConfigError(f"{path.name}: no model chosen for step '{s}'")
+            m = raw[s]
+            for mid in [m["model"], *m.get("fallbacks", [])]:
+                if mid not in gateway.models:
+                    raise ConfigError(f"{path.name}: step '{s}' uses unknown model '{mid}'")
+            out[s] = StepModel(m["model"], list(m.get("fallbacks", [])))
+        return out
+    import os
+    strongest = os.environ.get("BASELINE_MODEL") or max(gateway.models.values(), key=lambda m: m.price_sum).id
+    if strongest not in gateway.models:
+        raise ConfigError(f"BASELINE_MODEL {strongest!r} is not a configured model id")
+    return {s: StepModel(strongest) for s in steps}
+
+
+# ---------------------------------------------------------------- helpers
+
+def extract_json(text: str) -> dict:
+    """First balanced JSON object in `text` (tolerates code fences and chatter)."""
+    text = re.sub(r"```(?:json)?", "", text)
+    start = text.find("{")
+    if start < 0:
+        raise ValueError("no JSON object found")
+    depth, in_str, esc = 0, False, False
+    for i in range(start, len(text)):
+        ch = text[i]
+        if in_str:
+            if esc:
+                esc = False
+            elif ch == "\\":
+                esc = True
+            elif ch == '"':
+                in_str = False
+        elif ch == '"':
+            in_str = True
+        elif ch == "{":
+            depth += 1
+        elif ch == "}":
+            depth -= 1
+            if depth == 0:
+                obj = json.loads(text[start:i + 1])
+                if not isinstance(obj, dict):
+                    raise ValueError("JSON is not an object")
+                return obj
+    raise ValueError("unterminated JSON object")
+
+
+def norm_chunk_id(x) -> str | None:
+    """Models sometimes write ids with non-breaking hyphens, brackets or spaces ("[01\u2011p2\u201102]")."""
+    if not isinstance(x, str):
+        return None
+    t = clean(x).lower().replace("chunk", "").strip().strip("[]() ").replace(" ", "")
+    return t or None
+
+
+def _str_list(v, limit: int) -> list[str]:
+    return [collapse_ws(str(x)) for x in (v if isinstance(v, list) else []) if str(x).strip()][:limit]
+
+
+@dataclass
+class Trace:
+    """Internal bookkeeping for evaluation and debugging. Not part of the API response."""
+    analysis: dict = field(default_factory=dict)
+    candidates: list[str] = field(default_factory=list)
+    selected: list[str] = field(default_factory=list)
+    dropped_evidence: int = 0
+    dropped_claims: list[dict] = field(default_factory=list)
+    verify_skipped: bool = False
+    repairs: int = 0
+    steps_model: dict[str, str] = field(default_factory=dict)
+
+
+# ---------------------------------------------------------------- pipeline
+
+class Pipeline:
+    def __init__(self, gateway: Gateway, retriever: Retriever, registry: Registry, cfg: PipelineConfig,
+                 step_models: dict[str, StepModel]):
+        self.gw, self.retriever, self.registry, self.cfg, self.step_models = gateway, retriever, registry, cfg, step_models
+
+    # -- one LLM step with JSON output and a single repair attempt
+    async def _llm_json(self, step: str, system: str, user: str, req: RequestLedger, trace: Trace) -> dict:
+        sm = self.step_models[step]
+        chain = self.gw.chain_for(sm.model, sm.fallbacks)
+        tokens = self.cfg.step_tokens[step]
+        text = user
+        for attempt in (0, 1):
+            res = await self.gw.complete(step=step, chain=chain, system=system, user=text, max_tokens=tokens,
+                                         temperature=0.0, request=req)
+            trace.steps_model[step] = res.model_id
+            try:
+                return extract_json(res.text)
+            except (ValueError, json.JSONDecodeError):
+                if attempt == 1:
+                    raise UpstreamError(f"step '{step}' returned invalid JSON twice")
+                trace.repairs += 1
+                text = user + prompts.REPAIR_SUFFIX
+        raise AssertionError("unreachable")
+
+    def _label(self, doc: str) -> str:
+        d = self.registry.get(doc)
+        return f"{doc_number(doc)} {d.issuer} {d.date}"
+
+    async def run(self, scenario: str, req: RequestLedger) -> tuple[PlanResponse, Trace]:
+        t0 = time.monotonic()
+        trace = Trace()
+
+        # 1. analyze
+        try:
+            analysis = await self._llm_json("analyze", prompts.ANALYZE_SYSTEM,
+                                            f"<scenario>\n{scenario}\n</scenario>", req, trace)
+        except UpstreamError:
+            analysis = {}  # fall back to searching with the scenario itself
+        queries = _str_list(analysis.get("search_queries"), 6)
+        subq = _str_list(analysis.get("sub_questions"), 5) or [scenario[:300]]
+        trace.analysis = {"actors": _str_list(analysis.get("actors"), 5), "sub_questions": subq, "queries": queries}
+
+        # 2. retrieve (CPU work: keep it off the event loop)
+        hits = await asyncio.to_thread(self.retriever.search, queries + subq + [scenario[:400]],
+                                       self.cfg.candidates)
+        trace.candidates = [h.chunk_id for h in hits]
+
+        # 3. select
+        chosen = await self._select(scenario, subq, hits, req, trace)
+        trace.selected = [c["chunk_id"] for c in chosen]
+
+        # 4. draft
+        draft = await self._llm_json("draft", prompts.DRAFT_SYSTEM, self._draft_prompt(scenario, chosen), req, trace)
+
+        # 5. verify
+        plan, not_allowed, open_q = await self._verify(draft, {c["chunk_id"]: c for c in chosen}, req, trace)
+
+        usage = Usage(
+            cost_usd=req.cost_usd, input_tokens=req.input_tokens, output_tokens=req.output_tokens,
+            latency_ms=int((time.monotonic() - t0) * 1000),
+            models=[ModelUse(step=s, model=trace.steps_model[s]) for s in self.cfg.steps if s in trace.steps_model])
+        return PlanResponse(plan=plan, not_allowed=not_allowed, open_questions=open_q, usage=usage), trace
+
+    # -- select
+    async def _select(self, scenario, subq, hits, req, trace) -> list[dict]:
+        top = [h.chunk for h in hits]
+        lines = []
+        for c in top:
+            lines.append(f"[{c['chunk_id']}] {self._label(c['document'])} status={c['status']} p.{c['page']}: "
+                         f"{collapse_ws(c['text'])[:self.cfg.snippet_chars]}")
+        user = ("Sub-questions:\n" + "\n".join(f"- {q}" for q in subq) +
+                f"\n\nCandidate chunks:\n" + "\n".join(lines))
+        system = prompts.SELECT_SYSTEM.format(max_chunks=self.cfg.max_selected)
+        ids: list[str] = []
+        try:
+            out = await self._llm_json("select", system, user, req, trace)
+            for s in out.get("selected", []) if isinstance(out.get("selected"), list) else []:
+                cid = norm_chunk_id(s.get("id") if isinstance(s, dict) else s)
+                if cid and cid in {c["chunk_id"] for c in top} and cid not in ids:
+                    ids.append(cid)
+        except UpstreamError:
+            pass
+        if not ids:  # the model gave nothing usable: take the best-ranked chunks
+            ids = [c["chunk_id"] for c in top[:self.cfg.max_selected]]
+        by_id = {c["chunk_id"]: c for c in top}
+        return [by_id[i] for i in ids[:self.cfg.max_selected]]
+
+    # -- draft prompt
+    def _draft_prompt(self, scenario: str, chosen: list[dict]) -> str:
+        docs = dict.fromkeys(c["document"] for c in chosen)
+        status_lines = []
+        for doc in docs:
+            d = self.registry.get(doc)
+            extra = []
+            if d.superseded_by:
+                extra.append("superseded by " + ", ".join(doc_number(x) for x in d.superseded_by))
+            if d.amended_by:
+                extra.append("amended by " + ", ".join(self._label(x) for x in d.amended_by))
+            if d.amends:
+                extra.append("amends " + ", ".join(doc_number(x) for x in d.amends))
+            if not d.binding:
+                extra.append("non-binding FAQ")
+            status_lines.append(f"- {self._label(doc)} \"{d.title}\": {d.status}" + (f" ({'; '.join(extra)})" if extra else ""))
+        blocks = [f"[CHUNK {c['chunk_id']}] document {self._label(c['document'])}, page {c['page']}, "
+                  f"status {c['status']}\n{c['text'][:self.cfg.chunk_chars]}" for c in chosen]
+        return (f"<scenario>\n{scenario}\n</scenario>\n\nDocument status:\n" + "\n".join(status_lines) +
+                "\n\nEvidence chunks:\n\n" + "\n\n".join(blocks))
+
+    # -- verify
+    def _check_evidence(self, evs, allowed: dict[str, dict], trace: Trace) -> list[tuple[dict, str]]:
+        """Keep only evidence whose chunk was shown to the model and whose quote is verbatim on that page."""
+        kept = []
+        for e in evs if isinstance(evs, list) else []:
+            if not isinstance(e, dict):
+                continue
+            cid, quote = norm_chunk_id(e.get("chunk_id")), e.get("quote")
+            chunk = allowed.get(cid) if cid else None
+            if (chunk is None or not isinstance(quote, str)
+                    or not quote_in_text(quote, self.retriever.page_text[(chunk["document"], chunk["page"])])):
+                trace.dropped_evidence += 1
+                continue
+            kept.append((chunk, collapse_ws(quote)))
+        return kept
+
+    @staticmethod
+    def _citations(kept) -> list[Citation]:
+        seen, out = set(), []
+        for chunk, quote in kept:
+            key = (chunk["document"], chunk["page"], quote)
+            if key not in seen:
+                seen.add(key)
+                out.append(Citation(document=chunk["document"], page=chunk["page"], quote=quote))
+        return out
+
+    async def _verify(self, draft: dict, allowed: dict, req: RequestLedger, trace: Trace):
+        claims: list[dict] = []  # {"kind", "item", "text", "kept"}
+        for item in draft.get("plan", []) if isinstance(draft.get("plan"), list) else []:
+            if isinstance(item, dict) and item.get("step") and item.get("why"):
+                claims.append({"kind": "plan", "item": item, "text": f"{item['step']} (because: {item['why']})"})
+        for item in draft.get("not_allowed", []) if isinstance(draft.get("not_allowed"), list) else []:
+            if isinstance(item, dict) and item.get("what"):
+                claims.append({"kind": "not_allowed", "item": item,
+                               "text": f"Not allowed: {item['what']}. Allowed alternative: {item.get('alternative', '')}"})
+        for c in claims:  # deterministic check: chunk shown + quote verbatim on its page
+            c["kept"] = self._check_evidence(c["item"].get("evidence"), allowed, trace)
+            if not c["kept"]:
+                trace.dropped_claims.append({"kind": c["kind"], "text": c["text"], "reason": "no verbatim evidence"})
+
+        live = [c for c in claims if c["kept"]]
+        if live:  # LLM check: does the quote actually support the claim?
+            user = "\n\n".join(f"Item {i}\nClaim: {c['text']}\nQuote(s): " + " | ".join(q for _, q in c["kept"][:3])
+                               for i, c in enumerate(live))
+            try:
+                out = await self._llm_json("verify", prompts.VERIFY_SYSTEM, user, req, trace)
+                verdicts = {v.get("i"): v.get("verdict") for v in out.get("verdicts", []) if isinstance(v, dict)}
+                for i, c in enumerate(live):
+                    if verdicts.get(i) == "unsupported":
+                        trace.dropped_claims.append({"kind": c["kind"], "text": c["text"], "reason": "judged unsupported"})
+                        c["kept"] = []
+            except BudgetExceeded:
+                raise
+            except PlannerError:
+                trace.verify_skipped = True
+
+        plan, not_allowed, open_q = [], [], []
+        for c in claims:
+            it = c["item"]
+            if c["kept"]:
+                cites = self._citations(c["kept"])
+                if c["kind"] == "plan":
+                    plan.append(PlanStep(step=collapse_ws(str(it["step"])), why=collapse_ws(str(it["why"])), citations=cites))
+                else:
+                    not_allowed.append(NotAllowed(what=collapse_ws(str(it["what"])),
+                                                  alternative=collapse_ws(str(it.get("alternative", ""))), citations=cites))
+            else:  # never silently lose a point: say the documents did not back it
+                open_q.append(OpenQuestion(
+                    question=f"Could not be substantiated from the documents: {collapse_ws(c['text'])[:300]}",
+                    why_unclear="The supporting quote could not be verified against the cited documents."))
+        for q in draft.get("open_questions", []) if isinstance(draft.get("open_questions"), list) else []:
+            if isinstance(q, dict) and q.get("question"):
+                open_q.append(OpenQuestion(question=collapse_ws(str(q["question"])),
+                                           why_unclear=collapse_ws(str(q.get("why_unclear", "")))))
+        return plan, not_allowed, open_q

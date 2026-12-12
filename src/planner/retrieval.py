@@ -5,6 +5,7 @@ from __future__ import annotations
 import json
 import re
 import sqlite3
+import threading
 from dataclasses import dataclass
 from pathlib import Path
 
@@ -42,9 +43,14 @@ class Retriever:
     def __init__(self, index_dir: Path = INDEX_DIR):
         self.chunks = [json.loads(line) for line in (index_dir / "chunks.jsonl").read_text(encoding="utf-8").splitlines()]
         self.by_id = {c["chunk_id"]: c for c in self.chunks}
+        pages: dict[tuple[str, int], list[str]] = {}
+        for c in self.chunks:
+            pages.setdefault((c["document"], c["page"]), []).append(c["text"])
+        self.page_text = {k: "\n".join(v) for k, v in pages.items()}  # quote verification target
         self.vectors = np.load(index_dir / "vectors.npy")
         self.db = sqlite3.connect(index_dir / "fts.sqlite", check_same_thread=False)
         self._embedder = None
+        self._lock = threading.Lock()
 
     def _embed_query(self, q: str) -> np.ndarray:
         if self._embedder is None:
@@ -64,7 +70,12 @@ class Retriever:
         return list(np.argsort(-sims)[:n])
 
     def search(self, query: str | list[str], k: int = 8, mode: str = "hybrid", currency: bool = True) -> list[Hit]:
-        """mode: bm25 | dense | hybrid. `query` may be a list (e.g. sub-questions): rankings are fused."""
+        """mode: bm25 | dense | hybrid. `query` may be a list (e.g. sub-questions): rankings are fused.
+        Thread-safe: the sqlite connection and the embedder are shared, so searches take turns (milliseconds each)."""
+        with self._lock:
+            return self._search(query, k, mode, currency)
+
+    def _search(self, query: str | list[str], k: int, mode: str, currency: bool) -> list[Hit]:
         queries = [query] if isinstance(query, str) else list(query)
         scores: dict[int, float] = {}
         ranks_b: dict[int, int] = {}

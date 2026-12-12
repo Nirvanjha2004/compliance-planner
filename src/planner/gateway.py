@@ -89,13 +89,23 @@ class Gateway:
                        temperature: float, request: RequestLedger) -> LLMResult:
         errors: list[str] = []
         kinds: list[str] = []
+        only_busy = True  # every failure so far was our own limiter saying "busy", not a provider fault
         usable = [m for m in chain if not self.breakers[m].cooling()] or list(chain)  # all cooling: try anyway
         for pos, model_id in enumerate(usable):
             cfg = self.models[model_id]
             try:
-                return await self._call_model(cfg, step, system, user, max_tokens, temperature, request, pos > 0)
+                return await self._call_model(cfg, step, system, user, max_tokens, temperature, request, pos > 0,
+                                              self.settings.rate_fallback_wait_s)
             except ProviderError as e:
                 errors.append(f"{model_id}: {e.kind}: {e.message}")
+                kinds.append(e.kind)
+                only_busy = only_busy and e.kind == "rate_limit" and e.local
+        if kinds and only_busy:  # nothing is broken, just busy: queue on the first choice instead of failing
+            try:
+                return await self._call_model(self.models[usable[0]], step, system, user, max_tokens, temperature,
+                                              request, False, self.settings.rate_wait_max_s)
+            except ProviderError as e:
+                errors.append(f"{usable[0]} (queued): {e.kind}: {e.message}")
                 kinds.append(e.kind)
         detail = "; ".join(errors)
         if kinds and all(k == "rate_limit" for k in kinds):
@@ -104,7 +114,8 @@ class Gateway:
             raise UpstreamTimeout(f"all models timed out for step '{step}': {detail}")
         raise UpstreamError(f"all models failed for step '{step}': {detail}")
 
-    async def _call_model(self, cfg: ModelCfg, step, system, user, max_tokens, temperature, request, fell_back) -> LLMResult:
+    async def _call_model(self, cfg: ModelCfg, step, system, user, max_tokens, temperature, request, fell_back,
+                          max_wait: float) -> LLMResult:
         s = self.settings
         max_tokens = min(max_tokens, cfg.max_output_tokens)
         est_in = estimate_tokens(system, user, scale=self.input_scale[cfg.id])
@@ -114,7 +125,7 @@ class Gateway:
         for attempt in range(1, s.max_attempts + 1):
             reservation = request.reserve(worst)  # BudgetExceeded propagates: no retry, no fallback
             try:
-                slot = await limiter.acquire(est_in + max_tokens, s.rate_wait_max_s)
+                slot = await limiter.acquire(est_in + max_tokens, max_wait)
             except ProviderError:  # local limiter gave up: not the provider's fault, so no breaker strike
                 request.release(reservation)
                 raise
@@ -164,7 +175,7 @@ class Gateway:
     def _backoff(self, attempt: int, retry_after: float | None) -> float | None:
         s = self.settings
         if retry_after is not None:
-            return retry_after if retry_after <= s.rate_wait_max_s else None
+            return retry_after if retry_after <= s.rate_fallback_wait_s else None
         return random.uniform(0, min(s.backoff_cap_s, s.backoff_base_s * 2 ** (attempt - 1)))
 
     async def aclose(self) -> None:

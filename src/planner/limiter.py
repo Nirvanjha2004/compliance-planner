@@ -68,7 +68,7 @@ class RateLimiter:
                     self._day.append(now)
                     return slot
                 if now - start + wait > max_wait_s:
-                    raise ProviderError("rate_limit", f"would wait {wait:.1f}s for rate-limit capacity (max {max_wait_s:.0f}s)")
+                    raise ProviderError("rate_limit", f"would wait {wait:.1f}s for rate-limit capacity (max {max_wait_s:.0f}s)", local=True)
                 await self._sleep(min(wait, 1.0) + 0.001)
 
     def settle(self, slot: Slot, actual_tokens: int) -> None:

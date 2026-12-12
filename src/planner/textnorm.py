@@ -12,7 +12,7 @@ import unicodedata
 _ZERO_WIDTH = dict.fromkeys(map(ord, "­​‌‍﻿"), None)
 _PUNCT_MAP = {
     ord("‘"): "'", ord("’"): "'", ord("“"): '"', ord("”"): '"',
-    ord("–"): "-", ord("—"): "-", ord("−"): "-", ord(" "): " ",
+    ord("‐"): "-", ord("‑"): "-", ord("‒"): "-", ord("–"): "-", ord("—"): "-", ord("−"): "-", ord(" "): " ",
 }
 MIN_QUOTE_ALNUM = 20
 

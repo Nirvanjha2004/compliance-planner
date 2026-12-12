@@ -104,7 +104,8 @@ class Settings:
     max_attempts: int = 3
     backoff_base_s: float = 0.5
     backoff_cap_s: float = 8.0
-    rate_wait_max_s: float = 30.0
+    rate_fallback_wait_s: float = 8.0   # pass 1: how long to queue on one model before trying the next
+    rate_wait_max_s: float = 90.0       # pass 2: if every model was merely busy, queue this long on the first choice
     breaker_threshold: int = 3
     breaker_cool_s: float = 30.0
     rate_window_s: float = 60.0
@@ -118,7 +119,8 @@ class Settings:
             max_attempts=int(_f("MAX_ATTEMPTS", 3)),
             backoff_base_s=_f("BACKOFF_BASE_S", 0.5),
             backoff_cap_s=_f("BACKOFF_CAP_S", 8.0),
-            rate_wait_max_s=_f("RATE_WAIT_MAX_S", 30.0),
+            rate_fallback_wait_s=_f("RATE_FALLBACK_WAIT_S", 8.0),
+            rate_wait_max_s=_f("RATE_WAIT_MAX_S", 90.0),
             breaker_threshold=int(_f("BREAKER_THRESHOLD", 3)),
             breaker_cool_s=_f("BREAKER_COOL_S", 30.0),
         )
