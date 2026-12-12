@@ -1,0 +1,42 @@
+run 'gemini_baseline' split=dev scenarios=17 models={'analyze': 'gemini-3.5-flash', 'select': 'gemini-3.5-flash', 'draft': 'gemini-3.5-flash', 'verify': 'gemini-3.5-flash'} judge=gemini-3.1-lite
+  s03  not_allowed   ERROR rate_limited: all models are rate limited for step 'draft': gemini-3.5-flash: rate_limit: HTTP
+  s06  amended       cov=1.00 hall=0.00 $0.0034 252187ms
+  s07  amended       ERROR rate_limited: all models are rate limited for step 'analyze': gemini-3.5-flash: rate_limit: HT
+  s04  amended       cov=0.75 hall=0.00 $0.0090 315156ms
+  s01  plan          cov=0.20 hall=0.00 $0.0068 315235ms
+  s09  not_allowed   ERROR rate_limited: all models are rate limited for step 'analyze': gemini-3.5-flash: rate_limit: HT
+  s13  open_question ERROR rate_limited: all models are rate limited for step 'analyze': gemini-3.5-flash: rate_limit: HT
+  s14  open_question ERROR rate_limited: all models are rate limited for step 'analyze': gemini-3.5-flash: rate_limit: HT
+  s10  not_allowed   ERROR rate_limited: all models are rate limited for step 'analyze': gemini-3.5-flash: rate_limit: HT
+  s12  not_allowed   ERROR rate_limited: all models are rate limited for step 'analyze': gemini-3.5-flash: rate_limit: HT
+  s18  plan          ERROR rate_limited: all models are rate limited for step 'analyze': gemini-3.5-flash: rate_limit: HT
+  s20  plan          ERROR rate_limited: all models are rate limited for step 'analyze': gemini-3.5-flash: rate_limit: HT
+  s16  open_question ERROR rate_limited: all models are rate limited for step 'analyze': gemini-3.5-flash: rate_limit: HT
+  s21  plan          ERROR rate_limited: all models are rate limited for step 'analyze': gemini-3.5-flash: rate_limit: HT
+  s23  plan          ERROR rate_limited: all models are rate limited for step 'analyze': gemini-3.5-flash: rate_limit: HT
+  s26  plan          ERROR rate_limited: all models are rate limited for step 'analyze': gemini-3.5-flash: rate_limit: HT
+  s24  not_allowed   ERROR rate_limited: all models are rate limited for step 'analyze': gemini-3.5-flash: rate_limit: HT
+
+{
+  "scenarios": 17,
+  "failed": 14,
+  "accuracy": 0.11470588235294117,
+  "hallucination_rate": 0.0,
+  "raw_unsupported_rate": 0.0,
+  "quality": 0.11470588235294117,
+  "citation_recall": 0.65,
+  "currency_ok_rate": 1.0,
+  "open_flag_rate": null,
+  "cost_per_answer_usd": 0.006382,
+  "cost_p95_usd": 0.008981,
+  "latency_p50_ms": 315156,
+  "latency_p95_ms": 315235,
+  "fallback_answers": 0,
+  "accuracy_by_category": {
+    "plan": 0.03333333333333333,
+    "not_allowed": 0.0,
+    "amended": 0.5833333333333334,
+    "open_question": 0.0
+  }
+}
+judge spend: {'total_budget_usd': 1.0, 'spent_usd': 0.000624, 'reserved_usd': 0.0, 'input_tokens': 4828, 'output_tokens': 351, 'overruns': 0}

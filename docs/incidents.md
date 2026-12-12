@@ -64,6 +64,14 @@ Every wrong answer or failure, with symptom, cause and fix. The write-up (sectio
 - **Judge change:** the judge is now `gemini-3.1-lite`, a different family from the drafters. Scores before and after this change are not directly comparable.
 - **Flaky test noticed:** `test_parallel_load_respects_provider_limits_and_totals_are_exact` failed once and passed on the next five runs. Not yet explained; to investigate before submission.
 
+## I-012 (2026-12-13, Phase 4): the strongest Gemini model has a 20-requests-per-DAY free cap; first clean baseline
+- **Symptom:** baseline on `gemini-3.5-flash` for every step finished only 3 of 17 scenarios; the rest failed `rate_limited`.
+- **Cause:** the 429 text names the metric `generate_content_free_tier_requests` with `limit: 20` and no per-minute qualifier: a daily cap, used up by probing plus this run. One answer needs 4 calls, so the model can serve about 5 answers a day. It cannot be a baseline or part of an optimizer search on the free tier.
+- **Decision:** the baseline is the strongest model that can actually run the evaluation. `gemini-3.5-flash` stays configured (it is valid for serving a few requests, and a real deployment would have paid limits) but is excluded from evaluation and optimization by its `requests_per_day` cap.
+- **First clean result** (dev, 17 scenarios, `gemini-3.5-lite` on all steps, strict, judge `gemini-3.1-lite`): 17/17 completed, 0 fallbacks, about 5 minutes. Accuracy 0.48, hallucination 0.0% final (2.1% before verify dropped claims), quality 0.48, citation recall 0.60, cost $0.0008 per answer, open-question flagging 100%, currency 0.8.
+- **Observation:** the cheaper lite model scores about the same as `gpt-oss-120b` (0.51 on the old prompts, contaminated by fallbacks) at under half the cost. If that holds on the test split, that is evidence the optimizer has something to find.
+- **Still far from the 0.8 target:** the remaining misses are in select and draft (I-007); not retrieval alone.
+
 ## Open quality observations
 - Scenario 1 cites the FAQ (09) for rules that the circulars state; FAQ is non-binding. Candidate fix: stricter `select` rule or a retrieval penalty for FAQ chunks.
 - Scenario 2 cites doc 09 for the black-box/research-analyst rule that doc 01 page 5 states.

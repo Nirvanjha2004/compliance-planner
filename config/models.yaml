@@ -65,5 +65,5 @@ models:
     api_key_env: GEMINI_API_KEY
     model: gemini-3.5-flash
     price_per_million_tokens: {input: 0.30, output: 2.50}     # PLACEHOLDER
-    limits: {requests_per_minute: 5, tokens_per_minute: 250000}
+    limits: {requests_per_minute: 5, tokens_per_minute: 250000, requests_per_day: 20}   # daily cap measured 2026-12-13
     extra_body: {reasoning_effort: low}
