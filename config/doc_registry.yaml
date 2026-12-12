@@ -1,0 +1,149 @@
+# Document registry: which document governs, and how the 16 documents relate.
+# Hand-written from reading the documents (see docs/precedence.md for the evidence).
+# status: in_force | superseded | partial
+#   partial = still in force but specific clauses were changed by `amended_by` (or a
+#             date/timeline in it was overtaken). Chunks of partial docs are NOT demoted
+#             in retrieval, but are tagged so the answer can cite both documents.
+# binding: false for interpretive material (FAQ) that says the circulars prevail.
+as_of: "2026-12-12"
+
+documents:
+  - file: 01_SEBI_2025-02-04_Retail-Algo-Framework.pdf
+    issuer: SEBI
+    kind: circular
+    date: "2025-02-04"
+    title: Safer participation of retail investors in algorithmic trading
+    status: partial
+    amended_by: [02_SEBI_2025-09-30_Glide-Path.pdf]
+    notes: Base framework. Its effective date (Aug 1, 2025) was overtaken by doc 02 (live Oct 1, 2025 with a glide path; mandatory for all brokers from Apr 1, 2026).
+
+  - file: 02_SEBI_2025-09-30_Glide-Path.pdf
+    issuer: SEBI
+    kind: circular
+    date: "2025-09-30"
+    title: Extension of timeline for implementation of the Feb 4, 2025 circular
+    status: in_force
+    amends: [01_SEBI_2025-02-04_Retail-Algo-Framework.pdf, 04_NSE_2025-07-22_Retail-Algo-Covering-Circular.pdf]
+    notes: Sets go-live Oct 1, 2025 for ready brokers, milestones 1-3 and a bar on onboarding from Jan 5, 2026, and applicability to all brokers w.e.f. Apr 1, 2026. Governs timelines over docs 01 and 04.
+
+  - file: 03_NSE_2025-05-05_Implementation-Standards.pdf
+    issuer: NSE
+    kind: circular
+    date: "2025-05-05"
+    title: Implementation standards for safer participation of retail investors in algo trading
+    status: in_force
+    notes: Issued under para 7(a) of doc 01.
+
+  - file: 04_NSE_2025-07-22_Retail-Algo-Covering-Circular.pdf
+    issuer: NSE
+    kind: circular
+    date: "2025-07-22"
+    title: Detailed operational modalities (covering circular)
+    status: partial
+    amended_by: [02_SEBI_2025-09-30_Glide-Path.pdf]
+    notes: Its stated implementation date (Aug 1, 2025) is overtaken by doc 02. Annexure I (doc 05) is the substance.
+
+  - file: 05_NSE_2025-07-22_Annexure-I_Operational-Modalities.pdf
+    issuer: NSE
+    kind: annexure
+    date: "2025-07-22"
+    title: Annexure I - operational modalities for empanelment of algo providers and registration of retail algo
+    status: partial
+    amended_by: [08_NSE_2025-09-19_Corrigendum.pdf, 12_NSE_2026-11-20_Static-IP-Undertaking.pdf]
+    notes: Core operational rules. Paras 2.1, 2.4.1, 6.2.1-6.2.3 and the Annexure 4 declaration are revised by doc 08. Para 14 (strategies run on broker servers) is qualified for tech-savvy clients by doc 12.
+
+  - file: 06_NSE_2025-07-22_Annexure-2_Empanelment-Criteria.docx
+    issuer: NSE
+    kind: annexure
+    date: "2025-07-22"
+    title: Annexure 2 - criteria for empanelment of algo provider
+    status: partial
+    amended_by: [08_NSE_2025-09-19_Corrigendum.pdf]
+    notes: Points 6 (ISO certification, now provisional empanelment) and 13 (cyber incident declaration, VAPT half-yearly) are revised by doc 08 para 4. DOCX has no fixed pages (see SPEC D3).
+
+  - file: 07_NSE_2025-07-22_Annexure-9_Client-Terms.docx
+    issuer: NSE
+    kind: annexure
+    date: "2025-07-22"
+    title: Annexure 9 - terms and conditions for API/algo provider facility used by the client
+    status: in_force
+    notes: Client-side terms. DOCX page numbers follow Word page breaks.
+
+  - file: 08_NSE_2025-09-19_Corrigendum.pdf
+    issuer: NSE
+    kind: corrigendum
+    date: "2025-09-19"
+    title: Corrigendum to the detailed operational modalities
+    status: in_force
+    amends: [05_NSE_2025-07-22_Annexure-I_Operational-Modalities.pdf, 06_NSE_2025-07-22_Annexure-2_Empanelment-Criteria.docx]
+    notes: States the listed paras of NSE/INVG/69255 "shall stand revised". Takes precedence over doc 05 and doc 06 on those paras. Also revises Annexures 1, 3 and 4 (not supplied).
+
+  - file: 09_NSE_2025-11-03_Retail-Algo-FAQ.pdf
+    issuer: NSE
+    kind: faq
+    date: "2025-11-03"
+    title: FAQs - safer participation of retail investors in algorithmic trading
+    status: in_force
+    binding: false
+    notes: Its own disclaimer says that in case of inconsistency the circulars are final and binding. Use to interpret, never to override a circular.
+
+  - file: 10_NSE_2025-04-29_Trading-Software-Circular.pdf
+    issuer: NSE
+    kind: consolidated_circular
+    date: "2025-04-29"
+    title: Consolidated circular for Non-Neat Frontend (NNF) facility (2025)
+    status: superseded
+    superseded_by: [11_NSE_2026-04-30_Trading-Software-Circular.pdf]
+    notes: Doc 11 states it "replaces earlier consolidated circular NSE/MSD/67753 dated April 29, 2025".
+
+  - file: 11_NSE_2026-04-30_Trading-Software-Circular.pdf
+    issuer: NSE
+    kind: consolidated_circular
+    date: "2026-04-30"
+    title: Consolidated circular for Non-Neat Frontend (NNF) facility (2026)
+    status: in_force
+    supersedes: [10_NSE_2025-04-29_Trading-Software-Circular.pdf]
+    notes: Compiles circulars issued till Apr 30, 2026.
+
+  - file: 12_NSE_2026-11-20_Static-IP-Undertaking.pdf
+    issuer: NSE
+    kind: circular
+    date: "2026-11-20"
+    title: Compliance with retail algo guidelines - tech-savvy retail investors (static IP)
+    status: in_force
+    amends: [05_NSE_2025-07-22_Annexure-I_Operational-Modalities.pdf]
+    notes: Newest document. Restricts static IP to tech-savvy retail investors who write their own algos; requires an undertaking; penalties; applies with immediate effect. States the retail algo framework was implemented w.e.f. Apr 1, 2026.
+
+  - file: 13_SEBI_RA-Regulations_as-of-2025-11-25.pdf
+    issuer: SEBI
+    kind: regulation
+    date: "2025-11-25"
+    title: SEBI (Research Analysts) Regulations, 2014 (amended up to Nov 25, 2025)
+    status: superseded
+    superseded_by: [14_SEBI_RA-Regulations_as-of-2026-10-10.pdf]
+    notes: Earlier consolidated text of the same regulations. Doc 14 is the later consolidation.
+
+  - file: 14_SEBI_RA-Regulations_as-of-2026-10-10.pdf
+    issuer: SEBI
+    kind: regulation
+    date: "2026-10-10"
+    title: SEBI (Research Analysts) Regulations, 2014 (amended up to Oct 10, 2026)
+    status: in_force
+    supersedes: [13_SEBI_RA-Regulations_as-of-2025-11-25.pdf]
+    notes: Later consolidation of the same regulations.
+
+  - file: 15_SEBI_2026-02-06_RA-Master-Circular.pdf
+    issuer: SEBI
+    kind: master_circular
+    date: "2026-02-06"
+    title: Master circular for research analysts
+    status: in_force
+    notes: Rescinds the circulars listed in its appendix to the extent they relate to research analysts (those circulars are not supplied). Contains no mention of "algo" as a word, so RA-specific algo questions are likely open.
+
+  - file: 16_SEBI_2026-06_Trading-Software-and-2FA.pdf
+    issuer: SEBI
+    kind: master_circular
+    date: "2026-06"
+    title: Chapter 2 - trading software and technology (SEBI master circular chapter)
+    status: in_force
+    notes: 244 pages. Text layer contains tracked-change residue (duplicated clause numbers such as "4.4.2.1.1.3.4.2.1.1." and struck text), so quotes must be verbatim from the page text as extracted. Includes the table of contents and algo-related sections (7.1, 11.2).
