@@ -7,3 +7,4 @@ data/index/
 Compliance Planner - Documents-*/
 *.egg-info/
 AI Engineer Intern Assignment*.pdf
+data/cache/
