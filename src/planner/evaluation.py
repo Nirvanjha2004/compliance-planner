@@ -180,7 +180,7 @@ def aggregate(rows: list[dict]) -> dict:
 
 def signature(step_models: dict) -> str:
     """Changes whenever prompts, pipeline code, app.yaml, the registry, the index or the models change."""
-    h = hashlib.sha256()
+    h = hashlib.sha256(b"strict-chain-v2")
     for f in ["src/planner/prompts.py", "src/planner/pipeline.py", "config/app.yaml", "config/doc_registry.yaml"]:
         h.update((ROOT / f).read_bytes())
     meta = ROOT / "data" / "index" / "meta.json"

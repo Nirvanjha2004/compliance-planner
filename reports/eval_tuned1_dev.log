@@ -1,0 +1,42 @@
+run 'tuned1' split=dev scenarios=17 models={'analyze': 'gpt-oss-120b', 'select': 'gpt-oss-120b', 'draft': 'gpt-oss-120b', 'verify': 'gpt-oss-120b'} judge=qwen-27b
+  s04  amended       cov=0.75 hall=0.00 $0.0022 198265ms
+  s01  plan          cov=0.40 hall=0.00 $0.0027 324031ms
+  s03  not_allowed   cov=0.25 hall=0.00 $0.0041 381046ms
+  s06  amended       cov=0.00 hall=0.00 $0.0013 310108ms
+  s07  amended       cov=0.33 hall=0.00 $0.0019 312984ms
+  s09  not_allowed   cov=1.00 hall=0.00 $0.0026 314984ms
+  s10  not_allowed   cov=1.00 hall=0.00 $0.0022 313125ms
+  s13  open_question cov=0.50 hall=0.00 $0.0009 317860ms
+  s14  open_question cov=0.50 hall=0.00 $0.0007 253093ms
+  s12  not_allowed   cov=0.00 hall=0.00 $0.0008 440639ms
+  s18  plan          cov=0.50 hall=0.00 $0.0012 194281ms
+  s20  plan          cov=0.00 hall=0.00 $0.0010 257046ms
+  s16  open_question cov=0.50 hall=0.00 $0.0015 383063ms
+  s23  plan          cov=0.00 hall=0.00 $0.0007 220578ms
+  s21  plan          cov=0.00 hall=0.00 $0.0011 318390ms
+  s24  not_allowed   cov=0.50 hall=0.00 $0.0007 256750ms
+  s26  plan          cov=0.67 hall=0.00 $0.0011 222530ms
+
+{
+  "scenarios": 17,
+  "failed": 0,
+  "accuracy": 0.40588235294117647,
+  "hallucination_rate": 0.0,
+  "raw_unsupported_rate": 0.12222222222222222,
+  "quality": 0.40588235294117647,
+  "citation_recall": 0.4892156862745098,
+  "currency_ok_rate": 0.8,
+  "open_flag_rate": 1.0,
+  "cost_per_answer_usd": 0.0015658235294117647,
+  "cost_p95_usd": 0.004057,
+  "latency_p50_ms": 312984,
+  "latency_p95_ms": 440639,
+  "fallback_answers": 13,
+  "accuracy_by_category": {
+    "plan": 0.2611111111111111,
+    "not_allowed": 0.55,
+    "amended": 0.3611111111111111,
+    "open_question": 0.5
+  }
+}
+judge spend: {'total_budget_usd': 1.0, 'spent_usd': 0.00777, 'reserved_usd': 0.0, 'input_tokens': 21493, 'output_tokens': 2174, 'overruns': 0}

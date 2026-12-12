@@ -264,3 +264,11 @@ async def test_busy_for_longer_than_the_queue_limit_raises_rate_limited(fake, bu
     with pytest.raises(RateLimited):
         await run(gw, led, ["a"])
     assert led.reserved == 0
+
+
+def test_strict_chain_has_no_implicit_fallbacks(build):
+    models = [make_cfg("big", price=(5, 5)), make_cfg("mid", price=(2, 2)), make_cfg("tiny", price=(1, 1))]
+    gw, _ = build(models)
+    gw.strict_chain = True
+    assert gw.chain_for("big") == ["big"]
+    assert gw.chain_for("big", ["mid"]) == ["big", "mid"]

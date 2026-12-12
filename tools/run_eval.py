@@ -23,6 +23,10 @@ from planner.cost import Ledger  # noqa: E402
 from planner.evaluation import Evaluator, aggregate, load_scenarios, validate_scenarios  # noqa: E402
 
 
+def _i(x):
+    return "" if x != x else int(x)  # NaN when every scenario failed
+
+
 async def main() -> None:
     ap = argparse.ArgumentParser()
     ap.add_argument("--label", default="run")
@@ -43,6 +47,7 @@ async def main() -> None:
     st = build_state()
     # Evaluation must measure the assigned models, so a busy model is waited for rather than swapped out.
     st.gateway.settings.rate_fallback_wait_s = st.gateway.settings.rate_wait_max_s = 150
+    st.gateway.strict_chain = True  # measure the assigned models, not whichever one was free
     ev_cfg = yaml.safe_load((ROOT / "config" / "app.yaml").read_text(encoding="utf-8")).get("eval", {})
     judge = ev_cfg["judge_model"]
     chain = st.gateway.chain_for(judge, ev_cfg.get("judge_fallbacks", []))
@@ -69,7 +74,7 @@ async def main() -> None:
                         "open_flag_rate", "models"])
         w.writerow([a.label, a.split, agg["scenarios"], agg["failed"], f"{agg['accuracy']:.3f}",
                     f"{agg['hallucination_rate']:.3f}", f"{agg['raw_unsupported_rate']:.3f}", f"{agg['quality']:.3f}",
-                    f"{agg['cost_per_answer_usd']:.5f}", int(agg["latency_p50_ms"]), int(agg["latency_p95_ms"]),
+                    f"{agg['cost_per_answer_usd']:.5f}", _i(agg["latency_p50_ms"]), _i(agg["latency_p95_ms"]),
                     agg["currency_ok_rate"], agg["open_flag_rate"], json.dumps(models)])
     await st.gateway.aclose()
 

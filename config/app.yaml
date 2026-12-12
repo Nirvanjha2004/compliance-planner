@@ -5,13 +5,13 @@ steps: [analyze, select, draft, verify]
 step_params:            # max output tokens per step (gpt-oss reasoning tokens count against this)
   analyze: 600
   select: 600
-  draft: 2200
+  draft: 2800
   verify: 700
 
 retrieval:
-  candidates: 18         # chunks shown to the select step
+  candidates: 24         # chunks shown to the select step
   snippet_chars: 200     # snippet length per candidate in the select prompt
-  max_selected: 6        # chunks given to the draft step in full
+  max_selected: 8        # chunks given to the draft step in full
   chunk_chars: 1400      # cap on each full chunk
 
 request_timeout_s: 300   # whole-request wall-clock limit

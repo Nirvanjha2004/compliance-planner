@@ -1,0 +1,3783 @@
+{
+  "label": "tuned1",
+  "split": "dev",
+  "models": {
+    "analyze": "gpt-oss-120b",
+    "select": "gpt-oss-120b",
+    "draft": "gpt-oss-120b",
+    "verify": "gpt-oss-120b"
+  },
+  "judge": "qwen-27b",
+  "aggregate": {
+    "scenarios": 17,
+    "failed": 0,
+    "accuracy": 0.40588235294117647,
+    "hallucination_rate": 0.0,
+    "raw_unsupported_rate": 0.12222222222222222,
+    "quality": 0.40588235294117647,
+    "citation_recall": 0.4892156862745098,
+    "currency_ok_rate": 0.8,
+    "open_flag_rate": 1.0,
+    "cost_per_answer_usd": 0.0015658235294117647,
+    "cost_p95_usd": 0.004057,
+    "latency_p50_ms": 312984,
+    "latency_p95_ms": 440639,
+    "fallback_answers": 13,
+    "accuracy_by_category": {
+      "plan": 0.2611111111111111,
+      "not_allowed": 0.55,
+      "amended": 0.3611111111111111,
+      "open_question": 0.5
+    }
+  },
+  "results": [
+    {
+      "id": "s01",
+      "category": "plan",
+      "split": "dev",
+      "scenario": "A stockbroker wants to let its retail clients run their own Python strategies through its trading API. What must it do?",
+      "answer": {
+        "plan": [
+          {
+            "step": "Empanel the broker as an Algo Provider with the NSE under the criteria set out in NSE circular NSE/INVG/70309 dated September 19 2025",
+            "why": "The broker must be empaneled as an Algo Provider before onboarding clients via API",
+            "citations": [
+              {
+                "document": "09_NSE_2025-11-03_Retail-Algo-FAQ.pdf",
+                "page": 2,
+                "quote": "As per criteria mentioned in para 4.2 in NSE circular NSE/INVG/70309 dated September 19, 2025 (Corrigendum to \" Safer participation of Retail investors in Algorithmic trading - Detailed Operational Modalities\" - Update ), who has to provide the declaration of cyber / adverse technical incident for the previous years As per the empanelment criteria, the Algo Provider shall provide a self -declaration of any cyber / adverse technical incident for the previous 3 years."
+              }
+            ]
+          },
+          {
+            "step": "Obtain broker registration for the specific retail algo strategy under the “Client Direct API/Member frontend for Retail Algo” category and seek Exchange registration before any software changes",
+            "why": "The broker must be registered for the strategy and must seek Exchange registration before changes",
+            "citations": [
+              {
+                "document": "11_NSE_2026-04-30_Trading-Software-Circular.pdf",
+                "page": 48,
+                "quote": "8.5.1.4. Client Direct API/Member frontend for Retail Algo This procedure will be applicable for granting registration to trading member for a particular strategy for Retail Investors under category \"Client Direct API/Member frontend for Retail Algo\" may be provided by Algo Provider, Empanelled Vendor, developed In-House by Trading member or Tech savvy client or third party vendor supplied. Further, members shall be required to seek Exchange registration before effecting any changes to the software."
+              }
+            ]
+          },
+          {
+            "step": "Implement OAuth‑based authentication (or any mechanism approved by SEBI/Exchange) and enforce two‑factor authentication for all client API access",
+            "why": "Security requirements for client API access",
+            "citations": [
+              {
+                "document": "03_NSE_2025-05-05_Implementation-Standards.pdf",
+                "page": 6,
+                "quote": "c. Brokers shall be required to have OAuth (Open Authentication) based authentication only or any authentication mechanism allowed / communicated by the Exchange / SEBI from time to time."
+              },
+              {
+                "document": "03_NSE_2025-05-05_Implementation-Standards.pdf",
+                "page": 6,
+                "quote": "d. The IBT / STWT / Client API / Vendor API system shall have sufficient security features including password protection for the user and user ID, automatic expiry of passwords at the end of a reasonable duration, and re‑initialisation of access on entering fresh passwords. System shall authenticate client access to IBT / STWT / other API through two factor authentication"
+              }
+            ]
+          },
+          {
+            "step": "Whitelist each retail client’s static IP (if the client is a tech‑savvy investor using API) and issue a unique vendor‑client specific API key",
+            "why": "Static IP and unique API key required for traceability",
+            "citations": [
+              {
+                "document": "03_NSE_2025-05-05_Implementation-Standards.pdf",
+                "page": 6,
+                "quote": "e. Brokers shall be required to put in place system, processes and policies to ensure that open APIs are not permitted, and access is being provided only through a unique vendor client specific API key and static IP whitelisted by the broker for retail users and unique vendor API key and whitelisted IP for algo providers to ensure identification and traceability of algo provider and the end user i.e. investor."
+              },
+              {
+                "document": "09_NSE_2025-11-03_Retail-Algo-FAQ.pdf",
+                "page": 3,
+                "quote": "Client static IP is required only in case of Tech savvy Investor using API."
+              }
+            ]
+          },
+          {
+            "step": "Host all retail algorithms on the broker’s own cloud server/environment and ensure they are tagged with the unique identifier allotted by the exchange",
+            "why": "Hosting and tagging requirements",
+            "citations": [
+              {
+                "document": "11_NSE_2026-04-30_Trading-Software-Circular.pdf",
+                "page": 46,
+                "quote": "8.4.8.16. All Retail Algorithms, including those provided by empanelled Algo providers should be hosted on brokers' cloud servers/environment."
+              },
+              {
+                "document": "16_SEBI_2026-06_Trading-Software-and-2FA.pdf",
+                "page": 103,
+                "quote": "11.2.16. Clause 7.1.7.6 of this Chapter of Master Circular for Stock Exchanges and Clearing Corporations prescribes that all algorithmic orders be tagged with a unique identifier provided by the stock exchange in order to establish audit trail."
+              }
+            ]
+          },
+          {
+            "step": "Implement an electronic/automated risk management system that enforces price, quantity, and order‑value checks as per the exchange’s minimum risk controls",
+            "why": "Risk control requirements",
+            "citations": [
+              {
+                "document": "11_NSE_2026-04-30_Trading-Software-Circular.pdf",
+                "page": 51,
+                "quote": "8.6.4.1.Order quantity / order value limit in terms of price and quantity specified for the client."
+              }
+            ]
+          },
+          {
+            "step": "Ensure that all orders received via API are subjected to the specified limits on order quantity, order value, position limits, and margin coverage, and prohibit market/IOC orders in commodity segment",
+            "why": "Order limits and commodity restrictions",
+            "citations": [
+              {
+                "document": "11_NSE_2026-04-30_Trading-Software-Circular.pdf",
+                "page": 51,
+                "quote": "8.6.4.6.Market Orders and IOC orders shall not be allowed to place Algo orders in Commodity Segment."
+              },
+              {
+                "document": "11_NSE_2026-04-30_Trading-Software-Circular.pdf",
+                "page": 51,
+                "quote": "8.6.4.2.All the position limits which are specified in the derivatives segment as applicable."
+              }
+            ]
+          },
+          {
+            "step": "Conduct periodic systems audit of the API/Algo Provider systems as specified by the exchange and submit certificates",
+            "why": "Audit requirement",
+            "citations": [
+              {
+                "document": "11_NSE_2026-04-30_Trading-Software-Circular.pdf",
+                "page": 46,
+                "quote": "8.4.8.11. A systems audit of the API /Algo Provider systems and software shall be periodically carried out by the broker as may be specified by the exchange and certificate in this regard shall be submitted to the exchange."
+              }
+            ]
+          },
+          {
+            "step": "Provide the client with the Terms and Conditions for the API/Algo Provider facility in the format attached in Annexure 11 and disclose all subscription and brokerage charges prominently",
+            "why": "Disclosure and T&C requirement",
+            "citations": [
+              {
+                "document": "11_NSE_2026-04-30_Trading-Software-Circular.pdf",
+                "page": 46,
+                "quote": "8.4.8.14. The \"Terms and Conditions\" shall be provided to the client for availing the API /Algo Provider facility as per format attached Annexure 11."
+              },
+              {
+                "document": "01_SEBI_2025-02-04_Retail-Algo-Framework.pdf",
+                "page": 4,
+                "quote": "However, prominent and complete disclosures of all the charges shall be made to the client."
+              }
+            ]
+          }
+        ],
+        "not_allowed": [
+          {
+            "what": "Allowing open APIs without unique vendor‑client specific API keys and static IP whitelisting",
+            "alternative": "Enforce unique API keys and static IP whitelisting as per 03‑p6‑01",
+            "citations": [
+              {
+                "document": "03_NSE_2025-05-05_Implementation-Standards.pdf",
+                "page": 6,
+                "quote": "e. Brokers shall be required to put in place system, processes and policies to ensure that open APIs are not permitted, and access is being provided only through a unique vendor client specific API key and static IP whitelisted by the broker for retail users"
+              }
+            ]
+          }
+        ],
+        "open_questions": [
+          {
+            "question": "Whether the broker can use a third‑party co‑location facility for hosting the retail algorithms instead of its own cloud server",
+            "why_unclear": "The documents state hosting on broker’s cloud but do not explicitly prohibit co‑location; clarification needed."
+          }
+        ],
+        "usage": {
+          "cost_usd": 0.002745,
+          "input_tokens": 8219,
+          "output_tokens": 3667,
+          "latency_ms": 324031,
+          "models": [
+            {
+              "step": "analyze",
+              "model": "gpt-oss-120b"
+            },
+            {
+              "step": "select",
+              "model": "gpt-oss-120b"
+            },
+            {
+              "step": "draft",
+              "model": "gpt-oss-20b"
+            },
+            {
+              "step": "verify",
+              "model": "gpt-oss-120b"
+            }
+          ]
+        }
+      },
+      "trace": {
+        "analysis": {
+          "actors": [
+            "stockbroker",
+            "retail client",
+            "algorithm provider",
+            "SEBI (Securities and Exchange Board of India)",
+            "NSE (National Stock Exchange)"
+          ],
+          "sub_questions": [
+            "What SEBI/NSE approvals or empanelments are required for a broker to offer a retail algorithmic trading platform?",
+            "What technical and security requirements (e.g., static IP, API authentication, sandbox testing) must the broker satisfy under the Retail Algo Framework?",
+            "Are there limits on order types, frequency, or volume for retail clients using self‑coded strategies?",
+            "What disclosures, risk‑management controls, and client consent procedures are mandated for retail algo trading?",
+            "What reporting, audit‑trail, and record‑keeping obligations does the broker have for client‑run Python strategies?"
+          ],
+          "queries": [
+            "SEBI retail algorithmic trading framework 2024",
+            "NSE empanelment requirements for broker API algo trading",
+            "static IP requirement SEBI algo trading",
+            "retail client Python strategy compliance SEBI",
+            "order type restrictions retail algo trading NSE",
+            "audit trail reporting obligations SEBI algorithmic trading"
+          ]
+        },
+        "candidates": [
+          "12-p1-01",
+          "09-p3-01",
+          "09-p2-01",
+          "12-p1-02",
+          "12-p2-01",
+          "09-p3-02",
+          "11-p43-02",
+          "11-p48-01",
+          "05-p1-01",
+          "01-p1-01",
+          "11-p40-01",
+          "05-p15-02",
+          "12-p2-02",
+          "01-p3-01",
+          "09-p2-02",
+          "11-p51-02",
+          "03-p2-01",
+          "01-p4-01",
+          "05-p15-01",
+          "01-p2-02",
+          "11-p46-02",
+          "11-p73-03",
+          "03-p6-01",
+          "16-p103-02"
+        ],
+        "selected": [
+          "09-p2-01",
+          "01-p4-01",
+          "09-p3-01",
+          "03-p6-01",
+          "11-p48-01",
+          "11-p46-02",
+          "11-p51-02",
+          "16-p103-02"
+        ],
+        "dropped_evidence": 1,
+        "dropped_claims": [],
+        "verify_skipped": false,
+        "repairs": 1,
+        "steps_model": {
+          "analyze": "gpt-oss-120b",
+          "select": "gpt-oss-120b",
+          "draft": "gpt-oss-20b",
+          "verify": "gpt-oss-120b"
+        }
+      },
+      "cost_usd": 0.002745,
+      "latency_ms": 324031,
+      "models_used": {
+        "analyze": "gpt-oss-120b",
+        "select": "gpt-oss-120b",
+        "draft": "gpt-oss-20b",
+        "verify": "gpt-oss-120b"
+      },
+      "error": null,
+      "score": {
+        "coverage": 0.4,
+        "key_points": {
+          "k1": {
+            "judged": true,
+            "cited_gold": false,
+            "covered": false
+          },
+          "k2": {
+            "judged": true,
+            "cited_gold": true,
+            "covered": true
+          },
+          "k3": {
+            "judged": true,
+            "cited_gold": true,
+            "covered": true
+          },
+          "k4": {
+            "judged": true,
+            "cited_gold": false,
+            "covered": false
+          },
+          "k5": {
+            "judged": false,
+            "cited_gold": false,
+            "covered": false
+          }
+        },
+        "claims": 10,
+        "unsupported": 0,
+        "partial": 3,
+        "hallucination_rate": 0.0,
+        "dropped_by_pipeline": 0,
+        "quality": 0.4,
+        "citation_recall": 0.4,
+        "stale_cited": [],
+        "currency_ok": null,
+        "open_flag_ok": null
+      },
+      "claim_verdicts": [
+        "partial",
+        "supported",
+        "supported",
+        "supported",
+        "supported",
+        "partial",
+        "partial",
+        "supported",
+        "supported",
+        "supported"
+      ],
+      "fallback_used": true
+    },
+    {
+      "id": "s03",
+      "category": "not_allowed",
+      "split": "dev",
+      "scenario": "A fintech app with no SEBI registration wants to place orders for its users through a broker's API using one shared API key. Is this possible, and if not, what is the nearest compliant setup?",
+      "answer": {
+        "plan": [
+          {
+            "step": "The fintech must be empanelled as an algo provider with the broker and the exchange.",
+            "why": "Empanelment of algo providers is mandated for any entity placing algo orders with a broker.",
+            "citations": [
+              {
+                "document": "05_NSE_2025-07-22_Annexure-I_Operational-Modalities.pdf",
+                "page": 12,
+                "quote": "Trading Member to deal with only empanelled algo providers only and handle all related complaints, as such algo providers are agents of such broker."
+              }
+            ]
+          },
+          {
+            "step": "All algo orders must be tagged with the unique identifier supplied by the exchange.",
+            "why": "Tagging is required to establish an audit trail for every algo order.",
+            "citations": [
+              {
+                "document": "01_SEBI_2025-02-04_Retail-Algo-Framework.pdf",
+                "page": 3,
+                "quote": "All algo orders shall be tagged with a unique identifier provided by the Exchange in order to establish audit trail ..."
+              }
+            ]
+          },
+          {
+            "step": "The broker must obtain prior permission from the exchange for each algo that will be used.",
+            "why": "Exchange permission is a prerequisite for providing algo trading facilities.",
+            "citations": [
+              {
+                "document": "01_SEBI_2025-02-04_Retail-Algo-Framework.pdf",
+                "page": 3,
+                "quote": "The facility of algo trading shall be provided by the broker only after obtaining requisite permission of the stock exchange for each algo."
+              }
+            ]
+          },
+          {
+            "step": "The broker remains solely responsible for handling investor grievances and monitoring API usage for prohibited activities.",
+            "why": "Broker responsibility is explicitly stated in the regulations.",
+            "citations": [
+              {
+                "document": "01_SEBI_2025-02-04_Retail-Algo-Framework.pdf",
+                "page": 3,
+                "quote": "Brokers shall be solely responsible for handling investor grievances related to algo trading and the monitoring of APIs for prohibited activities."
+              }
+            ]
+          }
+        ],
+        "not_allowed": [],
+        "open_questions": [
+          {
+            "question": "Could not be substantiated from the documents: The broker must act as the principal and the fintech app must act as its agent when using the broker's API. (because: SEBI circular requires brokers to be principal and algo providers/fintechs to act as agents.)",
+            "why_unclear": "The supporting quote could not be verified against the cited documents."
+          },
+          {
+            "question": "Could not be substantiated from the documents: Each end‑user must be assigned a unique client‑specific API key; open APIs or a single shared key are prohibited. (because: Regulations require access only through a unique client‑specific API key and forbid open APIs.)",
+            "why_unclear": "The supporting quote could not be verified against the cited documents."
+          },
+          {
+            "question": "Could not be substantiated from the documents: A static IP address must be whitelisted for each client (or vendor) and mapped to only that client. (because: Static IP whitelisting is mandatory for identification and traceability of the investor.)",
+            "why_unclear": "The supporting quote could not be verified against the cited documents."
+          },
+          {
+            "question": "Could not be substantiated from the documents: OAuth or SEBI‑mandated two‑factor authentication must be used for all API access. (because: Only OAuth/2FA authentication mechanisms are permitted.)",
+            "why_unclear": "The supporting quote could not be verified against the cited documents."
+          },
+          {
+            "question": "Could not be substantiated from the documents: Not allowed: Using a single shared API key for all fintech app users to place orders through the broker.. Allowed alternative: Assign each user a unique client‑specific API key (and corresponding static IP) and ensure OAuth/2FA authentication per user.",
+            "why_unclear": "The supporting quote could not be verified against the cited documents."
+          },
+          {
+            "question": "Whether the fintech app itself must obtain a separate SEBI registration as a ‘algo provider’ or if empanelment with a broker suffices.",
+            "why_unclear": "The documents state that algo providers are not regulated by SEBI but must be empanelled; they do not clarify if a separate SEBI registration is required for the fintech entity."
+          }
+        ],
+        "usage": {
+          "cost_usd": 0.004057,
+          "input_tokens": 8246,
+          "output_tokens": 4695,
+          "latency_ms": 381046,
+          "models": [
+            {
+              "step": "analyze",
+              "model": "gpt-oss-120b"
+            },
+            {
+              "step": "select",
+              "model": "gpt-oss-120b"
+            },
+            {
+              "step": "draft",
+              "model": "gpt-oss-120b"
+            },
+            {
+              "step": "verify",
+              "model": "gpt-oss-120b"
+            }
+          ]
+        }
+      },
+      "trace": {
+        "analysis": {
+          "actors": [
+            "fintech app (unregistered)",
+            "stock broker",
+            "retail client (end user)",
+            "SEBI/NSE regulator"
+          ],
+          "sub_questions": [
+            "Does SEBI require a fintech platform to be registered as a stock broker or a sub‑broker to access a broker’s API for client order placement?",
+            "Can a broker provide a single API key that is shared across multiple fintech clients, or must each client be empanelled individually?",
+            "What are the SEBI/NSE requirements for static IP whitelisting and authentication for third‑party applications accessing broker APIs?",
+            "Is it permissible for a non‑registered fintech to act as an aggregator and route orders through a broker without obtaining a sub‑broker licence or a partnership agreement?",
+            "What is the nearest compliant model (e.g., partnership with a broker as a sub‑broker, white‑label brokerage, or using a broker‑provided SDK) for a fintech app to place orders on behalf of its users?"
+          ],
+          "queries": [
+            "SEBI sub broker registration API access",
+            "NSE broker API key sharing regulations",
+            "SEBI fintech platform order routing compliance",
+            "static IP requirement broker API SEBI",
+            "empanelment of third party applications SEBI",
+            "white label brokerage model SEBI guidelines"
+          ]
+        },
+        "candidates": [
+          "03-p6-01",
+          "03-p2-01",
+          "11-p46-03",
+          "11-p41-01",
+          "05-p11-03",
+          "16-p100-02",
+          "11-p41-02",
+          "01-p3-01",
+          "16-p12-02",
+          "11-p46-01",
+          "03-p2-02",
+          "16-p34-02",
+          "01-p2-02",
+          "07-p1-02",
+          "11-p46-02",
+          "01-p3-02",
+          "09-p3-01",
+          "11-p52-02",
+          "16-p99-02",
+          "11-p40-02",
+          "11-p45-02",
+          "09-p3-02",
+          "05-p12-02",
+          "16-p143-01"
+        ],
+        "selected": [
+          "01-p2-02",
+          "01-p3-02",
+          "05-p11-03",
+          "03-p2-02",
+          "09-p3-01",
+          "16-p12-02",
+          "05-p12-02"
+        ],
+        "dropped_evidence": 10,
+        "dropped_claims": [
+          {
+            "kind": "plan",
+            "text": "The broker must act as the principal and the fintech app must act as its agent when using the broker's API. (because: SEBI circular requires brokers to be principal and algo providers/fintechs to act as agents.)",
+            "reason": "no verbatim evidence"
+          },
+          {
+            "kind": "plan",
+            "text": "Each end‑user must be assigned a unique client‑specific API key; open APIs or a single shared key are prohibited. (because: Regulations require access only through a unique client‑specific API key and forbid open APIs.)",
+            "reason": "no verbatim evidence"
+          },
+          {
+            "kind": "plan",
+            "text": "A static IP address must be whitelisted for each client (or vendor) and mapped to only that client. (because: Static IP whitelisting is mandatory for identification and traceability of the investor.)",
+            "reason": "no verbatim evidence"
+          },
+          {
+            "kind": "plan",
+            "text": "OAuth or SEBI‑mandated two‑factor authentication must be used for all API access. (because: Only OAuth/2FA authentication mechanisms are permitted.)",
+            "reason": "no verbatim evidence"
+          },
+          {
+            "kind": "not_allowed",
+            "text": "Not allowed: Using a single shared API key for all fintech app users to place orders through the broker.. Allowed alternative: Assign each user a unique client‑specific API key (and corresponding static IP) and ensure OAuth/2FA authentication per user.",
+            "reason": "no verbatim evidence"
+          }
+        ],
+        "verify_skipped": false,
+        "repairs": 1,
+        "steps_model": {
+          "analyze": "gpt-oss-120b",
+          "select": "gpt-oss-120b",
+          "draft": "gpt-oss-120b",
+          "verify": "gpt-oss-120b"
+        }
+      },
+      "cost_usd": 0.004057,
+      "latency_ms": 381046,
+      "models_used": {
+        "analyze": "gpt-oss-120b",
+        "select": "gpt-oss-120b",
+        "draft": "gpt-oss-120b",
+        "verify": "gpt-oss-120b"
+      },
+      "error": null,
+      "score": {
+        "coverage": 0.25,
+        "key_points": {
+          "k1": {
+            "judged": false,
+            "cited_gold": true,
+            "covered": false
+          },
+          "k2": {
+            "judged": false,
+            "cited_gold": true,
+            "covered": false
+          },
+          "k3": {
+            "judged": false,
+            "cited_gold": true,
+            "covered": false
+          },
+          "k4": {
+            "judged": true,
+            "cited_gold": true,
+            "covered": true
+          }
+        },
+        "claims": 4,
+        "unsupported": 0,
+        "partial": 0,
+        "hallucination_rate": 0.0,
+        "dropped_by_pipeline": 5,
+        "quality": 0.25,
+        "citation_recall": 1.0,
+        "stale_cited": [],
+        "currency_ok": null,
+        "open_flag_ok": null
+      },
+      "claim_verdicts": [
+        "supported",
+        "supported",
+        "supported",
+        "supported"
+      ],
+      "fallback_used": false
+    },
+    {
+      "id": "s04",
+      "category": "amended",
+      "split": "dev",
+      "scenario": "Our brokerage is not technically ready for the retail algo framework. When does it become mandatory for us, what milestones apply and what happens if we miss them?",
+      "answer": {
+        "plan": [
+          {
+            "step": "Prepare to launch a retail algo product via API (in‑house or vendor) and have at least one algo strategy ready for registration with the exchange by 31 Oct 2025.",
+            "why": "SEBI circular amendment sets Milestone 1 for retail algo product and one strategy registration by 31 Oct 2025.",
+            "citations": [
+              {
+                "document": "02_SEBI_2025-09-30_Glide-Path.pdf",
+                "page": 2,
+                "quote": "Milestone 1 - Retail algo product coming through API (In-house and through vendors) and at least one algo strategy shall be applied for registration with exchange by 31st October 2025."
+              }
+            ]
+          },
+          {
+            "step": "Complete registration of all retail algo products (API‑based, both in‑house and vendor) and register the few algo strategies with the exchange by 30 Nov 2025.",
+            "why": "SEBI amendment requires Milestone 2 to be met by 30 Nov 2025.",
+            "citations": [
+              {
+                "document": "02_SEBI_2025-09-30_Glide-Path.pdf",
+                "page": 2,
+                "quote": "Milestone 2 - Registration of retail algo products coming through API (In-house and through vendors) and few algo strategies for retail algo with exchange shall be completed by 30th November 2025."
+              }
+            ]
+          },
+          {
+            "step": "Participate in at least one mock testing session of the new API‑based retail algo functionality and provide evidence of participation by 3 Jan 2026.",
+            "why": "SEBI amendment mandates Milestone 3 and evidence of participation by 3 Jan 2026.",
+            "citations": [
+              {
+                "document": "02_SEBI_2025-09-30_Glide-Path.pdf",
+                "page": 2,
+                "quote": "Milestone 3 - Stock broker shall participate in at least one mock session with the new functionality which is complete in all aspects by January 03, 2026."
+              },
+              {
+                "document": "02_SEBI_2025-09-30_Glide-Path.pdf",
+                "page": 2,
+                "quote": "Stock broker shall provide evidence to the exchanges regarding the participation in mock session."
+              }
+            ]
+          },
+          {
+            "step": "If any milestone is missed, be prepared that the broker will be barred from onboarding new retail clients for API‑based algo trading from 5 Jan 2026.",
+            "why": "SEBI amendment specifies penalty for non‑compliance.",
+            "citations": [
+              {
+                "document": "02_SEBI_2025-09-30_Glide-Path.pdf",
+                "page": 2,
+                "quote": "Stock brokers, who fail to adhere to the above milestones, shall be barred from onboarding new retail clients for API based algo trading framework w.e.f. January 05, 2026."
+              }
+            ]
+          },
+          {
+            "step": "From 1 Oct 2025 onward, ensure systems are ready to go live; if not ready, submit the number of existing clients as on 30 Sep 2025 to the exchange in the prescribed format.",
+            "why": "SEBI amendment requires brokers not ready to go live by 1 Oct 2025 to provide client data.",
+            "citations": [
+              {
+                "document": "02_SEBI_2025-09-30_Glide-Path.pdf",
+                "page": 2,
+                "quote": "Stock brokers, who are not ready to go live from October 01, 2025, are advised to provide the information regarding the number of existing clients as on September 30, 2025 to exchanges, in the format as specified by exchanges."
+              }
+            ]
+          },
+          {
+            "step": "From 1 Apr 2026, the full algo framework (circular of 4 Feb 2025, implementation standards and operational modalities) becomes applicable to all stock brokers.",
+            "why": "SEBI amendment states the framework will be applicable to all brokers from this date.",
+            "citations": [
+              {
+                "document": "02_SEBI_2025-09-30_Glide-Path.pdf",
+                "page": 2,
+                "quote": "W.e.f. April 01, 2026, algo framework specified in circular dated February 04, 2025 along with implementation standards and detailed operational modalities (issued by exchanges) will be applicable for all stock brokers."
+              }
+            ]
+          },
+          {
+            "step": "Maintain ongoing compliance monitoring as required by exchanges, which will track adherence to the milestones.",
+            "why": "SEBI amendment assigns monitoring responsibility to exchanges.",
+            "citations": [
+              {
+                "document": "02_SEBI_2025-09-30_Glide-Path.pdf",
+                "page": 2,
+                "quote": "Stock exchanges shall monitor the compliance of stock brokers with the above stated milestones."
+              }
+            ]
+          }
+        ],
+        "not_allowed": [],
+        "open_questions": [
+          {
+            "question": "Exact format and submission deadline for the client‑count information required if the broker is not ready to go live by 1 Oct 2025.",
+            "why_unclear": "The chunks mention that the format is specified by exchanges but do not provide the detailed template or deadline for submission."
+          },
+          {
+            "question": "Whether partial compliance (e.g., completing Milestone 1 but missing Milestone 2) triggers any interim restrictions before the 5 Jan 2026 bar.",
+            "why_unclear": "The documents state the bar applies to brokers who fail to adhere to the milestones but do not clarify if intermediate penalties exist."
+          }
+        ],
+        "usage": {
+          "cost_usd": 0.002182,
+          "input_tokens": 6276,
+          "output_tokens": 2065,
+          "latency_ms": 198265,
+          "models": [
+            {
+              "step": "analyze",
+              "model": "gpt-oss-120b"
+            },
+            {
+              "step": "select",
+              "model": "gpt-oss-120b"
+            },
+            {
+              "step": "draft",
+              "model": "gpt-oss-120b"
+            },
+            {
+              "step": "verify",
+              "model": "gpt-oss-120b"
+            }
+          ]
+        }
+      },
+      "trace": {
+        "analysis": {
+          "actors": [
+            "stock broker",
+            "retail client",
+            "SEBI (Securities and Exchange Board of India)",
+            "NSE (National Stock Exchange)"
+          ],
+          "sub_questions": [
+            "What is the official date from which the Retail Algo Framework becomes mandatory for brokerage firms?",
+            "What are the specific compliance milestones (e.g., API integration, static IP allocation, empanelment of algo providers) and their respective deadlines?",
+            "Is there a grace period or phased rollout for brokers that are not yet technically ready?",
+            "What penalties, sanctions, or restrictions does SEBI/NSE impose on brokers who fail to meet the milestones?",
+            "Are there any remedial measures or appeal processes available for brokers who miss a deadline?"
+          ],
+          "queries": [
+            "SEBI retail algo framework mandatory date",
+            "NSE retail algo compliance milestones",
+            "retail algorithmic trading empanelment deadline SEBI",
+            "penalties for non‑compliance retail algo framework",
+            "SEBI grace period retail algo implementation"
+          ]
+        },
+        "candidates": [
+          "12-p1-01",
+          "09-p2-01",
+          "02-p2-01",
+          "05-p1-01",
+          "12-p1-02",
+          "12-p2-02",
+          "01-p1-01",
+          "11-p43-02",
+          "05-p15-02",
+          "11-p48-01",
+          "02-p2-02",
+          "09-p3-02",
+          "02-p1-01",
+          "12-p2-01",
+          "09-p3-01",
+          "03-p1-01",
+          "11-p73-03",
+          "11-p46-02",
+          "01-p5-01",
+          "05-p9-01",
+          "01-p2-01",
+          "05-p15-01",
+          "03-p6-02",
+          "09-p2-02"
+        ],
+        "selected": [
+          "01-p1-01",
+          "02-p1-01",
+          "02-p2-01",
+          "02-p2-02",
+          "09-p2-01",
+          "05-p1-01",
+          "11-p46-02",
+          "03-p1-01"
+        ],
+        "dropped_evidence": 0,
+        "dropped_claims": [],
+        "verify_skipped": false,
+        "repairs": 0,
+        "steps_model": {
+          "analyze": "gpt-oss-120b",
+          "select": "gpt-oss-120b",
+          "draft": "gpt-oss-120b",
+          "verify": "gpt-oss-120b"
+        }
+      },
+      "cost_usd": 0.002182,
+      "latency_ms": 198265,
+      "models_used": {
+        "analyze": "gpt-oss-120b",
+        "select": "gpt-oss-120b",
+        "draft": "gpt-oss-120b",
+        "verify": "gpt-oss-120b"
+      },
+      "error": null,
+      "score": {
+        "coverage": 0.75,
+        "key_points": {
+          "k1": {
+            "judged": true,
+            "cited_gold": true,
+            "covered": true
+          },
+          "k2": {
+            "judged": true,
+            "cited_gold": true,
+            "covered": true
+          },
+          "k3": {
+            "judged": true,
+            "cited_gold": true,
+            "covered": true
+          },
+          "k4": {
+            "judged": false,
+            "cited_gold": false,
+            "covered": false
+          }
+        },
+        "claims": 7,
+        "unsupported": 0,
+        "partial": 0,
+        "hallucination_rate": 0.0,
+        "dropped_by_pipeline": 0,
+        "quality": 0.75,
+        "citation_recall": 0.75,
+        "stale_cited": [],
+        "currency_ok": true,
+        "open_flag_ok": null
+      },
+      "claim_verdicts": [
+        "supported",
+        "supported",
+        "supported",
+        "supported",
+        "supported",
+        "supported",
+        "supported"
+      ],
+      "fallback_used": false
+    },
+    {
+      "id": "s06",
+      "category": "amended",
+      "split": "dev",
+      "scenario": "A research analyst firm records all client calls. Must it keep call recordings of institutional investor clients, and for how long must records be kept?",
+      "answer": {
+        "plan": [
+          {
+            "step": "Maintain call recordings of interactions with institutional investor clients (including QIBs).",
+            "why": "Master circular requires RAs/research entities to keep records of interactions with all client types, explicitly including institutional investors.",
+            "citations": [
+              {
+                "document": "15_SEBI_2026-02-06_RA-Master-Circular.pdf",
+                "page": 97,
+                "quote": "RAs/research entities shall ensure compliance with the provision for maintenance of records of interactions even in case of their clients who are institutional investors or QIBs."
+              }
+            ]
+          },
+          {
+            "step": "Retain those call recordings for a minimum period of five years from the date of the interaction.",
+            "why": "The circular mandates a five‑year preservation period for all records of client interactions.",
+            "citations": [
+              {
+                "document": "15_SEBI_2026-02-06_RA-Master-Circular.pdf",
+                "page": 18,
+                "quote": "RA or research entity are required to maintain these records for a period of five years."
+              }
+            ]
+          },
+          {
+            "step": "If a dispute is raised, keep the relevant recordings until the dispute is resolved or until SEBI directs otherwise.",
+            "why": "The regulation provides an exception to the five‑year rule when a dispute is pending or SEBI issues a specific preservation direction.",
+            "citations": [
+              {
+                "document": "15_SEBI_2026-02-06_RA-Master-Circular.pdf",
+                "page": 18,
+                "quote": "in case where dispute has been raised, such records shall be kept till resolution of the dispute or if SEBI desires that specific records be preserved, then such records shall be kept till further intimation from SEBI."
+              }
+            ]
+          }
+        ],
+        "not_allowed": [],
+        "open_questions": [],
+        "usage": {
+          "cost_usd": 0.001297,
+          "input_tokens": 4855,
+          "output_tokens": 1044,
+          "latency_ms": 310108,
+          "models": [
+            {
+              "step": "analyze",
+              "model": "gpt-oss-20b"
+            },
+            {
+              "step": "select",
+              "model": "gpt-oss-120b"
+            },
+            {
+              "step": "draft",
+              "model": "gpt-oss-120b"
+            },
+            {
+              "step": "verify",
+              "model": "gpt-oss-120b"
+            }
+          ]
+        }
+      },
+      "trace": {
+        "analysis": {
+          "actors": [
+            "research analyst firm",
+            "institutional investor clients"
+          ],
+          "sub_questions": [
+            "What SEBI/NSE regulations govern the recording of client calls by research analyst firms?",
+            "Are institutional investor client calls subject to the same recording requirements as retail client calls?",
+            "What is the minimum retention period for recorded client calls involving institutional investors?",
+            "Are there any additional record‑keeping obligations for research analysts dealing with institutional investors?",
+            "Do the rules differ if the calls are made via electronic communication platforms?"
+          ],
+          "queries": []
+        },
+        "candidates": [
+          "14-p21-01",
+          "15-p97-02",
+          "15-p96-02",
+          "15-p18-01",
+          "14-p14-01",
+          "14-p21-02",
+          "15-p98-02",
+          "15-p17-02",
+          "13-p21-01",
+          "14-p20-03",
+          "15-p57-01",
+          "15-p14-01",
+          "15-p68-01",
+          "16-p15-02",
+          "14-p23-02",
+          "16-p27-02",
+          "14-p4-02",
+          "15-p61-02",
+          "15-p39-02",
+          "15-p39-01",
+          "15-p96-01",
+          "14-p14-02",
+          "15-p15-01",
+          "13-p14-01"
+        ],
+        "selected": [
+          "15-p96-02",
+          "15-p18-01",
+          "14-p21-02",
+          "15-p14-01",
+          "15-p97-02",
+          "15-p39-02",
+          "15-p96-01"
+        ],
+        "dropped_evidence": 0,
+        "dropped_claims": [],
+        "verify_skipped": false,
+        "repairs": 0,
+        "steps_model": {
+          "analyze": "gpt-oss-20b",
+          "select": "gpt-oss-120b",
+          "draft": "gpt-oss-120b",
+          "verify": "gpt-oss-120b"
+        }
+      },
+      "cost_usd": 0.001297,
+      "latency_ms": 310108,
+      "models_used": {
+        "analyze": "gpt-oss-20b",
+        "select": "gpt-oss-120b",
+        "draft": "gpt-oss-120b",
+        "verify": "gpt-oss-120b"
+      },
+      "error": null,
+      "score": {
+        "coverage": 0.0,
+        "key_points": {
+          "k1": {
+            "judged": true,
+            "cited_gold": false,
+            "covered": false
+          },
+          "k2": {
+            "judged": false,
+            "cited_gold": false,
+            "covered": false
+          }
+        },
+        "claims": 3,
+        "unsupported": 0,
+        "partial": 0,
+        "hallucination_rate": 0.0,
+        "dropped_by_pipeline": 0,
+        "quality": 0.0,
+        "citation_recall": 0.0,
+        "stale_cited": [],
+        "currency_ok": false,
+        "open_flag_ok": null
+      },
+      "claim_verdicts": [
+        "supported",
+        "supported",
+        "supported"
+      ],
+      "fallback_used": true
+    },
+    {
+      "id": "s07",
+      "category": "amended",
+      "split": "dev",
+      "scenario": "Our compliance team is reading the April 2025 NSE consolidated circular on non-neat front-end trading software. Does it require static IP mapping for retail API clients, and is it still the current circular?",
+      "answer": {
+        "plan": [
+          {
+            "step": "Provide a static IP address to each retail client who wishes to use API access.",
+            "why": "API Access Standards require clients to mandatorily provide a static IP address(es) for API connectivity.",
+            "citations": [
+              {
+                "document": "03_NSE_2025-05-05_Implementation-Standards.pdf",
+                "page": 2,
+                "quote": "To gain access, clients must mandatorily provide the stockbroker with a static IP address(es) which will be"
+              },
+              {
+                "document": "11_NSE_2026-04-30_Trading-Software-Circular.pdf",
+                "page": 41,
+                "quote": "To gain access, clients must mandatorily provide the stockbroker with a static IP address(es) which will be mapped to the API keys"
+              }
+            ]
+          },
+          {
+            "step": "Map each static IP address to the specific API key(s) used by the client.",
+            "why": "Implementation standards state that static IPs must be mapped to the API keys from which they connect.",
+            "citations": [
+              {
+                "document": "11_NSE_2026-04-30_Trading-Software-Circular.pdf",
+                "page": 41,
+                "quote": "static IP address(es) which will be mapped to the API keys from which they will connect to the broker's trading platform via API."
+              }
+            ]
+          },
+          {
+            "step": "Restrict static‑IP facilities to retail clients classified as “Tech‑savvy” under SEBI definitions.",
+            "why": "Document 12 clarifies that static IP access must not be provided to retail clients who are not ‘Tech‑savvy’.",
+            "citations": [
+              {
+                "document": "12_NSE_2026-11-20_Static-IP-Undertaking.pdf",
+                "page": 2,
+                "quote": "Trading Members and Algo Providers must not, under any circumstances, provide Static IP access to retail clients who do not fall under the category of 'Tech-savvy Retail Investors'"
+              },
+              {
+                "document": "12_NSE_2026-11-20_Static-IP-Undertaking.pdf",
+                "page": 1,
+                "quote": "The Static IP is intended only for 'Tech-savvy Retail Investors' who develop their own algos using programming knowledge"
+              }
+            ]
+          },
+          {
+            "step": "Obtain an undertaking from each ‘Tech‑savvy’ retail client confirming they meet the SEBI definition of tech‑savvy.",
+            "why": "Document 12 requires an undertaking from such clients.",
+            "citations": [
+              {
+                "document": "12_NSE_2026-11-20_Static-IP-Undertaking.pdf",
+                "page": 2,
+                "quote": "Trading Members who are registering such \"Tech-Savvy Retail Client\" shall take an undertaking from such clients that \"such clients meet the requirements of the SEBI definition of 'Tech-savvy' Retail clients\""
+              }
+            ]
+          }
+        ],
+        "not_allowed": [],
+        "open_questions": [
+          {
+            "question": "Could not be substantiated from the documents: Recognise that the current governing circular for Non‑Neat Front‑End (NNF) facilities is NSE Circular 11 (2026‑04‑30), which is in force and supersedes earlier 2025 documents. (because: Document status shows circular 11 is in_force and newer than the 2025 circulars.)",
+            "why_unclear": "The supporting quote could not be verified against the cited documents."
+          },
+          {
+            "question": "Whether an \"April 2025 NSE consolidated circular on non‑neat front‑end trading software\" exists and what its exact provisions are.",
+            "why_unclear": "No provided evidence chunk references an April 2025 circular; the only 2025 circulars listed are dated May and July 2025."
+          }
+        ],
+        "usage": {
+          "cost_usd": 0.001907,
+          "input_tokens": 5616,
+          "output_tokens": 1772,
+          "latency_ms": 312984,
+          "models": [
+            {
+              "step": "analyze",
+              "model": "gpt-oss-120b"
+            },
+            {
+              "step": "select",
+              "model": "gpt-oss-120b"
+            },
+            {
+              "step": "draft",
+              "model": "gpt-oss-120b"
+            },
+            {
+              "step": "verify",
+              "model": "gpt-oss-120b"
+            }
+          ]
+        }
+      },
+      "trace": {
+        "analysis": {
+          "actors": [
+            "NSE",
+            "retail API client",
+            "stock broker",
+            "compliance team"
+          ],
+          "sub_questions": [
+            "Does the April 2025 NSE consolidated circular mandate static IP mapping for retail API clients?",
+            "What are the specific technical requirements for front‑end trading software under the circular?",
+            "Has the circular been superseded or amended by a later NSE or SEBI notification?",
+            "Are there any exemptions for certain categories of retail clients or brokers?",
+            "What compliance reporting or certification is required for retail algo providers under this circular?"
+          ],
+          "queries": [
+            "NSE April 2025 consolidated circular static IP retail API",
+            "NSE non‑neat front‑end trading software requirements",
+            "latest NSE circular retail algo trading 2025",
+            "SEBI guidelines retail algorithmic trading static IP",
+            "NSE circular amendment after April 2025",
+            "retail API client IP mapping NSE compliance"
+          ]
+        },
+        "candidates": [
+          "12-p1-01",
+          "11-p43-02",
+          "11-p74-02",
+          "12-p1-02",
+          "12-p2-01",
+          "09-p2-01",
+          "11-p1-01",
+          "11-p73-02",
+          "08-p1-02",
+          "09-p3-02",
+          "03-p2-01",
+          "09-p3-01",
+          "11-p73-01",
+          "04-p1-01",
+          "03-p1-01",
+          "11-p73-03",
+          "11-p71-02",
+          "11-p41-01",
+          "08-p1-01",
+          "05-p15-01",
+          "03-p5-03",
+          "09-p2-02",
+          "11-p46-03",
+          "11-p41-02"
+        ],
+        "selected": [
+          "03-p1-01",
+          "03-p2-01",
+          "11-p41-01",
+          "12-p2-01",
+          "12-p1-02",
+          "04-p1-01",
+          "11-p73-03",
+          "09-p3-01"
+        ],
+        "dropped_evidence": 1,
+        "dropped_claims": [
+          {
+            "kind": "plan",
+            "text": "Recognise that the current governing circular for Non‑Neat Front‑End (NNF) facilities is NSE Circular 11 (2026‑04‑30), which is in force and supersedes earlier 2025 documents. (because: Document status shows circular 11 is in_force and newer than the 2025 circulars.)",
+            "reason": "no verbatim evidence"
+          }
+        ],
+        "verify_skipped": false,
+        "repairs": 0,
+        "steps_model": {
+          "analyze": "gpt-oss-120b",
+          "select": "gpt-oss-120b",
+          "draft": "gpt-oss-120b",
+          "verify": "gpt-oss-120b"
+        }
+      },
+      "cost_usd": 0.001907,
+      "latency_ms": 312984,
+      "models_used": {
+        "analyze": "gpt-oss-120b",
+        "select": "gpt-oss-120b",
+        "draft": "gpt-oss-120b",
+        "verify": "gpt-oss-120b"
+      },
+      "error": null,
+      "score": {
+        "coverage": 0.3333333333333333,
+        "key_points": {
+          "k1": {
+            "judged": false,
+            "cited_gold": true,
+            "covered": false
+          },
+          "k2": {
+            "judged": true,
+            "cited_gold": true,
+            "covered": true
+          },
+          "k3": {
+            "judged": false,
+            "cited_gold": false,
+            "covered": false
+          }
+        },
+        "claims": 4,
+        "unsupported": 0,
+        "partial": 0,
+        "hallucination_rate": 0.0,
+        "dropped_by_pipeline": 1,
+        "quality": 0.3333333333333333,
+        "citation_recall": 0.6666666666666666,
+        "stale_cited": [],
+        "currency_ok": true,
+        "open_flag_ok": null
+      },
+      "claim_verdicts": [
+        "supported",
+        "supported",
+        "supported",
+        "supported"
+      ],
+      "fallback_used": false
+    },
+    {
+      "id": "s09",
+      "category": "not_allowed",
+      "split": "dev",
+      "scenario": "An algo provider wants to host the black-box algos of several independent research analysts on its own platform. Is that allowed, and what is the alternative?",
+      "answer": {
+        "plan": [
+          {
+            "step": "Any Research Analyst (RA) who wishes to deploy a black‑box algo must first register as an Algo Provider and maintain a detailed research report for each such algo.",
+            "why": "SEBI circular requires registration as a Research Analyst for black‑box algos (circular SEBI/HO/MIRSD/MIRSD‑PoD/P/CIR/2025/0000013). Governed by the 2025‑02‑04 SEBI circular (amended by 2025‑09‑30) and reinforced in NSE Consolidated Circular 2026‑04‑30.",
+            "citations": [
+              {
+                "document": "09_NSE_2025-11-03_Retail-Algo-FAQ.pdf",
+                "page": 2,
+                "quote": "the Algo Provider shall Register as a Research Analyst and maintain a detailed research report for each such algo and confirm to the exchanges that such report has been maintained"
+              }
+            ]
+          },
+          {
+            "step": "All black‑box algos must be hosted on the Trading Member’s (broker’s) server; the Algo Provider cannot host them on its own platform.",
+            "why": "NSE circular NSE/INVG/69255 (July 22 2025) mandates hosting on the broker’s server; this requirement is reiterated in the 2026 Consolidated Circular.",
+            "citations": [
+              {
+                "document": "09_NSE_2025-11-03_Retail-Algo-FAQ.pdf",
+                "page": 2,
+                "quote": "all Algos developed by Algo Providers need to be hosted on the Trading Member's server. Hence, the Algo Provider hosting black box algos of multiple third‑party RAs is not possible."
+              }
+            ]
+          },
+          {
+            "step": "Obtain empanelment as an Algo Provider according to the criteria set out in NSE circular NSE/INVG/70309 (Sept 19 2025).",
+            "why": "Empanelment is a prerequisite for any entity providing algorithmic trading facilities.",
+            "citations": [
+              {
+                "document": "09_NSE_2025-11-03_Retail-Algo-FAQ.pdf",
+                "page": 2,
+                "quote": "The detailed criteria for empanelment of Algo Provider have been mentioned in NSE circular no. NSE/INVG/70309 dated September 19, 2025"
+              }
+            ]
+          },
+          {
+            "step": "If the logic of a black‑box algo changes, register it as a fresh algo and submit a new research report.",
+            "why": "Modification of a registered black‑box algo is prohibited; any change requires fresh registration.",
+            "citations": [
+              {
+                "document": "11_NSE_2026-04-30_Trading-Software-Circular.pdf",
+                "page": 52,
+                "quote": "In case of any change in the logic governing the algo, register such algo as a fresh algo and maintain a detailed research report."
+              },
+              {
+                "document": "11_NSE_2026-04-30_Trading-Software-Circular.pdf",
+                "page": 16,
+                "quote": "No modification shall be allowed for registered Blackbox algos. Trading member shall be required to apply for fresh registration in case of any change in logic governing the algo's."
+              }
+            ]
+          }
+        ],
+        "not_allowed": [
+          {
+            "what": "Hosting black‑box algos of multiple third‑party Research Analysts on the Algo Provider’s own platform.",
+            "alternative": "Each Research Analyst must register as an Algo Provider (or the Algo Provider must act as the Research Analyst) and the algos must be hosted on the broker’s server as mandated.",
+            "citations": [
+              {
+                "document": "09_NSE_2025-11-03_Retail-Algo-FAQ.pdf",
+                "page": 2,
+                "quote": "the Algo Provider hosting black box algos of multiple third‑party RAs is not possible."
+              }
+            ]
+          }
+        ],
+        "open_questions": [
+          {
+            "question": "Could not be substantiated from the documents: Enter a confidentiality agreement (NDA, encrypted submission, etc.) between the broker, the Algo Provider and each Research Analyst. (because: The 2026 Consolidated Circular requires a detailed confidentiality agreement for black‑box algo arrangements.)",
+            "why_unclear": "The supporting quote could not be verified against the cited documents."
+          },
+          {
+            "question": "Could not be substantiated from the documents: Submit the required registration documents (research report, self‑declaration of cyber incidents, auditor report, etc.) through the ENIT portal as per the operational guidelines. (because: The registration process and supporting documents are prescribed by SEBI/NSE operational guidelines.)",
+            "why_unclear": "The supporting quote could not be verified against the cited documents."
+          },
+          {
+            "question": "Whether a Tech‑Savvy retail client (who develops its own black‑box algo) can host the algo on its own static IP without involving a broker’s server.",
+            "why_unclear": "The chunks specify broker‑server hosting for Algo Providers but do not explicitly address a Tech‑Savvy client hosting its own algo on a static IP."
+          }
+        ],
+        "usage": {
+          "cost_usd": 0.002615,
+          "input_tokens": 6611,
+          "output_tokens": 2704,
+          "latency_ms": 314984,
+          "models": [
+            {
+              "step": "analyze",
+              "model": "gpt-oss-120b"
+            },
+            {
+              "step": "select",
+              "model": "gpt-oss-120b"
+            },
+            {
+              "step": "draft",
+              "model": "gpt-oss-120b"
+            },
+            {
+              "step": "verify",
+              "model": "gpt-oss-120b"
+            }
+          ]
+        }
+      },
+      "trace": {
+        "analysis": {
+          "actors": [
+            "algo provider",
+            "research analyst",
+            "retail client",
+            "stock broker / brokerage firm",
+            "SEBI (Securities and Exchange Board of India)"
+          ],
+          "sub_questions": [
+            "Does SEBI permit a third‑party platform to host and distribute black‑box algorithms created by external research analysts to retail investors?",
+            "What empanelment or registration requirements must the algo provider satisfy to act as a ‘research analyst’ or ‘algorithmic trading service provider’ under SEBI’s ‘Research Analyst’ and ‘Algorithmic Trading’ frameworks?",
+            "Are there restrictions on the use of proprietary/black‑box models for retail clients, such as mandatory disclosure, risk‑management controls, or segregation of client orders?",
+            "Is it mandatory for the algo provider to obtain a separate ‘Algorithmic Trading’ licence from NSE/SEBI, or can it operate under the broker’s existing licence?",
+            "What alternative compliance models exist (e.g., white‑box model licensing, partnership with a registered broker, or providing only advisory signals rather than executable algorithms)?"
+          ],
+          "queries": [
+            "SEBI circular algorithmic trading empanelment retail",
+            "SEBI research analyst registration black box algo hosting",
+            "NSE algo trading platform licensing requirements",
+            "SEBI guidelines on third party algorithm providers",
+            "SEBI disclosure requirements for black box trading strategies",
+            "alternative compliance model for algo providers India"
+          ]
+        },
+        "candidates": [
+          "12-p1-01",
+          "09-p2-02",
+          "09-p3-02",
+          "05-p15-01",
+          "11-p43-02",
+          "11-p52-02",
+          "05-p15-02",
+          "09-p2-01",
+          "01-p1-01",
+          "11-p46-02",
+          "09-p3-01",
+          "05-p3-02",
+          "05-p1-01",
+          "11-p44-01",
+          "05-p9-02",
+          "11-p52-01",
+          "11-p16-02",
+          "01-p5-01",
+          "11-p15-01",
+          "11-p14-01",
+          "03-p6-02",
+          "01-p5-02",
+          "05-p9-01",
+          "11-p40-01"
+        ],
+        "selected": [
+          "09-p2-02",
+          "09-p2-01",
+          "01-p5-01",
+          "05-p1-01",
+          "11-p52-01",
+          "11-p16-02",
+          "11-p40-01",
+          "11-p44-01"
+        ],
+        "dropped_evidence": 5,
+        "dropped_claims": [
+          {
+            "kind": "plan",
+            "text": "Enter a confidentiality agreement (NDA, encrypted submission, etc.) between the broker, the Algo Provider and each Research Analyst. (because: The 2026 Consolidated Circular requires a detailed confidentiality agreement for black‑box algo arrangements.)",
+            "reason": "no verbatim evidence"
+          },
+          {
+            "kind": "plan",
+            "text": "Submit the required registration documents (research report, self‑declaration of cyber incidents, auditor report, etc.) through the ENIT portal as per the operational guidelines. (because: The registration process and supporting documents are prescribed by SEBI/NSE operational guidelines.)",
+            "reason": "judged unsupported"
+          }
+        ],
+        "verify_skipped": false,
+        "repairs": 0,
+        "steps_model": {
+          "analyze": "gpt-oss-120b",
+          "select": "gpt-oss-120b",
+          "draft": "gpt-oss-120b",
+          "verify": "gpt-oss-120b"
+        }
+      },
+      "cost_usd": 0.002615,
+      "latency_ms": 314984,
+      "models_used": {
+        "analyze": "gpt-oss-120b",
+        "select": "gpt-oss-120b",
+        "draft": "gpt-oss-120b",
+        "verify": "gpt-oss-120b"
+      },
+      "error": null,
+      "score": {
+        "coverage": 1.0,
+        "key_points": {
+          "k1": {
+            "judged": true,
+            "cited_gold": true,
+            "covered": true
+          },
+          "k2": {
+            "judged": true,
+            "cited_gold": true,
+            "covered": true
+          },
+          "k3": {
+            "judged": true,
+            "cited_gold": true,
+            "covered": true
+          }
+        },
+        "claims": 5,
+        "unsupported": 0,
+        "partial": 1,
+        "hallucination_rate": 0.0,
+        "dropped_by_pipeline": 2,
+        "quality": 1.0,
+        "citation_recall": 1.0,
+        "stale_cited": [],
+        "currency_ok": null,
+        "open_flag_ok": null
+      },
+      "claim_verdicts": [
+        "supported",
+        "supported",
+        "supported",
+        "supported",
+        "partial"
+      ],
+      "fallback_used": false
+    },
+    {
+      "id": "s10",
+      "category": "not_allowed",
+      "split": "dev",
+      "scenario": "A broker's API platform wants to net opposite client orders internally to save exchange charges. Is that permitted?",
+      "answer": {
+        "plan": [
+          {
+            "step": "Obtain explicit permission from the Exchange before implementing any internal order‑netting functionality.",
+            "why": "SEBI Master Circular 16‑p8‑02 requires brokers to seek Exchange permission before commencing Internet trading facilities with new features.",
+            "citations": [
+              {
+                "document": "16_SEBI_2026-06_Trading-Software-and-2FA.pdf",
+                "page": 8,
+                "quote": "Brokers should seek permission from the Exchange before commencement of Internet trading facility after providing complete details of the features of implemented systems."
+              }
+            ]
+          },
+          {
+            "step": "Maintain a complete audit trail for all client orders and trades, including unique order IDs and timestamps.",
+            "why": "Both SEBI 16‑p8‑02 and SEBI 16‑p10‑01 mandate audit logs and unique numbering for all client orders/trades.",
+            "citations": [
+              {
+                "document": "16_SEBI_2026-06_Trading-Software-and-2FA.pdf",
+                "page": 8,
+                "quote": "Brokers should maintain all activities/ alerts log with audit trail facility."
+              },
+              {
+                "document": "16_SEBI_2026-06_Trading-Software-and-2FA.pdf",
+                "page": 10,
+                "quote": "All transaction logs with proper audit facilities to be maintained in the system."
+              },
+              {
+                "document": "16_SEBI_2026-06_Trading-Software-and-2FA.pdf",
+                "page": 10,
+                "quote": "All orders and trades must be identified by a unique ID."
+              }
+            ]
+          },
+          {
+            "step": "Do not cross‑trade or net opposite client orders internally; route every client order to the exchange for matching.",
+            "why": "SEBI 16‑p7‑01 and NSE 11‑p45‑02 explicitly prohibit cross‑trading of client orders and require all orders to be offered to the market.",
+            "citations": [
+              {
+                "document": "16_SEBI_2026-06_Trading-Software-and-2FA.pdf",
+                "page": 7,
+                "quote": "brokers using Internet based systems for routing client orders will not be allowed to cross trades of their clients with each other. All orders must be offered to the market for matching."
+              },
+              {
+                "document": "11_NSE_2026-04-30_Trading-Software-Circular.pdf",
+                "page": 45,
+                "quote": "Trading members providing API /Algo Provider facility for routing client orders shall not be allowed to cross trades of their clients with each other. All orders must be offered to the market for matching."
+              }
+            ]
+          },
+          {
+            "step": "Implement Smart Order Routing (SOR) that follows the Best Execution Policy and routes orders only to recognised stock exchanges.",
+            "why": "SEBI 16‑p186‑01 and NSE 11‑p35‑02 require destination‑neutral routing to recognised exchanges and adherence to Best Execution.",
+            "citations": [
+              {
+                "document": "16_SEBI_2026-06_Trading-Software-and-2FA.pdf",
+                "page": 186,
+                "quote": "Destination Neutral - The system routes orders to the recognized stock exchanges in a neutral manner."
+              },
+              {
+                "document": "11_NSE_2026-04-30_Trading-Software-Circular.pdf",
+                "page": 35,
+                "quote": "Stock broker shall ensure that Smart Order Routing is used to route orders only to recognised stock Exchange."
+              }
+            ]
+          },
+          {
+            "step": "Provide clients with a Rights and Obligations document for any Smart Order Routing or API facility and obtain their acknowledgment.",
+            "why": "NSE 11‑p35‑02 mandates communication of features, risks, rights and liabilities and client agreement for SOR/Smart routing.",
+            "citations": [
+              {
+                "document": "11_NSE_2026-04-30_Trading-Software-Circular.pdf",
+                "page": 35,
+                "quote": "Stock Broker shall communicate to all clients the features, possible risks, rights, responsibilities and liabilities associated with the smart order routing facility."
+              }
+            ]
+          },
+          {
+            "step": "Ensure the API/Algo Provider server is located in India and maintains a 5‑year audit trail with user‑ID identification for each order.",
+            "why": "NSE 11‑p45‑02 specifies server location and audit‑trail retention requirements for API/Algo Provider facilities.",
+            "citations": [
+              {
+                "document": "11_NSE_2026-04-30_Trading-Software-Circular.pdf",
+                "page": 45,
+                "quote": "The broker's server routing API /Algo Provider orders to the exchange trading system shall be located in India."
+              },
+              {
+                "document": "11_NSE_2026-04-30_Trading-Software-Circular.pdf",
+                "page": 45,
+                "quote": "The audit trail data should be available for at least 5 years."
+              }
+            ]
+          },
+          {
+            "step": "Prohibit algorithmic order types that are disallowed (e.g., Market, IOC) and ensure the API does not permit restricted order types.",
+            "why": "NSE 11‑p40‑01 and 11‑p45‑02 forbid market and IOC orders and require APIs to block restricted order types.",
+            "citations": [
+              {
+                "document": "11_NSE_2026-04-30_Trading-Software-Circular.pdf",
+                "page": 40,
+                "quote": "Algo orders with order type as Market Order are not permitted."
+              },
+              {
+                "document": "11_NSE_2026-04-30_Trading-Software-Circular.pdf",
+                "page": 45,
+                "quote": "The trading member should ensure that their API's /Algo Provider's do not permit clients to place orders for order types and/or contract/securities which are restricted by the Exchange / SEBI."
+              }
+            ]
+          },
+          {
+            "step": "Implement system‑based controls to enforce client exposure and turnover limits before order acceptance.",
+            "why": "SEBI 16‑p7‑01 requires brokers to have system‑based controls on client limits and to assess risk at order entry.",
+            "citations": [
+              {
+                "document": "16_SEBI_2026-06_Trading-Software-and-2FA.pdf",
+                "page": 7,
+                "quote": "Exchanges must ensure that brokers have a system-based control on the trading limits of clients, and exposures taken by clients."
+              },
+              {
+                "document": "16_SEBI_2026-06_Trading-Software-and-2FA.pdf",
+                "page": 7,
+                "quote": "The broker systems should be capable of assessing the risk of the client as soon as the order comes in."
+              }
+            ]
+          },
+          {
+            "step": "Issue contract notes to clients within 24 hours of trade execution as per SEBI requirements.",
+            "why": "SEBI 16‑p7‑01 mandates contract note issuance within 24 hours.",
+            "citations": [
+              {
+                "document": "16_SEBI_2026-06_Trading-Software-and-2FA.pdf",
+                "page": 7,
+                "quote": "Contract notes must be issued to clients as per existing regulations, within 24 hours of the trade execution."
+              }
+            ]
+          }
+        ],
+        "not_allowed": [
+          {
+            "what": "Internally netting opposite client orders (cross‑trading) to avoid exchange charges.",
+            "alternative": "Route each client order to the exchange for matching; do not perform internal netting.",
+            "citations": [
+              {
+                "document": "16_SEBI_2026-06_Trading-Software-and-2FA.pdf",
+                "page": 7,
+                "quote": "brokers using Internet based systems for routing client orders will not be allowed to cross trades of their clients with each other. All orders must be offered to the market for matching."
+              },
+              {
+                "document": "11_NSE_2026-04-30_Trading-Software-Circular.pdf",
+                "page": 45,
+                "quote": "Trading members providing API /Algo Provider facility for routing client orders shall not be allowed to cross trades of their clients with each other. All orders must be offered to the market for matching."
+              }
+            ]
+          }
+        ],
+        "open_questions": [],
+        "usage": {
+          "cost_usd": 0.002207,
+          "input_tokens": 6409,
+          "output_tokens": 2401,
+          "latency_ms": 313125,
+          "models": [
+            {
+              "step": "analyze",
+              "model": "gpt-oss-20b"
+            },
+            {
+              "step": "select",
+              "model": "gpt-oss-120b"
+            },
+            {
+              "step": "draft",
+              "model": "gpt-oss-120b"
+            },
+            {
+              "step": "verify",
+              "model": "gpt-oss-20b"
+            }
+          ]
+        }
+      },
+      "trace": {
+        "analysis": {
+          "actors": [
+            "stock broker",
+            "retail client",
+            "exchange",
+            "regulator"
+          ],
+          "sub_questions": [
+            "Is internal netting of client orders allowed under SEBI/NSE rules?",
+            "Does SEBI prohibit brokers from offsetting client orders before sending to the exchange?",
+            "What are the requirements for order routing and execution transparency?",
+            "Are there specific guidelines on netting or matching client orders within a broker’s system?",
+            "What penalties exist for non‑compliance with SEBI/NSE order netting regulations?"
+          ],
+          "queries": [
+            "SEBI netting client orders",
+            "NSE internal netting rules",
+            "broker order routing transparency",
+            "SEBI order execution guidelines",
+            "SEBI penalties netting client orders"
+          ]
+        },
+        "candidates": [
+          "11-p37-01",
+          "11-p52-02",
+          "11-p49-01",
+          "11-p25-01",
+          "16-p7-01",
+          "05-p14-02",
+          "11-p51-02",
+          "11-p40-01",
+          "11-p35-02",
+          "11-p45-02",
+          "16-p43-02",
+          "16-p127-01",
+          "16-p8-02",
+          "09-p3-02",
+          "05-p13-02",
+          "16-p42-01",
+          "11-p35-01",
+          "16-p100-02",
+          "16-p120-02",
+          "16-p4-02",
+          "05-p13-03",
+          "16-p10-01",
+          "16-p186-01",
+          "11-p8-02"
+        ],
+        "selected": [
+          "16-p8-02",
+          "16-p7-01",
+          "11-p40-01",
+          "11-p35-02",
+          "11-p45-02",
+          "11-p37-01",
+          "16-p10-01",
+          "16-p186-01"
+        ],
+        "dropped_evidence": 0,
+        "dropped_claims": [],
+        "verify_skipped": false,
+        "repairs": 0,
+        "steps_model": {
+          "analyze": "gpt-oss-20b",
+          "select": "gpt-oss-120b",
+          "draft": "gpt-oss-120b",
+          "verify": "gpt-oss-20b"
+        }
+      },
+      "cost_usd": 0.002207,
+      "latency_ms": 313125,
+      "models_used": {
+        "analyze": "gpt-oss-20b",
+        "select": "gpt-oss-120b",
+        "draft": "gpt-oss-120b",
+        "verify": "gpt-oss-20b"
+      },
+      "error": null,
+      "score": {
+        "coverage": 1.0,
+        "key_points": {
+          "k1": {
+            "judged": true,
+            "cited_gold": true,
+            "covered": true
+          },
+          "k2": {
+            "judged": true,
+            "cited_gold": true,
+            "covered": true
+          }
+        },
+        "claims": 10,
+        "unsupported": 0,
+        "partial": 5,
+        "hallucination_rate": 0.0,
+        "dropped_by_pipeline": 0,
+        "quality": 1.0,
+        "citation_recall": 1.0,
+        "stale_cited": [],
+        "currency_ok": null,
+        "open_flag_ok": null
+      },
+      "claim_verdicts": [
+        "partial",
+        "supported",
+        "supported",
+        "partial",
+        "partial",
+        "partial",
+        "partial",
+        "supported",
+        "supported",
+        "supported"
+      ],
+      "fallback_used": true
+    },
+    {
+      "id": "s12",
+      "category": "not_allowed",
+      "split": "dev",
+      "scenario": "Can our retail algo send market orders or immediate-or-cancel orders in the commodity derivatives segment?",
+      "answer": {
+        "plan": [
+          {
+            "step": "Do not place market orders or immediate‑or‑cancel (IOC) orders through the retail algorithm in the commodity derivatives segment.",
+            "why": "The exchange prohibits such orders for retail algo in commodity segment.",
+            "citations": [
+              {
+                "document": "11_NSE_2026-04-30_Trading-Software-Circular.pdf",
+                "page": 51,
+                "quote": "Market Orders and IOC orders shall not be allowed to place Algo orders in Commodity Segment."
+              }
+            ]
+          }
+        ],
+        "not_allowed": [
+          {
+            "what": "Placing market orders or IOC orders via retail algo in commodity derivatives segment",
+            "alternative": "Use limit orders or other order types compliant with the exchange’s risk controls",
+            "citations": [
+              {
+                "document": "11_NSE_2026-04-30_Trading-Software-Circular.pdf",
+                "page": 51,
+                "quote": "Market Orders and IOC orders shall not be allowed to place Algo orders in Commodity Segment."
+              }
+            ]
+          }
+        ],
+        "open_questions": [],
+        "usage": {
+          "cost_usd": 0.000771,
+          "input_tokens": 5700,
+          "output_tokens": 766,
+          "latency_ms": 440639,
+          "models": [
+            {
+              "step": "analyze",
+              "model": "gpt-oss-120b"
+            },
+            {
+              "step": "select",
+              "model": "gpt-oss-20b"
+            },
+            {
+              "step": "draft",
+              "model": "gpt-oss-20b"
+            },
+            {
+              "step": "verify",
+              "model": "gpt-oss-20b"
+            }
+          ]
+        }
+      },
+      "trace": {
+        "analysis": {
+          "actors": [
+            "retail client",
+            "brokerage firm",
+            "algorithm provider",
+            "commodity exchange (e.g., MCX)",
+            "SEBI"
+          ],
+          "sub_questions": [
+            "Does SEBI permit retail participants to place market orders via algorithmic trading in commodity derivatives?",
+            "Are immediate-or-cancel (IOC) orders allowed for retail algo traders in the commodity derivatives segment?",
+            "What are the order type restrictions (e.g., limit, market, IOC) imposed on retail algo participants by NSE/MCX regulations?",
+            "Is prior empanelment or approval required for a retail algo to use market or IOC orders in commodity derivatives?",
+            "Are there any risk management or exposure limits specific to market/IOC orders for retail algo traders?"
+          ],
+          "queries": [
+            "SEBI retail algo market order commodity derivatives",
+            "SEBI immediate-or-cancel order retail algorithmic trading",
+            "MCX retail algorithmic trading order type restrictions",
+            "NSE retail algo empanelment market order",
+            "SEBI circular retail algo order types",
+            "commodity derivatives retail algo order limits"
+          ]
+        },
+        "candidates": [
+          "11-p40-01",
+          "09-p3-02",
+          "11-p51-02",
+          "11-p48-01",
+          "12-p1-01",
+          "01-p1-01",
+          "05-p1-01",
+          "05-p15-01",
+          "16-p50-02",
+          "12-p1-02",
+          "09-p3-01",
+          "05-p14-01",
+          "05-p14-02",
+          "11-p73-03",
+          "11-p43-02",
+          "16-p52-01",
+          "09-p2-01",
+          "16-p54-01",
+          "05-p13-01",
+          "11-p49-02",
+          "03-p1-01",
+          "10-p33-03",
+          "12-p2-02",
+          "11-p50-01"
+        ],
+        "selected": [
+          "11-p48-01",
+          "11-p51-02",
+          "05-p15-01",
+          "05-p14-01",
+          "05-p14-02",
+          "11-p73-03",
+          "16-p50-02",
+          "16-p52-01"
+        ],
+        "dropped_evidence": 0,
+        "dropped_claims": [],
+        "verify_skipped": false,
+        "repairs": 0,
+        "steps_model": {
+          "analyze": "gpt-oss-120b",
+          "select": "gpt-oss-20b",
+          "draft": "gpt-oss-20b",
+          "verify": "gpt-oss-20b"
+        }
+      },
+      "cost_usd": 0.000771,
+      "latency_ms": 440639,
+      "models_used": {
+        "analyze": "gpt-oss-120b",
+        "select": "gpt-oss-20b",
+        "draft": "gpt-oss-20b",
+        "verify": "gpt-oss-20b"
+      },
+      "error": null,
+      "score": {
+        "coverage": 0.0,
+        "key_points": {
+          "k1": {
+            "judged": true,
+            "cited_gold": false,
+            "covered": false
+          },
+          "k2": {
+            "judged": true,
+            "cited_gold": false,
+            "covered": false
+          },
+          "k3": {
+            "judged": false,
+            "cited_gold": false,
+            "covered": false
+          }
+        },
+        "claims": 2,
+        "unsupported": 0,
+        "partial": 1,
+        "hallucination_rate": 0.0,
+        "dropped_by_pipeline": 0,
+        "quality": 0.0,
+        "citation_recall": 0.0,
+        "stale_cited": [],
+        "currency_ok": true,
+        "open_flag_ok": null
+      },
+      "claim_verdicts": [
+        "supported",
+        "partial"
+      ],
+      "fallback_used": true
+    },
+    {
+      "id": "s13",
+      "category": "open_question",
+      "split": "dev",
+      "scenario": "We are a broker on BSE. How long does BSE take to register a retail algo and what is BSE's order-per-second threshold?",
+      "answer": {
+        "plan": [
+          {
+            "step": "Register the retail algorithm with the exchange within the prescribed turnaround time (TAT) of T+7 working days for execution algos or T+10 working days for other algos.",
+            "why": "The SEBI circular mandates a fast‑track TAT for execution algos and a normal TAT for other algos.",
+            "citations": [
+              {
+                "document": "11_NSE_2026-04-30_Trading-Software-Circular.pdf",
+                "page": 19,
+                "quote": "T+7 working days will be applicable."
+              },
+              {
+                "document": "11_NSE_2026-04-30_Trading-Software-Circular.pdf",
+                "page": 19,
+                "quote": "T+10 working days for Algo registration requests being submitted to Exchange."
+              }
+            ]
+          },
+          {
+            "step": "Provide the broker with all required details so that the broker can forward the application to the exchange and obtain a registration ID.",
+            "why": "The exchange registers the algorithm and issues a registration ID which the broker communicates to the client.",
+            "citations": [
+              {
+                "document": "11_NSE_2026-04-30_Trading-Software-Circular.pdf",
+                "page": 43,
+                "quote": "The exchange(s) will register the algorithm and issue a registration ID, which will be communicated by the broker to the client."
+              }
+            ]
+          },
+          {
+            "step": "Ensure that the algorithm’s order‑per‑second (OPS) rate does not exceed the threshold of 10 OPS per exchange/segment, or register the algorithm if it does.",
+            "why": "The threshold is set at 10 OPS and must be complied with or the algo must be registered.",
+            "citations": [
+              {
+                "document": "11_NSE_2026-04-30_Trading-Software-Circular.pdf",
+                "page": 43,
+                "quote": "Threshold Orders Per Second (OPS) The Threshold Order Per Second is initially set at not exceeding 10 orders per second per exchange /segment"
+              },
+              {
+                "document": "03_NSE_2025-05-05_Implementation-Standards.pdf",
+                "page": 3,
+                "quote": "If a client wishes to place orders at a speed exceeding the Threshold Order Per Second (OPS) i.e. 10 OPS, they must register their algorithm"
+              }
+            ]
+          },
+          {
+            "step": "If the algorithm’s OPS is below 10, the broker must still provide a generic algo ID from the exchange and ensure risk‑management checks are in place.",
+            "why": "All algo orders below the threshold require registration and a generic algo ID, and must satisfy risk‑management conditions.",
+            "citations": [
+              {
+                "document": "03_NSE_2025-05-05_Implementation-Standards.pdf",
+                "page": 3,
+                "quote": "All such algo orders via API which are below the defined Threshold Order Per Second (TOPS), require registration with the Exchange and a generic algo ID shall be provided by the Exchange"
+              },
+              {
+                "document": "03_NSE_2025-05-05_Implementation-Standards.pdf",
+                "page": 3,
+                "quote": "Such algos shall satisfy necessary conditions related to Risk Management"
+              }
+            ]
+          },
+          {
+            "step": "If the broker receives orders that exceed the 10 OPS limit, reject or do not process those orders in accordance with the broker’s policy.",
+            "why": "The broker must enforce the threshold and reject excess orders.",
+            "citations": [
+              {
+                "document": "03_NSE_2025-05-05_Implementation-Standards.pdf",
+                "page": 3,
+                "quote": "If the broker receives orders that exceed the Threshold OPS limit, the broker shall reject/ not accept/not process any orders exceeding the OPS limit"
+              }
+            ]
+          }
+        ],
+        "not_allowed": [],
+        "open_questions": [
+          {
+            "question": "What is the specific turnaround time and order‑per‑second threshold set by BSE for retail algorithm registration?",
+            "why_unclear": "The provided evidence pertains only to NSE; BSE’s own circulars or SOPs are not cited."
+          }
+        ],
+        "usage": {
+          "cost_usd": 0.000855,
+          "input_tokens": 5004,
+          "output_tokens": 1248,
+          "latency_ms": 317860,
+          "models": [
+            {
+              "step": "analyze",
+              "model": "gpt-oss-120b"
+            },
+            {
+              "step": "select",
+              "model": "gpt-oss-20b"
+            },
+            {
+              "step": "draft",
+              "model": "gpt-oss-20b"
+            },
+            {
+              "step": "verify",
+              "model": "gpt-oss-20b"
+            }
+          ]
+        }
+      },
+      "trace": {
+        "analysis": {
+          "actors": [
+            "broker",
+            "retail client",
+            "BSE (stock exchange)",
+            "algorithmic trading provider"
+          ],
+          "sub_questions": [
+            "What is the typical processing time for BSE to approve and register a retail algorithmic trading participant?",
+            "What documentation and compliance checks are required for a broker to get a retail algo empanelled on BSE?",
+            "What is the current order‑per‑second (OPS) threshold or limit imposed by BSE for retail algorithmic traders?",
+            "Are there any tiered OPS limits based on the size or risk profile of the retail algo client?",
+            "Does BSE provide a separate sandbox or test environment for retail algo validation before live deployment?"
+          ],
+          "queries": [
+            "BSE retail algorithmic trading registration timeline",
+            "BSE retail algo empanelment process",
+            "BSE order per second limit retail algo",
+            "BSE algo trading OPS threshold",
+            "BSE retail algo compliance requirements",
+            "BSE algorithmic trading sandbox"
+          ]
+        },
+        "candidates": [
+          "11-p48-01",
+          "09-p2-01",
+          "12-p1-01",
+          "11-p19-02",
+          "09-p3-01",
+          "11-p43-02",
+          "11-p43-01",
+          "01-p1-01",
+          "05-p15-01",
+          "03-p3-01",
+          "01-p5-01",
+          "03-p3-02",
+          "12-p1-02",
+          "05-p1-01",
+          "03-p5-02",
+          "09-p3-02",
+          "11-p73-03",
+          "11-p42-02",
+          "12-p2-02",
+          "11-p42-01",
+          "05-p9-01",
+          "02-p2-01",
+          "11-p51-02",
+          "05-p13-01"
+        ],
+        "selected": [
+          "11-p19-02",
+          "11-p43-01",
+          "03-p3-02",
+          "03-p3-01",
+          "11-p73-03"
+        ],
+        "dropped_evidence": 0,
+        "dropped_claims": [],
+        "verify_skipped": false,
+        "repairs": 0,
+        "steps_model": {
+          "analyze": "gpt-oss-120b",
+          "select": "gpt-oss-20b",
+          "draft": "gpt-oss-20b",
+          "verify": "gpt-oss-20b"
+        }
+      },
+      "cost_usd": 0.000855,
+      "latency_ms": 317860,
+      "models_used": {
+        "analyze": "gpt-oss-120b",
+        "select": "gpt-oss-20b",
+        "draft": "gpt-oss-20b",
+        "verify": "gpt-oss-20b"
+      },
+      "error": null,
+      "score": {
+        "coverage": 0.5,
+        "key_points": {
+          "k1": {
+            "judged": true,
+            "cited_gold": true,
+            "covered": true
+          },
+          "k2": {
+            "judged": false,
+            "cited_gold": false,
+            "covered": false
+          }
+        },
+        "claims": 5,
+        "unsupported": 0,
+        "partial": 3,
+        "hallucination_rate": 0.0,
+        "dropped_by_pipeline": 0,
+        "quality": 0.5,
+        "citation_recall": 0.5,
+        "stale_cited": [],
+        "currency_ok": null,
+        "open_flag_ok": true
+      },
+      "claim_verdicts": [
+        "partial",
+        "partial",
+        "supported",
+        "partial",
+        "supported"
+      ],
+      "fallback_used": true
+    },
+    {
+      "id": "s14",
+      "category": "open_question",
+      "split": "dev",
+      "scenario": "What is the maximum fee or subscription a broker may charge retail clients for API access?",
+      "answer": {
+        "plan": [],
+        "not_allowed": [],
+        "open_questions": [
+          {
+            "question": "What is the maximum fee or subscription a broker may charge retail clients for API access?",
+            "why_unclear": "None of the provided evidence chunks specify a cap or maximum on fees or subscription charges for API access. The circulars discuss disclosure of charges and sharing of subscription charges but do not set a quantitative limit."
+          }
+        ],
+        "usage": {
+          "cost_usd": 0.000664,
+          "input_tokens": 5131,
+          "output_tokens": 601,
+          "latency_ms": 253093,
+          "models": [
+            {
+              "step": "analyze",
+              "model": "gpt-oss-120b"
+            },
+            {
+              "step": "select",
+              "model": "gpt-oss-20b"
+            },
+            {
+              "step": "draft",
+              "model": "gpt-oss-20b"
+            }
+          ]
+        }
+      },
+      "trace": {
+        "analysis": {
+          "actors": [
+            "stock broker",
+            "retail client",
+            "algorithmic trading platform",
+            "SEBI",
+            "NSE"
+          ],
+          "sub_questions": [
+            "What is the ceiling on fees or subscription charges that a broker can levy on retail clients for API access under SEBI regulations?",
+            "Does NSE have any specific guidelines or caps on brokerage fees for API services to retail investors?",
+            "Are there any disclosure or approval requirements for brokers before setting API access fees for retail clients?",
+            "Do fee caps differ between proprietary broker‑provided APIs and third‑party algo‑provider APIs?",
+            "What penalties apply if a broker exceeds the permissible fee limits for API access?"
+          ],
+          "queries": [
+            "SEBI circular API fee cap retail broker",
+            "NSE algorithmic trading API charges limit",
+            "retail client API subscription fee regulation India",
+            "broker fee ceiling for algo trading API SEBI",
+            "empanelment fee guidelines API access NSE",
+            "maximum brokerage fee for API access retail investors"
+          ]
+        },
+        "candidates": [
+          "03-p6-02",
+          "09-p3-01",
+          "03-p2-01",
+          "01-p2-02",
+          "11-p46-02",
+          "11-p43-02",
+          "11-p48-01",
+          "11-p41-01",
+          "01-p3-01",
+          "05-p12-03",
+          "03-p6-01",
+          "12-p2-01",
+          "01-p4-01",
+          "11-p47-02",
+          "15-p60-01",
+          "03-p3-01",
+          "07-p1-02",
+          "05-p12-02",
+          "07-p1-01",
+          "09-p2-01",
+          "11-p40-01",
+          "15-p13-02",
+          "11-p42-01",
+          "03-p5-03"
+        ],
+        "selected": [
+          "01-p2-02",
+          "01-p3-01",
+          "11-p47-02",
+          "11-p41-01",
+          "11-p48-01",
+          "11-p42-01",
+          "11-p43-02",
+          "11-p40-01"
+        ],
+        "dropped_evidence": 0,
+        "dropped_claims": [],
+        "verify_skipped": false,
+        "repairs": 0,
+        "steps_model": {
+          "analyze": "gpt-oss-120b",
+          "select": "gpt-oss-20b",
+          "draft": "gpt-oss-20b"
+        }
+      },
+      "cost_usd": 0.000664,
+      "latency_ms": 253093,
+      "models_used": {
+        "analyze": "gpt-oss-120b",
+        "select": "gpt-oss-20b",
+        "draft": "gpt-oss-20b"
+      },
+      "error": null,
+      "score": {
+        "coverage": 0.5,
+        "key_points": {
+          "k1": {
+            "judged": true,
+            "cited_gold": true,
+            "covered": true
+          },
+          "k2": {
+            "judged": false,
+            "cited_gold": false,
+            "covered": false
+          }
+        },
+        "claims": 0,
+        "unsupported": 0,
+        "partial": 0,
+        "hallucination_rate": 0.0,
+        "dropped_by_pipeline": 0,
+        "quality": 0.5,
+        "citation_recall": 0.0,
+        "stale_cited": [],
+        "currency_ok": null,
+        "open_flag_ok": true
+      },
+      "claim_verdicts": [],
+      "fallback_used": true
+    },
+    {
+      "id": "s16",
+      "category": "open_question",
+      "split": "dev",
+      "scenario": "Can an NRI client or a corporate client use a broker's retail algo API facility?",
+      "answer": {
+        "plan": [
+          {
+            "step": "Only retail clients who are classified as 'Tech‑savvy Retail Investors' may be provided with static IP access to the broker’s retail algo API facility.",
+            "why": "The 2026‑11‑20 NSE circular explicitly prohibits static IP access to retail clients who do not fall under the category of 'Tech‑savvy Retail Investors' for Algorithmic Trading.",
+            "citations": [
+              {
+                "document": "12_NSE_2026-11-20_Static-IP-Undertaking.pdf",
+                "page": 2,
+                "quote": "Trading Members and Algo Providers must not, under any circumstances, provide Static IP access to retail clients who do not fall under the category of 'Tech-savvy Retail Investors' for Algorithmic Trading."
+              }
+            ]
+          }
+        ],
+        "not_allowed": [],
+        "open_questions": [
+          {
+            "question": "Could not be substantiated from the documents: Not allowed: An NRI client or a corporate client using a broker’s retail algo API facility.. Allowed alternative: Such clients must use the broker’s corporate or institutional algo platform (e.g., Vendor API or Direct Market Access) which is governed by the separate institutional algo guidelines.",
+            "why_unclear": "The supporting quote could not be verified against the cited documents."
+          },
+          {
+            "question": "Whether a corporate client can be classified as a 'Tech‑savvy Retail Investor' and thus be allowed static IP access to a retail algo API.",
+            "why_unclear": "The definition of 'Tech‑savvy Retail Investor' is not provided in the supplied chunks, and no evidence indicates that corporate clients can be re‑classified under this category."
+          }
+        ],
+        "usage": {
+          "cost_usd": 0.001454,
+          "input_tokens": 5845,
+          "output_tokens": 1048,
+          "latency_ms": 383063,
+          "models": [
+            {
+              "step": "analyze",
+              "model": "gpt-oss-120b"
+            },
+            {
+              "step": "select",
+              "model": "qwen-27b"
+            },
+            {
+              "step": "draft",
+              "model": "gpt-oss-20b"
+            },
+            {
+              "step": "verify",
+              "model": "gpt-oss-20b"
+            }
+          ]
+        }
+      },
+      "trace": {
+        "analysis": {
+          "actors": [
+            "NRI client",
+            "Corporate client",
+            "Broker",
+            "Regulatory authority (SEBI/NSE)"
+          ],
+          "sub_questions": [
+            "Does SEBI allow NRI or corporate clients to subscribe to a broker's retail algo API?",
+            "Are there any specific empanelment or registration requirements for NRI or corporate users of retail algo facilities?",
+            "What KYC/KYB documentation is required for NRI or corporate clients to use such APIs?",
+            "Are there restrictions on the type of instruments or order types that NRI/corporate clients can trade via retail algo APIs?",
+            "Is a static IP or any other technical prerequisite mandated by NSE/SEBI for NRI or corporate clients using retail algo APIs?"
+          ],
+          "queries": [
+            "SEBI retail algorithmic trading API NRI eligibility",
+            "NSE empanelment retail algo API corporate client",
+            "SEBI NRI client algorithmic trading regulations",
+            "broker retail algo API KYC requirements",
+            "static IP requirement SEBI algo trading",
+            "NSE circular retail algo facility eligibility"
+          ]
+        },
+        "candidates": [
+          "11-p43-02",
+          "09-p2-01",
+          "09-p3-01",
+          "11-p46-02",
+          "12-p1-01",
+          "03-p6-01",
+          "11-p48-01",
+          "09-p3-02",
+          "03-p2-01",
+          "12-p1-02",
+          "05-p1-01",
+          "03-p6-02",
+          "01-p2-02",
+          "07-p1-02",
+          "11-p41-01",
+          "05-p9-01",
+          "05-p12-02",
+          "11-p40-01",
+          "03-p2-02",
+          "11-p45-02",
+          "11-p40-02",
+          "12-p2-01",
+          "05-p15-02",
+          "05-p11-01"
+        ],
+        "selected": [
+          "11-p41-01",
+          "09-p3-01",
+          "12-p2-01",
+          "05-p1-01",
+          "03-p6-02",
+          "01-p2-02",
+          "11-p48-01",
+          "09-p2-01"
+        ],
+        "dropped_evidence": 0,
+        "dropped_claims": [
+          {
+            "kind": "not_allowed",
+            "text": "Not allowed: An NRI client or a corporate client using a broker’s retail algo API facility.. Allowed alternative: Such clients must use the broker’s corporate or institutional algo platform (e.g., Vendor API or Direct Market Access) which is governed by the separate institutional algo guidelines.",
+            "reason": "judged unsupported"
+          }
+        ],
+        "verify_skipped": false,
+        "repairs": 0,
+        "steps_model": {
+          "analyze": "gpt-oss-120b",
+          "select": "qwen-27b",
+          "draft": "gpt-oss-20b",
+          "verify": "gpt-oss-20b"
+        }
+      },
+      "cost_usd": 0.001454,
+      "latency_ms": 383063,
+      "models_used": {
+        "analyze": "gpt-oss-120b",
+        "select": "qwen-27b",
+        "draft": "gpt-oss-20b",
+        "verify": "gpt-oss-20b"
+      },
+      "error": null,
+      "score": {
+        "coverage": 0.5,
+        "key_points": {
+          "k1": {
+            "judged": true,
+            "cited_gold": true,
+            "covered": true
+          },
+          "k2": {
+            "judged": false,
+            "cited_gold": false,
+            "covered": false
+          }
+        },
+        "claims": 1,
+        "unsupported": 0,
+        "partial": 0,
+        "hallucination_rate": 0.0,
+        "dropped_by_pipeline": 1,
+        "quality": 0.5,
+        "citation_recall": 0.0,
+        "stale_cited": [],
+        "currency_ok": null,
+        "open_flag_ok": true
+      },
+      "claim_verdicts": [
+        "supported"
+      ],
+      "fallback_used": true
+    },
+    {
+      "id": "s18",
+      "category": "plan",
+      "split": "dev",
+      "scenario": "Our research analyst compliance team still relies on older SEBI circulars from 2024. Are they still in force after the February 2026 master circular?",
+      "answer": {
+        "plan": [
+          {
+            "step": "Discontinue reliance on older SEBI circulars for research analysts as they are rescinded by the February 2026 Master Circular",
+            "why": "Master Circular HO/38/12/11(1)2026-MIRSD-POD/I/4360/2026 states that \"all directions/instructions contained in the Circulars listed out in the Appendix to this Master Circular shall stand rescinded to the extent they relate to Research Analysts\"",
+            "citations": [
+              {
+                "document": "15_SEBI_2026-02-06_RA-Master-Circular.pdf",
+                "page": 1,
+                "quote": "With the issuance of this Master Circular, all directions/instructions contained in the Circulars listed out in the Appendix to this Master Circular shall stand rescinded to the extent they relate to Research Analysts."
+              }
+            ]
+          }
+        ],
+        "not_allowed": [
+          {
+            "what": "Using older SEBI circulars (e.g., those dated 2024) for compliance guidance for research analysts",
+            "alternative": "Refer to the February 2026 Master Circular and its appendix for the current applicable directions",
+            "citations": [
+              {
+                "document": "15_SEBI_2026-02-06_RA-Master-Circular.pdf",
+                "page": 1,
+                "quote": "With the issuance of this Master Circular, all directions/instructions contained in the Circulars listed out in the Appendix to this Master Circular shall stand rescinded to the extent they relate to Research Analysts."
+              }
+            ]
+          }
+        ],
+        "open_questions": [],
+        "usage": {
+          "cost_usd": 0.001199,
+          "input_tokens": 8649,
+          "output_tokens": 1826,
+          "latency_ms": 194266,
+          "models": [
+            {
+              "step": "analyze",
+              "model": "gpt-oss-20b"
+            },
+            {
+              "step": "select",
+              "model": "gpt-oss-20b"
+            },
+            {
+              "step": "draft",
+              "model": "gpt-oss-20b"
+            },
+            {
+              "step": "verify",
+              "model": "gpt-oss-20b"
+            }
+          ]
+        }
+      },
+      "trace": {
+        "analysis": {
+          "actors": [
+            "research analyst",
+            "compliance team",
+            "SEBI"
+          ],
+          "sub_questions": [
+            "1. Which SEBI circulars from 2024 are still in force after the February 2026 master circular?",
+            "2. Does the February 2026 master circular supersede all previous circulars or only specific provisions?",
+            "3. Are there any transitional provisions or grace periods for compliance with 2024 circulars?",
+            "4. Which specific sections or rules of the 2024 circulars remain applicable post-February 2026?",
+            "5. Where can the updated or amended circulars be accessed for reference?"
+          ],
+          "queries": [
+            "SEBI February 2026 master circular supersession",
+            "SEBI 2024 circulars still in force 2026",
+            "SEBI transitional provisions 2026",
+            "SEBI circular amendments 2026",
+            "SEBI circular applicability post 2026",
+            "SEBI circulars archive 2024"
+          ]
+        },
+        "candidates": [
+          "16-p118-01",
+          "16-p117-02",
+          "02-p3-01",
+          "02-p1-01",
+          "11-p38-01",
+          "15-p59-02",
+          "11-p30-02",
+          "15-p1-01",
+          "16-p116-02",
+          "14-p38-01",
+          "02-p2-02",
+          "14-p21-03",
+          "16-p117-01",
+          "16-p65-03",
+          "04-p1-01",
+          "16-p116-01",
+          "15-p49-02",
+          "12-p1-01",
+          "16-p106-02",
+          "15-p23-02",
+          "11-p1-01",
+          "15-p51-02",
+          "16-p52-02",
+          "16-p4-02"
+        ],
+        "selected": [
+          "16-p118-01",
+          "15-p49-02",
+          "15-p51-02",
+          "15-p23-02",
+          "15-p59-02",
+          "15-p1-01",
+          "16-p116-01"
+        ],
+        "dropped_evidence": 0,
+        "dropped_claims": [],
+        "verify_skipped": false,
+        "repairs": 1,
+        "steps_model": {
+          "analyze": "gpt-oss-20b",
+          "select": "gpt-oss-20b",
+          "draft": "gpt-oss-20b",
+          "verify": "gpt-oss-20b"
+        }
+      },
+      "cost_usd": 0.001199,
+      "latency_ms": 194281,
+      "models_used": {
+        "analyze": "gpt-oss-20b",
+        "select": "gpt-oss-20b",
+        "draft": "gpt-oss-20b",
+        "verify": "gpt-oss-20b"
+      },
+      "error": null,
+      "score": {
+        "coverage": 0.5,
+        "key_points": {
+          "k1": {
+            "judged": true,
+            "cited_gold": true,
+            "covered": true
+          },
+          "k2": {
+            "judged": false,
+            "cited_gold": true,
+            "covered": false
+          }
+        },
+        "claims": 2,
+        "unsupported": 0,
+        "partial": 1,
+        "hallucination_rate": 0.0,
+        "dropped_by_pipeline": 0,
+        "quality": 0.5,
+        "citation_recall": 1.0,
+        "stale_cited": [],
+        "currency_ok": true,
+        "open_flag_ok": null
+      },
+      "claim_verdicts": [
+        "supported",
+        "partial"
+      ],
+      "fallback_used": true
+    },
+    {
+      "id": "s20",
+      "category": "plan",
+      "split": "dev",
+      "scenario": "A client runs a Python script on his broker's API at 3 orders per second. Does he have to register it, and what rules apply?",
+      "answer": {
+        "plan": [
+          {
+            "step": "Register the algorithm with the exchange via the broker and obtain a unique algorithm ID",
+            "why": "The client must register the algorithm and the broker forwards the details to the exchange, which issues a registration ID and tags orders with it",
+            "citations": [
+              {
+                "document": "03_NSE_2025-05-05_Implementation-Standards.pdf",
+                "page": 4,
+                "quote": "To register the algorithm, the client must provide the necessary details to the broker, who will forward this information to the relevant exchange(s). The exchange(s) will register the algorithm and issue a registration ID, which will be communicated by the broker to the client."
+              }
+            ]
+          },
+          {
+            "step": "Ensure the broker is a registered trading member and has the required API infrastructure (unique vendor client specific API key, static IP whitelisted, OAuth, two‑factor authentication)",
+            "why": "Brokers must have systems to detect algo orders and provide secure, traceable API access",
+            "citations": [
+              {
+                "document": "01_SEBI_2025-02-04_Retail-Algo-Framework.pdf",
+                "page": 3,
+                "quote": "not permit open APIs and allow access only through a unique vendor client specific API key and static IP whitelisted by the broker to ensure identification and traceability of the algo provider and the end user (i.e. investor); have OAuth (Open Authentication)3 based authentication only and all other authentication mechanisms shall be discontinued; authenticate access to API through two factor authentication;"
+              }
+            ]
+          },
+          {
+            "step": "Confirm that the client is a ‘Tech‑savvy Retail Investor’ if static IP access is to be used",
+            "why": "Static IPs may only be provided to tech‑savvy retail clients; misuse is a violation",
+            "citations": [
+              {
+                "document": "12_NSE_2026-11-20_Static-IP-Undertaking.pdf",
+                "page": 2,
+                "quote": "Trading Members and Algo Providers must not, under any circumstances, provide Static IP access to retail clients who do not fall under the category of 'Tech-savvy Retail Investors' for Algorithmic Trading."
+              }
+            ]
+          },
+          {
+            "step": "If the client is not tech‑savvy, use a broker‑generated or broker‑provided algorithm that is registered with the exchange",
+            "why": "Non‑tech‑savvy clients cannot use static IPs; broker‑generated algos are allowed and must be registered",
+            "citations": [
+              {
+                "document": "03_NSE_2025-05-05_Implementation-Standards.pdf",
+                "page": 4,
+                "quote": "Brokers may also create and offer various algorithms to their clients. Each algorithm created by the broker will be registered with the exchange, and an exchange-specific algorithm ID will be obtained."
+              }
+            ]
+          },
+          {
+            "step": "Ensure the algorithm is hosted on a broker‑managed server and complies with risk controls (price, quantity, order value checks)",
+            "why": "All retail algorithms must be hosted on broker servers and meet minimum risk controls",
+            "citations": [
+              {
+                "document": "03_NSE_2025-05-05_Implementation-Standards.pdf",
+                "page": 6,
+                "quote": "All Retail Algorithms, including those provided by empanelled Algo providers should be hosted servers."
+              },
+              {
+                "document": "11_NSE_2026-04-30_Trading-Software-Circular.pdf",
+                "page": 48,
+                "quote": "Trading member shall ensure that all algorithmic orders are routed through electronic / automated risk management system and meets the minimum levels of risk controls as specified below:"
+              }
+            ]
+          },
+          {
+            "step": "If the algorithm is provided by an empanelled algo provider, ensure the provider is empanelled with the exchange and the broker has a commercial/technical arrangement disclosed to the exchange",
+            "why": "Empanelled providers must be registered and arrangements must be disclosed",
+            "citations": [
+              {
+                "document": "03_NSE_2025-05-05_Implementation-Standards.pdf",
+                "page": 4,
+                "quote": "All algorithm (Algo) providers must be empanelled with exchanges in accordance with the guidelines set by each exchange. The algo provider(s) must be registered with each exchange where the algorithms are intended to trade."
+              },
+              {
+                "document": "11_NSE_2026-04-30_Trading-Software-Circular.pdf",
+                "page": 47,
+                "quote": "Any broker who has a commercial, technical, or combined arrangement with an exchange empanelled algo provider must inform all relevant exchanges where the broker is a member in a manner as specified by the Exchanges from time to time."
+              }
+            ]
+          },
+          {
+            "step": "Notify the exchange of any changes to the algorithm logic and obtain updated approvals",
+            "why": "Changes must be reported and approvals updated",
+            "citations": [
+              {
+                "document": "03_NSE_2025-05-05_Implementation-Standards.pdf",
+                "page": 4,
+                "quote": "If there are any changes to the logic of a broker-generated algorithm, these modifications will be reported to the exchange, and the necessary approvals will be updated accordingly."
+              }
+            ]
+          },
+          {
+            "step": "Ensure the broker can kill any rogue algo if it impacts the market",
+            "why": "Stock exchanges have authority to kill rogue algos",
+            "citations": [
+              {
+                "document": "03_NSE_2025-05-05_Implementation-Standards.pdf",
+                "page": 6,
+                "quote": "The stock exchanges will have the authority to kill any rogue algo(s) in case it is impacting the market."
+              }
+            ]
+          }
+        ],
+        "not_allowed": [
+          {
+            "what": "Providing static IP access to a client who is not a Tech‑savvy Retail Investor",
+            "alternative": "Use a broker‑generated algorithm that is registered with the exchange and accessed via the broker’s API without static IP",
+            "citations": [
+              {
+                "document": "12_NSE_2026-11-20_Static-IP-Undertaking.pdf",
+                "page": 2,
+                "quote": "Trading Members and Algo Providers must not, under any circumstances, provide Static IP access to retail clients who do not fall under the category of 'Tech-savvy Retail Investors' for Algorithmic Trading."
+              }
+            ]
+          }
+        ],
+        "open_questions": [
+          {
+            "question": "What is the specific order‑frequency threshold that triggers the need for algorithm registration or additional safeguards?",
+            "why_unclear": "The evidence does not specify a numeric threshold for orders per second."
+          }
+        ],
+        "usage": {
+          "cost_usd": 0.001017,
+          "input_tokens": 6281,
+          "output_tokens": 1814,
+          "latency_ms": 257046,
+          "models": [
+            {
+              "step": "analyze",
+              "model": "gpt-oss-20b"
+            },
+            {
+              "step": "select",
+              "model": "gpt-oss-20b"
+            },
+            {
+              "step": "draft",
+              "model": "gpt-oss-20b"
+            },
+            {
+              "step": "verify",
+              "model": "gpt-oss-20b"
+            }
+          ]
+        }
+      },
+      "trace": {
+        "analysis": {
+          "actors": [
+            "retail client",
+            "stock broker"
+          ],
+          "sub_questions": [
+            "Is registration required for retail algorithmic trading?",
+            "What specific SEBI/NSE rules govern retail algo trading?",
+            "Does the broker need to empanel the client for algo access?",
+            "Are static IP or other technical requirements mandatory?",
+            "What reporting or compliance obligations apply to the client?"
+          ],
+          "queries": [
+            "SEBI retail algo trading registration",
+            "NSE retail algorithmic trading rules",
+            "broker empanelment for algo access",
+            "static IP requirement algo trading",
+            "algo trading compliance reporting"
+          ]
+        },
+        "candidates": [
+          "09-p2-01",
+          "12-p1-01",
+          "09-p3-02",
+          "09-p3-01",
+          "12-p1-02",
+          "05-p1-01",
+          "03-p2-02",
+          "05-p12-02",
+          "12-p2-01",
+          "03-p6-02",
+          "11-p47-02",
+          "11-p41-02",
+          "11-p48-01",
+          "01-p3-01",
+          "11-p64-01",
+          "03-p4-01",
+          "03-p4-02",
+          "01-p4-01",
+          "03-p2-01",
+          "09-p2-02",
+          "11-p43-02",
+          "05-p4-01",
+          "05-p11-01",
+          "01-p3-02"
+        ],
+        "selected": [
+          "05-p1-01",
+          "03-p4-01",
+          "03-p4-02",
+          "12-p2-01",
+          "03-p6-02",
+          "01-p3-01",
+          "11-p48-01",
+          "11-p47-02"
+        ],
+        "dropped_evidence": 0,
+        "dropped_claims": [],
+        "verify_skipped": false,
+        "repairs": 1,
+        "steps_model": {
+          "analyze": "gpt-oss-20b",
+          "select": "gpt-oss-20b",
+          "draft": "gpt-oss-20b",
+          "verify": "gpt-oss-20b"
+        }
+      },
+      "cost_usd": 0.001017,
+      "latency_ms": 257046,
+      "models_used": {
+        "analyze": "gpt-oss-20b",
+        "select": "gpt-oss-20b",
+        "draft": "gpt-oss-20b",
+        "verify": "gpt-oss-20b"
+      },
+      "error": null,
+      "score": {
+        "coverage": 0.0,
+        "key_points": {
+          "k1": {
+            "judged": false,
+            "cited_gold": false,
+            "covered": false
+          },
+          "k2": {
+            "judged": false,
+            "cited_gold": false,
+            "covered": false
+          },
+          "k3": {
+            "judged": false,
+            "cited_gold": false,
+            "covered": false
+          }
+        },
+        "claims": 9,
+        "unsupported": 0,
+        "partial": 4,
+        "hallucination_rate": 0.0,
+        "dropped_by_pipeline": 0,
+        "quality": 0.0,
+        "citation_recall": 0.0,
+        "stale_cited": [],
+        "currency_ok": null,
+        "open_flag_ok": null
+      },
+      "claim_verdicts": [
+        "supported",
+        "partial",
+        "supported",
+        "partial",
+        "partial",
+        "supported",
+        "supported",
+        "supported",
+        "partial"
+      ],
+      "fallback_used": true
+    },
+    {
+      "id": "s21",
+      "category": "plan",
+      "split": "dev",
+      "scenario": "How does a new fintech get empanelled as an algo provider with NSE and how long does it take?",
+      "answer": {
+        "plan": [
+          {
+            "step": "Submit an application for empanelment to the Exchange in the specified format and execute an undertaking in favour of the Exchange.",
+            "why": "Section 15.1.1 of the 11 NSE 2026-04-30 circular requires an application and undertaking.",
+            "citations": [
+              {
+                "document": "11_NSE_2026-04-30_Trading-Software-Circular.pdf",
+                "page": 64,
+                "quote": "The Algo Provider shall make an application to the Exchange for empanelment as per specified format and shall execute an undertaking in favour of the Exchange."
+              }
+            ]
+          },
+          {
+            "step": "Provide the Empanelment Undertaking as per Annexure 6 and the Empanelment application as per Annexure 8.",
+            "why": "Section 15.1.1.1 and 15.1.1.2 specify the required documents.",
+            "citations": [
+              {
+                "document": "11_NSE_2026-04-30_Trading-Software-Circular.pdf",
+                "page": 64,
+                "quote": "15.1.1.1. Submission of Empanelment Undertaking as per format provided in Annexure 6."
+              },
+              {
+                "document": "11_NSE_2026-04-30_Trading-Software-Circular.pdf",
+                "page": 64,
+                "quote": "15.1.1.2. Submission of Empanelment application as per format provided in Annexure 8."
+              }
+            ]
+          },
+          {
+            "step": "Demonstrate at least 2 years of Securities Market experience for the Proprietor/Director (Any 1) or Partner (Any 1).",
+            "why": "Section 15.1.1.3 mandates 2 years of experience.",
+            "citations": [
+              {
+                "document": "11_NSE_2026-04-30_Trading-Software-Circular.pdf",
+                "page": 64,
+                "quote": "15.1.1.3. 2 years of Securities Market experience for the Proprietor/Directors (Any 1)/Partners (Any 1)."
+              }
+            ]
+          },
+          {
+            "step": "Show a minimum net worth of Rs. 1 Crore.",
+            "why": "Section 15.1.1.4 sets the net‑worth requirement.",
+            "citations": [
+              {
+                "document": "11_NSE_2026-04-30_Trading-Software-Circular.pdf",
+                "page": 64,
+                "quote": "15.1.1.4. Minimum Networth requirement is Rs. 1 Crore (Annexure 13)."
+              }
+            ]
+          },
+          {
+            "step": "Submit all supporting annexures (Annexure 6, 7, 8, 9, 13).",
+            "why": "Section 15.2.1 requires receipt of all duly complete annexures for empanelment.",
+            "citations": [
+              {
+                "document": "11_NSE_2026-04-30_Trading-Software-Circular.pdf",
+                "page": 64,
+                "quote": "On receipt of the above duly complete application i.e. Annexure 6, 7, 8, 9, 13."
+              }
+            ]
+          },
+          {
+            "step": "Await the Exchange’s decision within 30 working days from receipt of the complete application.",
+            "why": "Section 15.3 states the proposed TAT for empanelment.",
+            "citations": [
+              {
+                "document": "11_NSE_2026-04-30_Trading-Software-Circular.pdf",
+                "page": 64,
+                "quote": "The proposed TAT for empanelment of Algo providers with the Exchange is T + 30 working days from receipt of complete application as per formats communicated from time to time."
+              }
+            ]
+          },
+          {
+            "step": "Update the Algo Provider list on the Exchange website.",
+            "why": "Section 15.2.3 mandates updating the list.",
+            "citations": [
+              {
+                "document": "11_NSE_2026-04-30_Trading-Software-Circular.pdf",
+                "page": 64,
+                "quote": "15.2.3. Algo Provider list shall be updated on Exchange website."
+              }
+            ]
+          }
+        ],
+        "not_allowed": [],
+        "open_questions": [
+          {
+            "question": "Could not be substantiated from the documents: If approved, receive a unique Vendor code and a circular announcing the empanelment. (because: Section 15.2.2 and 15.2.3 describe the allotment and announcement process.)",
+            "why_unclear": "The supporting quote could not be verified against the cited documents."
+          },
+          {
+            "question": "Are there any additional pre‑approval testing or certification requirements beyond the documents listed in Annexures 6, 7, 8, 9, and 13?",
+            "why_unclear": "The provided chunks do not specify any testing or certification steps beyond the listed annexures."
+          }
+        ],
+        "usage": {
+          "cost_usd": 0.001097,
+          "input_tokens": 5570,
+          "output_tokens": 1849,
+          "latency_ms": 318390,
+          "models": [
+            {
+              "step": "analyze",
+              "model": "gpt-oss-120b"
+            },
+            {
+              "step": "select",
+              "model": "gpt-oss-20b"
+            },
+            {
+              "step": "draft",
+              "model": "gpt-oss-20b"
+            },
+            {
+              "step": "verify",
+              "model": "gpt-oss-20b"
+            }
+          ]
+        }
+      },
+      "trace": {
+        "analysis": {
+          "actors": [
+            "fintech company",
+            "NSE (National Stock Exchange)",
+            "stock broker / depository participant",
+            "regulatory authority (SEBI)",
+            "potential retail clients"
+          ],
+          "sub_questions": [
+            "What are the eligibility criteria and required documents for a fintech to be empanelled as an algorithmic trading service provider with NSE?",
+            "What is the step‑by‑step application process (including SEBI and NSE approvals) for empanelment?",
+            "What are the typical timelines for each stage of the empanelment process and the overall duration from application to approval?",
+            "Are there any mandatory technical standards (e.g., static IP, API specifications, latency limits) that the fintech must meet?",
+            "What ongoing compliance, reporting, and audit obligations does an empanelled algo provider have after approval?"
+          ],
+          "queries": [
+            "NSE algo provider empanelment guidelines",
+            "SEBI algorithmic trading registration process",
+            "NSE algorithmic trading service provider eligibility",
+            "empanelment timeline NSE algo provider",
+            "static IP requirement NSE algo API",
+            "post‑empanelment compliance SEBI algo trading"
+          ]
+        },
+        "candidates": [
+          "09-p2-01",
+          "05-p5-01",
+          "05-p4-01",
+          "09-p3-02",
+          "05-p1-01",
+          "11-p64-01",
+          "11-p64-02",
+          "11-p74-02",
+          "08-p3-01",
+          "01-p5-01",
+          "05-p1-02",
+          "05-p4-02",
+          "05-p15-02",
+          "05-p12-02",
+          "11-p73-03",
+          "12-p1-01",
+          "11-p73-02",
+          "11-p52-02",
+          "11-p64-03",
+          "11-p13-02",
+          "08-p3-02",
+          "11-p47-01",
+          "03-p4-02",
+          "11-p71-02"
+        ],
+        "selected": [
+          "11-p64-01",
+          "11-p64-02",
+          "11-p64-03",
+          "05-p5-01",
+          "11-p47-01",
+          "11-p71-02"
+        ],
+        "dropped_evidence": 2,
+        "dropped_claims": [
+          {
+            "kind": "plan",
+            "text": "If approved, receive a unique Vendor code and a circular announcing the empanelment. (because: Section 15.2.2 and 15.2.3 describe the allotment and announcement process.)",
+            "reason": "no verbatim evidence"
+          }
+        ],
+        "verify_skipped": false,
+        "repairs": 0,
+        "steps_model": {
+          "analyze": "gpt-oss-120b",
+          "select": "gpt-oss-20b",
+          "draft": "gpt-oss-20b",
+          "verify": "gpt-oss-20b"
+        }
+      },
+      "cost_usd": 0.001097,
+      "latency_ms": 318390,
+      "models_used": {
+        "analyze": "gpt-oss-120b",
+        "select": "gpt-oss-20b",
+        "draft": "gpt-oss-20b",
+        "verify": "gpt-oss-20b"
+      },
+      "error": null,
+      "score": {
+        "coverage": 0.0,
+        "key_points": {
+          "k1": {
+            "judged": true,
+            "cited_gold": false,
+            "covered": false
+          },
+          "k2": {
+            "judged": true,
+            "cited_gold": false,
+            "covered": false
+          },
+          "k3": {
+            "judged": false,
+            "cited_gold": false,
+            "covered": false
+          },
+          "k4": {
+            "judged": false,
+            "cited_gold": false,
+            "covered": false
+          }
+        },
+        "claims": 7,
+        "unsupported": 0,
+        "partial": 0,
+        "hallucination_rate": 0.0,
+        "dropped_by_pipeline": 1,
+        "quality": 0.0,
+        "citation_recall": 0.0,
+        "stale_cited": [],
+        "currency_ok": null,
+        "open_flag_ok": null
+      },
+      "claim_verdicts": [
+        "supported",
+        "supported",
+        "supported",
+        "supported",
+        "supported",
+        "supported",
+        "supported"
+      ],
+      "fallback_used": true
+    },
+    {
+      "id": "s23",
+      "category": "plan",
+      "split": "dev",
+      "scenario": "Can a broker share subscription fees with an algo provider and also charge clients for API access?",
+      "answer": {
+        "plan": [
+          {
+            "step": "Broker may share subscription charges and brokerage collected from the client with an empanelled algo provider, provided all charges are prominently and completely disclosed to the client and the arrangement does not create a conflict of interest.",
+            "why": "Rule 8.4.8.27 of the Consolidated circular for NNF facility (2026) allows fee sharing with disclosure and conflict‑of‑interest safeguards.",
+            "citations": [
+              {
+                "document": "11_NSE_2026-04-30_Trading-Software-Circular.pdf",
+                "page": 47,
+                "quote": "8.4.8.27. Algo providers and brokers may share the subscription charges and brokerage collected from the client. However, prominent and complete disclosures of all the charges shall be made to the client. The broker shall also ensure that such arrangements do not result in any conflict of interest."
+              }
+            ]
+          }
+        ],
+        "not_allowed": [],
+        "open_questions": [
+          {
+            "question": "What is the specific threshold for orders that must be identified and categorized as algo orders by the broker?",
+            "why_unclear": "The evidence does not specify a numeric threshold; only that brokers must have procedures to detect/identify and categorize orders above the specified threshold."
+          }
+        ],
+        "usage": {
+          "cost_usd": 0.000674,
+          "input_tokens": 5273,
+          "output_tokens": 791,
+          "latency_ms": 220578,
+          "models": [
+            {
+              "step": "analyze",
+              "model": "gpt-oss-20b"
+            },
+            {
+              "step": "select",
+              "model": "gpt-oss-20b"
+            },
+            {
+              "step": "draft",
+              "model": "gpt-oss-20b"
+            },
+            {
+              "step": "verify",
+              "model": "gpt-oss-120b"
+            }
+          ]
+        }
+      },
+      "trace": {
+        "analysis": {
+          "actors": [
+            "stock broker",
+            "algo provider",
+            "retail client"
+          ],
+          "sub_questions": [
+            "Is fee sharing between broker and algo provider allowed under SEBI/NSE retail algo framework?",
+            "Can a broker charge retail clients for API access to an algo provider?",
+            "What are the disclosure requirements for such fee arrangements?",
+            "Are there restrictions on static IP usage or empanelment for the algo provider?",
+            "Do research analysts need to be empanelled or can they provide algo services?"
+          ],
+          "queries": [
+            "SEBI retail algo fee sharing",
+            "NSE API access fee regulation",
+            "SEBI algo provider empanelment rules",
+            "SEBI static IP requirement for algo trading",
+            "SEBI disclosure for broker-algo fee arrangement"
+          ]
+        },
+        "candidates": [
+          "11-p47-02",
+          "03-p4-02",
+          "09-p2-01",
+          "03-p2-02",
+          "01-p4-01",
+          "11-p46-02",
+          "01-p3-02",
+          "12-p1-02",
+          "05-p12-03",
+          "09-p3-02",
+          "11-p41-02",
+          "12-p2-01",
+          "05-p15-02",
+          "09-p3-01",
+          "05-p12-02",
+          "11-p64-01",
+          "07-p1-02",
+          "05-p1-01",
+          "05-p4-01",
+          "12-p1-01",
+          "11-p65-01",
+          "03-p6-02",
+          "11-p46-03",
+          "11-p47-01"
+        ],
+        "selected": [
+          "11-p47-02",
+          "11-p65-01",
+          "03-p4-02",
+          "12-p2-01",
+          "12-p1-02",
+          "05-p15-02",
+          "11-p46-02",
+          "11-p46-03"
+        ],
+        "dropped_evidence": 0,
+        "dropped_claims": [],
+        "verify_skipped": false,
+        "repairs": 0,
+        "steps_model": {
+          "analyze": "gpt-oss-20b",
+          "select": "gpt-oss-20b",
+          "draft": "gpt-oss-20b",
+          "verify": "gpt-oss-120b"
+        }
+      },
+      "cost_usd": 0.000674,
+      "latency_ms": 220578,
+      "models_used": {
+        "analyze": "gpt-oss-20b",
+        "select": "gpt-oss-20b",
+        "draft": "gpt-oss-20b",
+        "verify": "gpt-oss-120b"
+      },
+      "error": null,
+      "score": {
+        "coverage": 0.0,
+        "key_points": {
+          "k1": {
+            "judged": true,
+            "cited_gold": false,
+            "covered": false
+          },
+          "k2": {
+            "judged": true,
+            "cited_gold": false,
+            "covered": false
+          },
+          "k3": {
+            "judged": false,
+            "cited_gold": false,
+            "covered": false
+          }
+        },
+        "claims": 1,
+        "unsupported": 0,
+        "partial": 0,
+        "hallucination_rate": 0.0,
+        "dropped_by_pipeline": 0,
+        "quality": 0.0,
+        "citation_recall": 0.0,
+        "stale_cited": [],
+        "currency_ok": null,
+        "open_flag_ok": null
+      },
+      "claim_verdicts": [
+        "supported"
+      ],
+      "fallback_used": true
+    },
+    {
+      "id": "s24",
+      "category": "not_allowed",
+      "split": "dev",
+      "scenario": "Can a broker run its API order-routing servers in Singapore to reduce costs?",
+      "answer": {
+        "plan": [
+          {
+            "step": "Ensure that all API /Algo Provider orders are routed through broker servers located in India",
+            "why": "Rule 8.4.8.2 of NSE 2026-04-30 requires the broker's server routing API /Algo Provider orders to the exchange trading system shall be located in India",
+            "citations": [
+              {
+                "document": "11_NSE_2026-04-30_Trading-Software-Circular.pdf",
+                "page": 45,
+                "quote": "8.4.8.2. All API orders shall be routed to the exchange trading system through the members' trading system. The broker's server routing API /Algo Provider orders to the exchange trading system shall be located in India."
+              }
+            ]
+          }
+        ],
+        "not_allowed": [
+          {
+            "what": "Operating API order‑routing servers in Singapore to reduce costs",
+            "alternative": "Host the API order‑routing servers in India (or in an Indian co‑location facility) and use secure, encrypted connections to any overseas client terminals",
+            "citations": [
+              {
+                "document": "11_NSE_2026-04-30_Trading-Software-Circular.pdf",
+                "page": 45,
+                "quote": "8.4.8.2. All API orders shall be routed to the exchange trading system through the members' trading system. The broker's server routing API /Algo Provider orders to the exchange trading system shall be located in India."
+              },
+              {
+                "document": "16_SEBI_2026-06_Trading-Software-and-2FA.pdf",
+                "page": 47,
+                "quote": "6.1.2.5. The stock exchange shall ensure that all algorithmic orders are necessarily routed through broker servers located in India and through specified CTCL ID/ATS User-ID approved by the stock exchange for algorithmic trading. The stock exchanges shall also ensure that these have no interlink with any system or ID located/ linked outside India."
+              }
+            ]
+          }
+        ],
+        "open_questions": [
+          {
+            "question": "Whether a broker may use an overseas office to provide client‑side terminals that connect to an Indian server, provided the actual routing server remains in India",
+            "why_unclear": "The chunks do not explicitly address the use of overseas client terminals or the requirement for the client‑side infrastructure to be in India."
+          }
+        ],
+        "usage": {
+          "cost_usd": 0.000738,
+          "input_tokens": 5502,
+          "output_tokens": 1079,
+          "latency_ms": 256750,
+          "models": [
+            {
+              "step": "analyze",
+              "model": "gpt-oss-20b"
+            },
+            {
+              "step": "select",
+              "model": "gpt-oss-20b"
+            },
+            {
+              "step": "draft",
+              "model": "gpt-oss-20b"
+            },
+            {
+              "step": "verify",
+              "model": "gpt-oss-20b"
+            }
+          ]
+        }
+      },
+      "trace": {
+        "analysis": {
+          "actors": [
+            "stock broker",
+            "regulatory authority (SEBI/NSE)",
+            "retail client"
+          ],
+          "sub_questions": [
+            "1. Does SEBI/NSE allow brokers to host order‑routing infrastructure outside India?",
+            "2. What are the requirements for static IP addresses and data residency for retail algo trading?",
+            "3. Are there any restrictions on cross‑border data transfer for order routing?",
+            "4. Does the broker need to obtain a separate empanelment or license for overseas servers?",
+            "5. What compliance checks (e.g., KYC, AML, audit trails) apply to servers located outside India?"
+          ],
+          "queries": [
+            "SEBI order routing overseas servers",
+            "NSE static IP requirement",
+            "SEBI cross border data transfer rules",
+            "SEBI empanelment overseas infrastructure",
+            "SEBI retail algo trading data residency",
+            "SEBI API order routing Singapore"
+          ]
+        },
+        "candidates": [
+          "11-p45-02",
+          "05-p11-02",
+          "11-p36-01",
+          "11-p35-01",
+          "11-p29-02",
+          "09-p3-01",
+          "11-p35-02",
+          "16-p186-01",
+          "09-p3-02",
+          "11-p52-02",
+          "12-p1-01",
+          "11-p40-01",
+          "16-p38-01",
+          "05-p11-01",
+          "16-p42-01",
+          "09-p2-02",
+          "16-p14-02",
+          "16-p179-01",
+          "16-p99-02",
+          "09-p2-01",
+          "16-p44-02",
+          "16-p47-02",
+          "12-p1-02",
+          "16-p100-02"
+        ],
+        "selected": [
+          "11-p45-02",
+          "09-p3-01",
+          "16-p47-02",
+          "16-p38-01",
+          "16-p99-02",
+          "11-p29-02",
+          "11-p35-01",
+          "11-p35-02"
+        ],
+        "dropped_evidence": 0,
+        "dropped_claims": [],
+        "verify_skipped": false,
+        "repairs": 0,
+        "steps_model": {
+          "analyze": "gpt-oss-20b",
+          "select": "gpt-oss-20b",
+          "draft": "gpt-oss-20b",
+          "verify": "gpt-oss-20b"
+        }
+      },
+      "cost_usd": 0.000738,
+      "latency_ms": 256750,
+      "models_used": {
+        "analyze": "gpt-oss-20b",
+        "select": "gpt-oss-20b",
+        "draft": "gpt-oss-20b",
+        "verify": "gpt-oss-20b"
+      },
+      "error": null,
+      "score": {
+        "coverage": 0.5,
+        "key_points": {
+          "k1": {
+            "judged": true,
+            "cited_gold": true,
+            "covered": true
+          },
+          "k2": {
+            "judged": false,
+            "cited_gold": true,
+            "covered": false
+          }
+        },
+        "claims": 2,
+        "unsupported": 0,
+        "partial": 1,
+        "hallucination_rate": 0.0,
+        "dropped_by_pipeline": 0,
+        "quality": 0.5,
+        "citation_recall": 1.0,
+        "stale_cited": [],
+        "currency_ok": null,
+        "open_flag_ok": null
+      },
+      "claim_verdicts": [
+        "supported",
+        "partial"
+      ],
+      "fallback_used": true
+    },
+    {
+      "id": "s26",
+      "category": "plan",
+      "split": "dev",
+      "scenario": "A broker uses an external algo vendor. Where may client data flow and what confidentiality arrangements are needed?",
+      "answer": {
+        "plan": [
+          {
+            "step": "Enter a detailed confidentiality agreement between the broker, the external algo vendor, and the client, including non‑disclosure clauses, encrypted submissions and other security measures.",
+            "why": "Rule 8.8 of NSE 2026‑04‑30 requires a detailed agreement with respect to confidentiality clauses, non‑disclosure agreements, encrypted submissions etc. between the concerned parties.",
+            "citations": [
+              {
+                "document": "11_NSE_2026-04-30_Trading-Software-Circular.pdf",
+                "page": 52,
+                "quote": "8.8. In all the above cases, a detailed agreement with respect to confidentiality clauses, non-disclosure agreements, encrypted submissions etc. needs to be entered between the concerned parties i.e. Broker, Vendor and Tech Savy client wherever applicable."
+              }
+            ]
+          },
+          {
+            "step": "Ensure that all client data remains within the broker’s servers and does not flow beyond them, thereby preserving confidentiality.",
+            "why": "Rule 8.9 of NSE 2026‑04‑30 states that the broker must ensure that the data of clients do not flow beyond their servers so that confidentiality can be ensured.",
+            "citations": [
+              {
+                "document": "11_NSE_2026-04-30_Trading-Software-Circular.pdf",
+                "page": 52,
+                "quote": "Broker will be responsible to ensure that the data of clients do not flow beyond their servers so that confidentiality can be ensured."
+              }
+            ]
+          },
+          {
+            "step": "Implement OAuth (Open Authentication) or SEBI‑mandated 2FA based authentication for all client access to the API/Algo Provider system.",
+            "why": "Rules 8.4.8.9 of NSE 2026‑04‑30 and 3‑b of NSE 2025‑05‑05 require OAuth or SEBI‑mandated 2FA for authentication.",
+            "citations": [
+              {
+                "document": "11_NSE_2026-04-30_Trading-Software-Circular.pdf",
+                "page": 46,
+                "quote": "8.4.8.9. Trading members shall be required to have OAuth (Open Authentication) / SEBI mandated 2FA based authentication only or any authentication mechanism allowed / communicated by the Exchange / SEBI from time to time."
+              },
+              {
+                "document": "03_NSE_2025-05-05_Implementation-Standards.pdf",
+                "page": 6,
+                "quote": "c. Brokers shall be required to have OAuth (Open Authentication) based authentication only or any authentication mechanism allowed / communicated by the Exchange / SEBI from time to time."
+              }
+            ]
+          },
+          {
+            "step": "Provide a unique vendor client‑specific API key and whitelist a static IP for each client and for the algo provider, ensuring identification and traceability.",
+            "why": "Rules 8.4.8.8 of NSE 2026‑04‑30 and 3‑e of NSE 2025‑05‑05 prescribe unique API keys and static IP whitelisting.",
+            "citations": [
+              {
+                "document": "11_NSE_2026-04-30_Trading-Software-Circular.pdf",
+                "page": 46,
+                "quote": "8.4.8.8. Trading members shall be required to put in place system, processes and policies to ensure that open API are not permitted, and access is being provided only through a unique client specific API key and static IP whitelisted by the broker to ensure identification and traceability the end user i.e. investor."
+              }
+            ]
+          },
+          {
+            "step": "Maintain audit logs with an audit trail facility for all client orders and trades, and submit certificates of periodic system audits to the exchange.",
+            "why": "Rules 8.4.8.10, 8.4.8.11 of NSE 2026‑04‑30 require audit logs and periodic system audits.",
+            "citations": [
+              {
+                "document": "11_NSE_2026-04-30_Trading-Software-Circular.pdf",
+                "page": 46,
+                "quote": "8.4.8.10. Trading members should maintain all activities/ alerts log with audit trail facility."
+              },
+              {
+                "document": "11_NSE_2026-04-30_Trading-Software-Circular.pdf",
+                "page": 46,
+                "quote": "8.4.8.11. A systems audit of the API /Algo Provider systems and software shall be periodically carried out by the broker as may be specified by the exchange and certificate in this regard shall be submitted to the exchange."
+              }
+            ]
+          },
+          {
+            "step": "Conduct a system audit of the broker’s algorithmic trading system every six months to ensure compliance with SEBI and exchange requirements.",
+            "why": "Rule 8.10 of NSE 2026‑04‑30 mandates a six‑month audit of the broker’s algo trading system.",
+            "citations": [
+              {
+                "document": "11_NSE_2026-04-30_Trading-Software-Circular.pdf",
+                "page": 52,
+                "quote": "8.10. The stock brokers that provide the facility of algorithmic trading shall subject their algorithmic trading system to a system audit every six months in order to ensure that the requirements prescribed by SEBI / stock exchanges with regard to algorithmic trading are effectively implemented."
+              }
+            ]
+          }
+        ],
+        "not_allowed": [
+          {
+            "what": "Allowing client data to flow beyond the broker’s servers to any external entity without proper safeguards.",
+            "alternative": "Ensure all client data remains within the broker’s servers and is protected by confidentiality agreements, encryption, and the security measures outlined above.",
+            "citations": [
+              {
+                "document": "11_NSE_2026-04-30_Trading-Software-Circular.pdf",
+                "page": 52,
+                "quote": "Broker will be responsible to ensure that the data of clients do not flow beyond their servers so that confidentiality can be ensured."
+              }
+            ]
+          }
+        ],
+        "open_questions": [
+          {
+            "question": "Could not be substantiated from the documents: Host all retail algorithms, including those provided by empanelled algo providers, on the broker’s cloud servers or environment. (because: Rule 8.4.8.16 of NSE 2026‑04‑30 mandates that all retail algorithms should be hosted on brokers’ cloud servers/environment.)",
+            "why_unclear": "The supporting quote could not be verified against the cited documents."
+          }
+        ],
+        "usage": {
+          "cost_usd": 0.00114,
+          "input_tokens": 6089,
+          "output_tokens": 1902,
+          "latency_ms": 222530,
+          "models": [
+            {
+              "step": "analyze",
+              "model": "gpt-oss-120b"
+            },
+            {
+              "step": "select",
+              "model": "gpt-oss-20b"
+            },
+            {
+              "step": "draft",
+              "model": "gpt-oss-20b"
+            },
+            {
+              "step": "verify",
+              "model": "gpt-oss-20b"
+            }
+          ]
+        }
+      },
+      "trace": {
+        "analysis": {
+          "actors": [
+            "stock broker",
+            "external algo vendor",
+            "retail client"
+          ],
+          "sub_questions": [
+            "What are the SEBI/NSE requirements for data sharing between a broker and a third‑party algo provider?",
+            "Is a formal data‑processing agreement (DPA) or confidentiality agreement mandatory under SEBI regulations?",
+            "Can client order flow be routed through the vendor’s servers, and does this require prior empanelment or approval?",
+            "What security controls (e.g., encryption, static IP, audit logs) must be implemented for data in transit and at rest?",
+            "How must the broker disclose the involvement of an external algo vendor to the client under SEBI’s client‑protection guidelines?"
+          ],
+          "queries": [
+            "SEBI algo vendor data sharing guidelines",
+            "NSE confidentiality agreement third party algo provider",
+            "SEBI empanelment external algorithmic trading platform",
+            "SEBI client data protection order flow",
+            "NSE static IP requirement algo vendor",
+            "SEBI disclosure of third‑party algo services"
+          ]
+        },
+        "candidates": [
+          "11-p52-02",
+          "05-p15-02",
+          "09-p3-02",
+          "01-p5-01",
+          "12-p1-01",
+          "11-p52-01",
+          "11-p46-01",
+          "03-p2-02",
+          "09-p2-01",
+          "09-p2-02",
+          "11-p47-02",
+          "03-p6-01",
+          "01-p3-02",
+          "11-p46-02",
+          "05-p4-01",
+          "16-p100-02",
+          "11-p46-03",
+          "05-p1-02",
+          "03-p5-03",
+          "07-p1-01",
+          "05-p11-02",
+          "05-p15-01",
+          "07-p1-02",
+          "11-p41-02"
+        ],
+        "selected": [
+          "11-p52-02",
+          "01-p5-01",
+          "11-p46-01",
+          "03-p6-01",
+          "11-p46-02",
+          "11-p47-02",
+          "01-p3-02"
+        ],
+        "dropped_evidence": 2,
+        "dropped_claims": [
+          {
+            "kind": "plan",
+            "text": "Host all retail algorithms, including those provided by empanelled algo providers, on the broker’s cloud servers or environment. (because: Rule 8.4.8.16 of NSE 2026‑04‑30 mandates that all retail algorithms should be hosted on brokers’ cloud servers/environment.)",
+            "reason": "no verbatim evidence"
+          }
+        ],
+        "verify_skipped": false,
+        "repairs": 0,
+        "steps_model": {
+          "analyze": "gpt-oss-120b",
+          "select": "gpt-oss-20b",
+          "draft": "gpt-oss-20b",
+          "verify": "gpt-oss-20b"
+        }
+      },
+      "cost_usd": 0.00114,
+      "latency_ms": 222530,
+      "models_used": {
+        "analyze": "gpt-oss-120b",
+        "select": "gpt-oss-20b",
+        "draft": "gpt-oss-20b",
+        "verify": "gpt-oss-20b"
+      },
+      "error": null,
+      "score": {
+        "coverage": 0.6666666666666666,
+        "key_points": {
+          "k1": {
+            "judged": true,
+            "cited_gold": true,
+            "covered": true
+          },
+          "k2": {
+            "judged": true,
+            "cited_gold": true,
+            "covered": true
+          },
+          "k3": {
+            "judged": false,
+            "cited_gold": true,
+            "covered": false
+          }
+        },
+        "claims": 7,
+        "unsupported": 0,
+        "partial": 1,
+        "hallucination_rate": 0.0,
+        "dropped_by_pipeline": 1,
+        "quality": 0.6666666666666666,
+        "citation_recall": 1.0,
+        "stale_cited": [],
+        "currency_ok": null,
+        "open_flag_ok": null
+      },
+      "claim_verdicts": [
+        "supported",
+        "supported",
+        "supported",
+        "supported",
+        "supported",
+        "supported",
+        "partial"
+      ],
+      "fallback_used": true
+    }
+  ]
+}

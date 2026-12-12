@@ -75,11 +75,15 @@ class Gateway:
         self.breakers = {m.id: Breaker(settings.breaker_threshold, settings.breaker_cool_s) for m in models.values()}
         # Per-model calibration: the worst ratio of real prompt tokens to our estimate seen so far.
         self.input_scale = {m.id: SAFETY for m in models.values()}
+        # Evaluation sets this so a step is answered only by the model it was assigned (no silent substitution).
+        self.strict_chain = False
 
     def chain_for(self, primary: str, fallbacks: list[str] | None = None) -> list[str]:
         """primary, then explicit fallbacks, then the model's own list, then the rest cheapest first."""
         if primary not in self.models:
             raise PlannerError(f"unknown model id {primary!r}")
+        if self.strict_chain:
+            return list(dict.fromkeys(i for i in [primary, *(fallbacks or [])] if i in self.models))
         order = [primary] + (fallbacks or []) + self.models[primary].fallback
         rest = sorted((m for m in self.models.values() if m.id not in order), key=lambda m: m.price_sum)
         order += [m.id for m in rest]

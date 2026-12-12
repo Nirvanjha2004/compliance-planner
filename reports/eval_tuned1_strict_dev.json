@@ -1,0 +1,324 @@
+{
+  "label": "tuned1_strict",
+  "split": "dev",
+  "models": {
+    "analyze": "gpt-oss-120b",
+    "select": "gpt-oss-120b",
+    "draft": "gpt-oss-120b",
+    "verify": "gpt-oss-120b"
+  },
+  "judge": "qwen-27b",
+  "aggregate": {
+    "scenarios": 17,
+    "failed": 17,
+    "accuracy": 0.0,
+    "hallucination_rate": 0.0,
+    "raw_unsupported_rate": 0.0,
+    "quality": 0.0,
+    "citation_recall": null,
+    "currency_ok_rate": null,
+    "open_flag_rate": null,
+    "cost_per_answer_usd": NaN,
+    "cost_p95_usd": NaN,
+    "latency_p50_ms": NaN,
+    "latency_p95_ms": NaN,
+    "fallback_answers": 0,
+    "accuracy_by_category": {
+      "plan": 0.0,
+      "not_allowed": 0.0,
+      "amended": 0.0,
+      "open_question": 0.0
+    }
+  },
+  "results": [
+    {
+      "id": "s01",
+      "category": "plan",
+      "split": "dev",
+      "scenario": "A stockbroker wants to let its retail clients run their own Python strategies through its trading API. What must it do?",
+      "answer": null,
+      "trace": {},
+      "cost_usd": 0.000263,
+      "latency_ms": 2593,
+      "models_used": {},
+      "error": {
+        "type": "rate_limited",
+        "message": "all models are rate limited for step 'select': gpt-oss-120b: rate_limit: HTTP 429: {\"error\":{\"message\":\"Rate limit reached for model `openai/gpt-oss-120b` in organization `org_01kncp3rdwf6cs415fdaw167xd` service tier `on_demand` on tokens per day (TPD): Limit 200000, Used 199998, Re"
+      },
+      "score": null,
+      "fallback_used": false
+    },
+    {
+      "id": "s03",
+      "category": "not_allowed",
+      "split": "dev",
+      "scenario": "A fintech app with no SEBI registration wants to place orders for its users through a broker's API using one shared API key. Is this possible, and if not, what is the nearest compliant setup?",
+      "answer": null,
+      "trace": {},
+      "cost_usd": 0.0,
+      "latency_ms": 248625,
+      "models_used": {},
+      "error": {
+        "type": "rate_limited",
+        "message": "all models are rate limited for step 'analyze': gpt-oss-120b: rate_limit: HTTP 429: {\"error\":{\"message\":\"Rate limit reached for model `openai/gpt-oss-120b` in organization `org_01kncp3rdwf6cs415fdaw167xd` service tier `on_demand` on tokens per day (TPD): Limit 200000, Used 199428, Re"
+      },
+      "score": null,
+      "fallback_used": false
+    },
+    {
+      "id": "s04",
+      "category": "amended",
+      "split": "dev",
+      "scenario": "Our brokerage is not technically ready for the retail algo framework. When does it become mandatory for us, what milestones apply and what happens if we miss them?",
+      "answer": null,
+      "trace": {},
+      "cost_usd": 0.0,
+      "latency_ms": 31,
+      "models_used": {},
+      "error": {
+        "type": "rate_limited",
+        "message": "all models are rate limited for step 'analyze': gpt-oss-120b: rate_limit: HTTP 429: {\"error\":{\"message\":\"Rate limit reached for model `openai/gpt-oss-120b` in organization `org_01kncp3rdwf6cs415fdaw167xd` service tier `on_demand` on tokens per day (TPD): Limit 200000, Used 199998, Re"
+      },
+      "score": null,
+      "fallback_used": false
+    },
+    {
+      "id": "s06",
+      "category": "amended",
+      "split": "dev",
+      "scenario": "A research analyst firm records all client calls. Must it keep call recordings of institutional investor clients, and for how long must records be kept?",
+      "answer": null,
+      "trace": {},
+      "cost_usd": 0.0,
+      "latency_ms": 46,
+      "models_used": {},
+      "error": {
+        "type": "rate_limited",
+        "message": "all models are rate limited for step 'analyze': gpt-oss-120b: rate_limit: HTTP 429: {\"error\":{\"message\":\"Rate limit reached for model `openai/gpt-oss-120b` in organization `org_01kncp3rdwf6cs415fdaw167xd` service tier `on_demand` on tokens per day (TPD): Limit 200000, Used 199998, Re"
+      },
+      "score": null,
+      "fallback_used": false
+    },
+    {
+      "id": "s07",
+      "category": "amended",
+      "split": "dev",
+      "scenario": "Our compliance team is reading the April 2025 NSE consolidated circular on non-neat front-end trading software. Does it require static IP mapping for retail API clients, and is it still the current circular?",
+      "answer": null,
+      "trace": {},
+      "cost_usd": 0.0,
+      "latency_ms": 246281,
+      "models_used": {},
+      "error": {
+        "type": "rate_limited",
+        "message": "all models are rate limited for step 'analyze': gpt-oss-120b: rate_limit: HTTP 429: {\"error\":{\"message\":\"Rate limit reached for model `openai/gpt-oss-120b` in organization `org_01kncp3rdwf6cs415fdaw167xd` service tier `on_demand` on tokens per day (TPD): Limit 200000, Used 199981, Re"
+      },
+      "score": null,
+      "fallback_used": false
+    },
+    {
+      "id": "s09",
+      "category": "not_allowed",
+      "split": "dev",
+      "scenario": "An algo provider wants to host the black-box algos of several independent research analysts on its own platform. Is that allowed, and what is the alternative?",
+      "answer": null,
+      "trace": {},
+      "cost_usd": 0.000288,
+      "latency_ms": 63468,
+      "models_used": {},
+      "error": {
+        "type": "rate_limited",
+        "message": "all models are rate limited for step 'select': gpt-oss-120b: rate_limit: HTTP 429: {\"error\":{\"message\":\"Rate limit reached for model `openai/gpt-oss-120b` in organization `org_01kncp3rdwf6cs415fdaw167xd` service tier `on_demand` on tokens per day (TPD): Limit 200000, Used 199857, Re"
+      },
+      "score": null,
+      "fallback_used": false
+    },
+    {
+      "id": "s10",
+      "category": "not_allowed",
+      "split": "dev",
+      "scenario": "A broker's API platform wants to net opposite client orders internally to save exchange charges. Is that permitted?",
+      "answer": null,
+      "trace": {},
+      "cost_usd": 0.0,
+      "latency_ms": 30,
+      "models_used": {},
+      "error": {
+        "type": "rate_limited",
+        "message": "all models are rate limited for step 'analyze': gpt-oss-120b: rate_limit: HTTP 429: {\"error\":{\"message\":\"Rate limit reached for model `openai/gpt-oss-120b` in organization `org_01kncp3rdwf6cs415fdaw167xd` service tier `on_demand` on tokens per day (TPD): Limit 200000, Used 199981, Re"
+      },
+      "score": null,
+      "fallback_used": false
+    },
+    {
+      "id": "s12",
+      "category": "not_allowed",
+      "split": "dev",
+      "scenario": "Can our retail algo send market orders or immediate-or-cancel orders in the commodity derivatives segment?",
+      "answer": null,
+      "trace": {},
+      "cost_usd": 0.0,
+      "latency_ms": 46,
+      "models_used": {},
+      "error": {
+        "type": "rate_limited",
+        "message": "all models are rate limited for step 'analyze': gpt-oss-120b: rate_limit: HTTP 429: {\"error\":{\"message\":\"Rate limit reached for model `openai/gpt-oss-120b` in organization `org_01kncp3rdwf6cs415fdaw167xd` service tier `on_demand` on tokens per day (TPD): Limit 200000, Used 199981, Re"
+      },
+      "score": null,
+      "fallback_used": false
+    },
+    {
+      "id": "s13",
+      "category": "open_question",
+      "split": "dev",
+      "scenario": "We are a broker on BSE. How long does BSE take to register a retail algo and what is BSE's order-per-second threshold?",
+      "answer": null,
+      "trace": {},
+      "cost_usd": 0.0,
+      "latency_ms": 47,
+      "models_used": {},
+      "error": {
+        "type": "rate_limited",
+        "message": "all models are rate limited for step 'analyze': gpt-oss-120b: rate_limit: HTTP 429: {\"error\":{\"message\":\"Rate limit reached for model `openai/gpt-oss-120b` in organization `org_01kncp3rdwf6cs415fdaw167xd` service tier `on_demand` on tokens per day (TPD): Limit 200000, Used 199981, Re"
+      },
+      "score": null,
+      "fallback_used": false
+    },
+    {
+      "id": "s14",
+      "category": "open_question",
+      "split": "dev",
+      "scenario": "What is the maximum fee or subscription a broker may charge retail clients for API access?",
+      "answer": null,
+      "trace": {},
+      "cost_usd": 0.0,
+      "latency_ms": 30,
+      "models_used": {},
+      "error": {
+        "type": "rate_limited",
+        "message": "all models are rate limited for step 'analyze': gpt-oss-120b: rate_limit: HTTP 429: {\"error\":{\"message\":\"Rate limit reached for model `openai/gpt-oss-120b` in organization `org_01kncp3rdwf6cs415fdaw167xd` service tier `on_demand` on tokens per day (TPD): Limit 200000, Used 199981, Re"
+      },
+      "score": null,
+      "fallback_used": false
+    },
+    {
+      "id": "s16",
+      "category": "open_question",
+      "split": "dev",
+      "scenario": "Can an NRI client or a corporate client use a broker's retail algo API facility?",
+      "answer": null,
+      "trace": {},
+      "cost_usd": 0.0,
+      "latency_ms": 46,
+      "models_used": {},
+      "error": {
+        "type": "rate_limited",
+        "message": "all models are rate limited for step 'analyze': gpt-oss-120b: rate_limit: HTTP 429: {\"error\":{\"message\":\"Rate limit reached for model `openai/gpt-oss-120b` in organization `org_01kncp3rdwf6cs415fdaw167xd` service tier `on_demand` on tokens per day (TPD): Limit 200000, Used 199980, Re"
+      },
+      "score": null,
+      "fallback_used": false
+    },
+    {
+      "id": "s18",
+      "category": "plan",
+      "split": "dev",
+      "scenario": "Our research analyst compliance team still relies on older SEBI circulars from 2024. Are they still in force after the February 2026 master circular?",
+      "answer": null,
+      "trace": {},
+      "cost_usd": 0.0,
+      "latency_ms": 47,
+      "models_used": {},
+      "error": {
+        "type": "rate_limited",
+        "message": "all models are rate limited for step 'analyze': gpt-oss-120b: rate_limit: HTTP 429: {\"error\":{\"message\":\"Rate limit reached for model `openai/gpt-oss-120b` in organization `org_01kncp3rdwf6cs415fdaw167xd` service tier `on_demand` on tokens per day (TPD): Limit 200000, Used 199980, Re"
+      },
+      "score": null,
+      "fallback_used": false
+    },
+    {
+      "id": "s20",
+      "category": "plan",
+      "split": "dev",
+      "scenario": "A client runs a Python script on his broker's API at 3 orders per second. Does he have to register it, and what rules apply?",
+      "answer": null,
+      "trace": {},
+      "cost_usd": 0.0,
+      "latency_ms": 46,
+      "models_used": {},
+      "error": {
+        "type": "rate_limited",
+        "message": "all models are rate limited for step 'analyze': gpt-oss-120b: rate_limit: HTTP 429: {\"error\":{\"message\":\"Rate limit reached for model `openai/gpt-oss-120b` in organization `org_01kncp3rdwf6cs415fdaw167xd` service tier `on_demand` on tokens per day (TPD): Limit 200000, Used 199980, Re"
+      },
+      "score": null,
+      "fallback_used": false
+    },
+    {
+      "id": "s21",
+      "category": "plan",
+      "split": "dev",
+      "scenario": "How does a new fintech get empanelled as an algo provider with NSE and how long does it take?",
+      "answer": null,
+      "trace": {},
+      "cost_usd": 0.0,
+      "latency_ms": 108,
+      "models_used": {},
+      "error": {
+        "type": "rate_limited",
+        "message": "all models are rate limited for step 'analyze': gpt-oss-120b: rate_limit: HTTP 429: {\"error\":{\"message\":\"Rate limit reached for model `openai/gpt-oss-120b` in organization `org_01kncp3rdwf6cs415fdaw167xd` service tier `on_demand` on tokens per day (TPD): Limit 200000, Used 199980, Re"
+      },
+      "score": null,
+      "fallback_used": false
+    },
+    {
+      "id": "s23",
+      "category": "plan",
+      "split": "dev",
+      "scenario": "Can a broker share subscription fees with an algo provider and also charge clients for API access?",
+      "answer": null,
+      "trace": {},
+      "cost_usd": 0.0,
+      "latency_ms": 30,
+      "models_used": {},
+      "error": {
+        "type": "rate_limited",
+        "message": "all models are rate limited for step 'analyze': gpt-oss-120b: rate_limit: HTTP 429: {\"error\":{\"message\":\"Rate limit reached for model `openai/gpt-oss-120b` in organization `org_01kncp3rdwf6cs415fdaw167xd` service tier `on_demand` on tokens per day (TPD): Limit 200000, Used 199980, Re"
+      },
+      "score": null,
+      "fallback_used": false
+    },
+    {
+      "id": "s24",
+      "category": "not_allowed",
+      "split": "dev",
+      "scenario": "Can a broker run its API order-routing servers in Singapore to reduce costs?",
+      "answer": null,
+      "trace": {},
+      "cost_usd": 0.0,
+      "latency_ms": 47,
+      "models_used": {},
+      "error": {
+        "type": "rate_limited",
+        "message": "all models are rate limited for step 'analyze': gpt-oss-120b: rate_limit: HTTP 429: {\"error\":{\"message\":\"Rate limit reached for model `openai/gpt-oss-120b` in organization `org_01kncp3rdwf6cs415fdaw167xd` service tier `on_demand` on tokens per day (TPD): Limit 200000, Used 199980, Re"
+      },
+      "score": null,
+      "fallback_used": false
+    },
+    {
+      "id": "s26",
+      "category": "plan",
+      "split": "dev",
+      "scenario": "A broker uses an external algo vendor. Where may client data flow and what confidentiality arrangements are needed?",
+      "answer": null,
+      "trace": {},
+      "cost_usd": 0.0,
+      "latency_ms": 46,
+      "models_used": {},
+      "error": {
+        "type": "rate_limited",
+        "message": "all models are rate limited for step 'analyze': gpt-oss-120b: rate_limit: HTTP 429: {\"error\":{\"message\":\"Rate limit reached for model `openai/gpt-oss-120b` in organization `org_01kncp3rdwf6cs415fdaw167xd` service tier `on_demand` on tokens per day (TPD): Limit 200000, Used 199980, Re"
+      },
+      "score": null,
+      "fallback_used": false
+    }
+  ]
+}

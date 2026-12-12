@@ -28,7 +28,35 @@ Every wrong answer or failure, with symptom, cause and fix. The write-up (sectio
 - **Cause:** free-tier Groq allows 8,000 tokens/minute per model. When every model was merely busy, the gateway treated waiting too long as a failure.
 - **Fix:** two-pass waiting. Pass 1 queues at most `RATE_FALLBACK_WAIT_S` (8s) per model, then tries the next. If all were only busy (no provider fault), pass 2 queues up to `RATE_WAIT_MAX_S` (90s) on the first choice. A real outage still fails fast. Re-run: all three scenarios completed (about 77s total).
 
-## Open quality observations (to measure in Phase 4, not yet fixed)
+## I-006 (2026-12-12, Phase 4): first baseline looked much worse than it was (answer key too narrow)
+- **Symptom:** dev baseline accuracy 0.43. Answers that were judged correct scored zero (s26: judge said yes to all 3 key points, but 0/3 counted).
+- **Cause:** a key point counts only if the answer cites an accepted gold (document, page). My gold listed doc 05 pages, but doc 11 (April 2026 consolidated circular) restates the same rules on other pages (e.g. confidentiality on 11 p52, 10 orders/second on 11 p42-43), so correct citations did not match.
+- **Fix:** verified the equivalent doc 11 pages with `grep_pages.py` and added them to the gold of 10 key points (s01, s20, s26). Rescoring the same cached answers: accuracy 0.43 -> 0.51 with no system change. Not changed: s10, where the answer cites a DMA page (11 p33) for an API question, which is a genuine error.
+- **Lesson:** gold labels need review against the evidence before trusting a score; changed on dev scenarios after seeing results, so the test split is kept for the final number.
+
+## I-007 (2026-12-12, Phase 4): where the baseline loses points (diagnosis of 25 missed key points)
+- **Method:** for every missed key point, checked whether the gold page was selected, only retrieved, or never retrieved.
+- **Result:** 11 selected by `select` but unused by `draft`; 9 retrieved but not selected; 5 never retrieved. Plain-plan scenarios score lowest (0.29-0.51); not-allowed 0.48; amended 0.56; open-question 0.50.
+- **Safety side is fine:** final hallucination rate 2.3%; the verify step drops about a fifth of the claims (23.9% unsupported before verification).
+- **Change tried:** `select` prompt asks for the chunk with the operative rule, not a related facility (DMA/IBT); `draft` prompt must answer the question directly and cover every relevant chunk (up to 10 steps); retrieval 24 candidates, 8 selected, draft max tokens 2800.
+
+## I-008 (2026-12-12, Phase 4): accuracy DROPPED after the prompt change (0.51 -> 0.41), but the comparison was invalid
+- **Symptom:** after improving prompts, dev accuracy fell to 0.41 and currency accuracy fell from 1.0 to 0.8.
+- **Cause (found by counting `models_used`):** 13 of 17 answers had steps written by `gpt-oss-20b` instead of the assigned `gpt-oss-120b` (draft 11, select 9, verify 9, analyze 6). Free-tier Groq allows 8,000 tokens/minute per model; the larger prompts used more tokens, so the model was busy more often, and the gateway's fallback chain silently moved those steps to the weaker model. The run measured a mixture of models, not the prompt change. The first baseline had the same problem in 3 of 17 answers, so it is slightly contaminated too.
+- **Fix:** `Gateway.strict_chain`, used only by evaluation: a step is answered only by its assigned model (waiting if busy). Normal serving still falls back, as the assignment requires (section 4.3). Answer cache invalidated. Unit test added.
+- **Decision to record:** the PDF requires fallback for serving, not for evaluation. Evaluation is strict so scores describe the model named, which is what the optimizer compares.
+
+## I-009 (2026-12-13, Phase 4): strict evaluation run produced nothing (all 17 scenarios `rate_limited`)
+- **Symptom:** every scenario failed at analyze/select with HTTP 429 from Groq; `run_eval.py` then crashed converting NaN latency to int, so no report was written.
+- **Likely cause (not confirmed):** Groq's free tier also has a daily token cap per model, exhausted by three large evaluation runs in one day. A later test call succeeded (920/1000 daily requests left), so the block was transient.
+- **Fix:** `run_eval.py` handles the all-failed case and still writes its report. Evaluation runs are expensive on this tier (about 30 minutes each, a large share of the daily allowance), which motivated adding a second provider.
+
+## I-010 (2026-12-13, Phase 4): second provider (Mistral) could not be used
+- **Symptom 1:** first key was rejected (401) because a key from another service had been pasted into `MISTRAL_API_KEY`. Detected from its shape (length and non-alphanumeric characters) without printing it.
+- **Symptom 2:** the corrected key lists models (200) but every chat call returns 402 `billing_no_api_budget_configured` ("You need a subscription to access this API") with a rate limit of 0 requests/minute: the free plan is not activated on the account.
+- **Status:** open. Needs the free Experiment plan activated in the Mistral console. No Mistral model has been added to `config/models.yaml`; nothing in the service depends on it.
+
+## Open quality observations
 - Scenario 1 cites the FAQ (09) for rules that the circulars state; FAQ is non-binding. Candidate fix: stricter `select` rule or a retrieval penalty for FAQ chunks.
 - Scenario 2 cites doc 09 for the black-box/research-analyst rule that doc 01 page 5 states.
 - Scenario 3 produced no `not_allowed` item for the shared API key although the rules forbid open APIs.
