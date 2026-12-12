@@ -45,6 +45,15 @@ def _key(cfg: ModelCfg) -> str:
     return key
 
 
+def parse_openai_usage(usage: dict) -> tuple[int | None, int | None]:
+    """(input, output) tokens. Gemini counts hidden thinking tokens in total_tokens but not in completion_tokens,
+    so output is taken as total - prompt when that is larger (otherwise the ledger would undercount spend)."""
+    tin, tout, total = usage.get("prompt_tokens"), usage.get("completion_tokens"), usage.get("total_tokens")
+    if tin is not None and tout is not None and total is not None and total - tin > tout:
+        tout = total - tin
+    return tin, tout
+
+
 async def _post(http: httpx.AsyncClient, url: str, headers: dict, body: dict, timeout: float) -> dict:
     try:  # wait_for is a hard wall-clock deadline for the whole call, whatever the transport does
         resp = await asyncio.wait_for(http.post(url, headers=headers, json=body, timeout=timeout), timeout)
@@ -72,7 +81,8 @@ async def call_openai(http, cfg: ModelCfg, system: str, user: str, max_tokens: i
     try:
         text = data["choices"][0]["message"].get("content") or ""
         usage = data.get("usage") or {}
-        return RawResult(text, usage.get("prompt_tokens"), usage.get("completion_tokens"))
+        tin, tout = parse_openai_usage(usage)
+        return RawResult(text, tin, tout)
     except (KeyError, IndexError, TypeError, AttributeError) as e:
         raise ProviderError("server", "malformed OpenAI-style response") from e
 

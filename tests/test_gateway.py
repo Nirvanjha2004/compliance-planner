@@ -243,7 +243,9 @@ models:
 def test_real_models_yaml_is_valid():
     models = load_models()
     assert {"gpt-oss-20b", "qwen-27b", "gpt-oss-120b"} <= set(models)
-    assert all(m.tpm == 8000 for m in models.values())
+    assert all(m.tpm == 8000 for m in models.values() if m.id.startswith("gpt-oss") or m.id == "qwen-27b")
+    assert {"gemini-3.1-lite", "gemini-3.5-lite", "gemini-3.5-flash"} <= set(models)
+    assert models["gemini-3.5-flash"].rpm == 5
 
 
 async def test_when_every_model_is_merely_busy_the_request_queues_instead_of_failing(fake, build):
@@ -272,3 +274,10 @@ def test_strict_chain_has_no_implicit_fallbacks(build):
     gw.strict_chain = True
     assert gw.chain_for("big") == ["big"]
     assert gw.chain_for("big", ["mid"]) == ["big", "mid"]
+
+
+def test_hidden_thinking_tokens_are_billed_as_output():
+    from planner.adapters import parse_openai_usage
+    assert parse_openai_usage({"prompt_tokens": 8, "completion_tokens": 1, "total_tokens": 82}) == (8, 74)
+    assert parse_openai_usage({"prompt_tokens": 8, "completion_tokens": 5, "total_tokens": 13}) == (8, 5)
+    assert parse_openai_usage({}) == (None, None)

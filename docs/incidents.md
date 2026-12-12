@@ -56,6 +56,14 @@ Every wrong answer or failure, with symptom, cause and fix. The write-up (sectio
 - **Symptom 2:** the corrected key lists models (200) but every chat call returns 402 `billing_no_api_budget_configured` ("You need a subscription to access this API") with a rate limit of 0 requests/minute: the free plan is not activated on the account.
 - **Status:** open. Needs the free Experiment plan activated in the Mistral console. No Mistral model has been added to `config/models.yaml`; nothing in the service depends on it.
 
+## I-011 (2026-12-13, Phase 4): added Gemini as a second provider (config only) and found hidden-token undercounting
+- **Why:** Groq's 8,000 tokens/minute (and probable daily cap) made each evaluation run about 30 minutes and unreliable (I-005, I-008, I-009). Mistral's free plan was not available (I-010).
+- **Done by config only:** three Gemini models in `config/models.yaml` via Google's OpenAI-compatible endpoint, no gateway code change. Limits measured by probing: `gemini-3.1-flash-lite` and `gemini-3.5-flash-lite` 15 requests/min, `gemini-3.5-flash` 5 requests/min (from the 429 text; Google sends no rate-limit headers). Token and daily limits are unknown; 250,000 tokens/minute is an assumption. Prices are placeholders.
+- **Bug found by smoke test:** `gemini-3.5-flash` reported 1 completion token but 82 total tokens for a one-word answer. Gemini's `completion_tokens` excludes hidden thinking tokens, which are billed. The ledger would have undercounted spend and could have breached a budget. **Fix:** `parse_openai_usage` takes output = `total_tokens - prompt_tokens` when larger; unit test added. Re-check: a 10-word answer now books 196 output tokens.
+- **Other findings:** `reasoning_effort: none` is rejected (400) by `gemini-3.5-flash-lite`, so it uses `low`; `gemini-2.5-flash-lite` is retired for new users (404).
+- **Judge change:** the judge is now `gemini-3.1-lite`, a different family from the drafters. Scores before and after this change are not directly comparable.
+- **Flaky test noticed:** `test_parallel_load_respects_provider_limits_and_totals_are_exact` failed once and passed on the next five runs. Not yet explained; to investigate before submission.
+
 ## Open quality observations
 - Scenario 1 cites the FAQ (09) for rules that the circulars state; FAQ is non-binding. Candidate fix: stricter `select` rule or a retrieval penalty for FAQ chunks.
 - Scenario 2 cites doc 09 for the black-box/research-analyst rule that doc 01 page 5 states.

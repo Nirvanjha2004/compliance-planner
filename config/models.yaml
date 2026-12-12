@@ -37,3 +37,33 @@ models:
     price_per_million_tokens: {input: 0.15, output: 0.60}
     limits: {requests_per_minute: 30, tokens_per_minute: 8000, requests_per_day: 1000}
     extra_body: {reasoning_effort: low}
+
+  # Google Gemini (OpenAI-compatible endpoint). Free-tier request limits measured on 2026-12-13 from 429 messages:
+  # flash-lite models 15 requests/min, gemini-3.5-flash 5 requests/min. Token and daily limits are not reported;
+  # tokens_per_minute 250000 is an ASSUMPTION. Prices are PLACEHOLDERS (free tier costs nothing); verify before use.
+  - id: gemini-3.1-lite
+    api: openai
+    base_url: https://generativelanguage.googleapis.com/v1beta/openai
+    api_key_env: GEMINI_API_KEY
+    model: gemini-3.1-flash-lite
+    price_per_million_tokens: {input: 0.10, output: 0.40}     # PLACEHOLDER
+    limits: {requests_per_minute: 15, tokens_per_minute: 250000}
+    extra_body: {reasoning_effort: none}
+
+  - id: gemini-3.5-lite
+    api: openai
+    base_url: https://generativelanguage.googleapis.com/v1beta/openai
+    api_key_env: GEMINI_API_KEY
+    model: gemini-3.5-flash-lite
+    price_per_million_tokens: {input: 0.10, output: 0.40}     # PLACEHOLDER
+    limits: {requests_per_minute: 15, tokens_per_minute: 250000}
+    extra_body: {reasoning_effort: low}                       # "none" is rejected by this model
+
+  - id: gemini-3.5-flash
+    api: openai
+    base_url: https://generativelanguage.googleapis.com/v1beta/openai
+    api_key_env: GEMINI_API_KEY
+    model: gemini-3.5-flash
+    price_per_million_tokens: {input: 0.30, output: 2.50}     # PLACEHOLDER
+    limits: {requests_per_minute: 5, tokens_per_minute: 250000}
+    extra_body: {reasoning_effort: low}
