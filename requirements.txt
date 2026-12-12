@@ -5,3 +5,7 @@ numpy
 fastembed
 pydantic
 pytest
+httpx
+fastapi
+uvicorn
+pytest-asyncio

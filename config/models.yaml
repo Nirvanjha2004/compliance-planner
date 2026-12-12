@@ -1,0 +1,39 @@
+# Model registry. Add or swap a model by editing this file only (no code change).
+# Required per entry: id, api (openai|anthropic), base_url, api_key_env, model,
+#                     price_per_million_tokens {input, output}, limits {requests_per_minute, tokens_per_minute}
+# Optional: limits.requests_per_day, timeout_s, max_output_tokens, supports_temperature,
+#           extra_body (merged into the request JSON), fallback (ordered model ids)
+#
+# Groq free tier, measured from response headers on 2026-12-12: 8000 tokens/minute and
+# 1000 requests/day per model. requests_per_minute is NOT reported by Groq's headers; 30 is an
+# assumption (the usual free-tier figure) and the gateway also backs off on any 429.
+#
+# PRICES: free-tier calls cost nothing. These are Groq's public pay-as-you-go list prices, so cost
+# numbers are meaningful. Sources disagree on GPT-OSS prices; qwen/qwen3.8-27b is a PLACEHOLDER.
+# Check https://groq.com/pricing and edit before you rely on absolute dollar figures.
+models:
+  - id: gpt-oss-20b
+    api: openai
+    base_url: https://api.groq.com/openai/v1
+    api_key_env: GROQ_API_KEY
+    model: openai/gpt-oss-20b
+    price_per_million_tokens: {input: 0.075, output: 0.30}
+    limits: {requests_per_minute: 30, tokens_per_minute: 8000, requests_per_day: 1000}
+    extra_body: {reasoning_effort: low}   # reasoning tokens are billed as output; keep them small
+
+  - id: qwen-27b
+    api: openai
+    base_url: https://api.groq.com/openai/v1
+    api_key_env: GROQ_API_KEY
+    model: qwen/qwen3.8-27b
+    price_per_million_tokens: {input: 0.30, output: 0.60}   # PLACEHOLDER, verify
+    limits: {requests_per_minute: 30, tokens_per_minute: 8000, requests_per_day: 1000}
+
+  - id: gpt-oss-120b
+    api: openai
+    base_url: https://api.groq.com/openai/v1
+    api_key_env: GROQ_API_KEY
+    model: openai/gpt-oss-120b
+    price_per_million_tokens: {input: 0.15, output: 0.60}
+    limits: {requests_per_minute: 30, tokens_per_minute: 8000, requests_per_day: 1000}
+    extra_body: {reasoning_effort: low}
