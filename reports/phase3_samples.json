@@ -1,0 +1,546 @@
+[
+  {
+    "scenario": "A stockbroker wants to let its retail clients run their own Python strategies through its trading API. What must it do?",
+    "response": {
+      "plan": [
+        {
+          "step": "Empanel the broker as an Algo Provider with the Exchange as per the empanelment procedure in Annexure I, paragraph 1.3.1 and 1.3.2",
+          "why": "The Exchange must issue empanelment criteria for Algo Providers and the broker must be empanelled to provide API access",
+          "citations": [
+            {
+              "document": "05_NSE_2025-07-22_Annexure-I_Operational-Modalities.pdf",
+              "page": 1,
+              "quote": "Clause 5 III (a) - any Algo Provider, providing the facility to place algo orders with Brokers through API, shall require to be empanelled with Exchanges in a manner as stipulated by Exchanges (Refer Para 6 of this document for empanelment procedure)"
+            }
+          ]
+        },
+        {
+          "step": "Register each retail algorithmic strategy with the Exchange under the “Client Direct API/Member frontend for Retail Algo” category before it is activated",
+          "why": "The Exchange requires registration of each algo strategy and prohibits changes without registration",
+          "citations": [
+            {
+              "document": "11_NSE_2026-04-30_Trading-Software-Circular.pdf",
+              "page": 48,
+              "quote": "may be provided by Algo Provider, Empanelled Vendor, developed In-House by Trading member or Tech savvy client or third party vendor supplied. Further, members shall be required to seek Exchange registration before effecting any changes to the software."
+            }
+          ]
+        },
+        {
+          "step": "Implement an electronic/automated risk management system that enforces price, quantity, and order‑value checks as specified in the risk‑control table",
+          "why": "All algorithmic orders must pass the minimum risk controls set by the Exchange",
+          "citations": [
+            {
+              "document": "11_NSE_2026-04-30_Trading-Software-Circular.pdf",
+              "page": 51,
+              "quote": "8.6.4.1.Order quantity / order value limit in terms of price and quantity specified for the client."
+            },
+            {
+              "document": "11_NSE_2026-04-30_Trading-Software-Circular.pdf",
+              "page": 51,
+              "quote": "8.6.4.2.All the position limits which are specified in the derivatives segment as applicable."
+            },
+            {
+              "document": "11_NSE_2026-04-30_Trading-Software-Circular.pdf",
+              "page": 51,
+              "quote": "8.6.4.3.The net position of the client / member are not in violation of the position limits prescribed for the respective commodity."
+            }
+          ]
+        },
+        {
+          "step": "Ensure the algorithmic orders are routed through the broker’s electronic risk‑management system and that the system can block orders that breach price bands, quantity limits, or order‑value limits",
+          "why": "The Exchange mandates that all algo orders be routed through an automated risk‑management system",
+          "citations": [
+            {
+              "document": "11_NSE_2026-04-30_Trading-Software-Circular.pdf",
+              "page": 48,
+              "quote": "Trading member shall ensure that all algorithmic orders are routed through electronic / automated risk management system and meets the minimum levels of risk controls as specified below:"
+            }
+          ]
+        },
+        {
+          "step": "Maintain confidentiality of retail algo strategies by using encryption, non‑disclosure agreements, and other confidentiality clauses as required by the Exchange",
+          "why": "The Exchange requires confidentiality measures for retail algo strategies",
+          "citations": [
+            {
+              "document": "11_NSE_2026-04-30_Trading-Software-Circular.pdf",
+              "page": 51,
+              "quote": "8.7. Confidentiality of retail algo strategies including confidentiality clauses, non-disclosure agreements, encrypted submissions etc."
+            }
+          ]
+        },
+        {
+          "step": "If the retail client is a tech‑savvy investor, allow static IP usage only for that client; otherwise, static IP is not mandatory",
+          "why": "Static IP is required only for tech‑savvy investors using API",
+          "citations": [
+            {
+              "document": "09_NSE_2025-11-03_Retail-Algo-FAQ.pdf",
+              "page": 2,
+              "quote": "Client static IP will be required only in case of Tech savvy Investor using API for placing orders."
+            }
+          ]
+        }
+      ],
+      "not_allowed": [
+        {
+          "what": "Providing retail clients with algorithmic trading access without first empaneling the broker as an Algo Provider",
+          "alternative": "Empanel the broker as an Algo Provider with the Exchange before offering API access",
+          "citations": [
+            {
+              "document": "05_NSE_2025-07-22_Annexure-I_Operational-Modalities.pdf",
+              "page": 1,
+              "quote": "Clause 5 III (a) - any Algo Provider, providing the facility to place algo orders with Brokers through API, shall require to be empanelled with Exchanges in a manner as stipulated by Exchanges"
+            }
+          ]
+        },
+        {
+          "what": "Registering an algorithmic strategy with the Exchange after it has already been activated for client use",
+          "alternative": "Register each algo strategy with the Exchange before activation",
+          "citations": [
+            {
+              "document": "11_NSE_2026-04-30_Trading-Software-Circular.pdf",
+              "page": 48,
+              "quote": "members shall be required to seek Exchange registration before effecting any changes to the software."
+            }
+          ]
+        }
+      ],
+      "open_questions": [
+        {
+          "question": "Specific technical requirements for the broker’s automated risk‑management system (e.g., software platform, integration interfaces)",
+          "why_unclear": "The evidence does not detail the technical specifications or interface standards required."
+        },
+        {
+          "question": "Whether the broker must provide a self‑declaration of cyber/adverse technical incidents for the previous 3 years",
+          "why_unclear": "The FAQ mentions this requirement but the main circulars do not explicitly state it for brokers."
+        }
+      ],
+      "usage": {
+        "cost_usd": 0.001602,
+        "input_tokens": 5365,
+        "output_tokens": 2158,
+        "latency_ms": 6061,
+        "models": [
+          {
+            "step": "analyze",
+            "model": "gpt-oss-120b"
+          },
+          {
+            "step": "select",
+            "model": "gpt-oss-120b"
+          },
+          {
+            "step": "draft",
+            "model": "gpt-oss-20b"
+          },
+          {
+            "step": "verify",
+            "model": "gpt-oss-120b"
+          }
+        ]
+      }
+    },
+    "trace": {
+      "analysis": {
+        "actors": [
+          "stockbroker",
+          "retail client",
+          "algorithm provider",
+          "SEBI (Securities and Exchange Board of India)",
+          "NSE (National Stock Exchange)"
+        ],
+        "sub_questions": [
+          "What SEBI/NSE approvals or empanelments are required for a broker to offer a retail algorithmic trading platform?",
+          "What technical and security requirements (e.g., static IP, API authentication, order‑type limits) must the broker satisfy under the Retail Algo Framework?",
+          "Are there any caps on order volume, frequency, or exposure for retail clients using self‑coded strategies?",
+          "What disclosures, risk‑management controls, and client consent procedures are mandated for retail algo trading?",
+          "What reporting, audit‑trail, and record‑keeping obligations does the broker have for client‑submitted Python strategies?"
+        ],
+        "queries": [
+          "SEBI retail algorithmic trading framework 2024",
+          "NSE empanelment requirements for broker API algo trading",
+          "static IP requirement SEBI algo trading",
+          "retail client order limits SEBI circular",
+          "disclosure risk management retail algo trading SEBI",
+          "audit trail reporting requirements SEBI algo platform"
+        ]
+      },
+      "candidates": [
+        "12-p1-01",
+        "09-p3-01",
+        "09-p2-01",
+        "09-p3-02",
+        "12-p1-02",
+        "12-p2-01",
+        "11-p43-02",
+        "11-p48-01",
+        "05-p15-02",
+        "01-p1-01",
+        "05-p1-01",
+        "11-p51-02",
+        "01-p4-01",
+        "12-p2-02",
+        "01-p3-02",
+        "03-p6-01",
+        "11-p40-01",
+        "09-p2-02"
+      ],
+      "selected": [
+        "09-p2-01",
+        "01-p1-01",
+        "05-p1-01",
+        "11-p48-01",
+        "11-p51-02",
+        "11-p43-02"
+      ],
+      "dropped_evidence": 0,
+      "dropped_claims": [],
+      "verify_skipped": false,
+      "repairs": 0,
+      "steps_model": {
+        "analyze": "gpt-oss-120b",
+        "select": "gpt-oss-120b",
+        "draft": "gpt-oss-20b",
+        "verify": "gpt-oss-120b"
+      }
+    }
+  },
+  {
+    "scenario": "A research analyst wants to sell a strategy whose logic is hidden from subscribers and that places orders for them automatically, through several brokers. How can this be done compliantly?",
+    "response": {
+      "plan": [
+        {
+          "step": "Register as an Algo Provider and maintain a detailed research report for the black box algo.",
+          "why": "SEBI circular mandates that for Black Box Algos, the Algo Provider must register as a Research Analyst and maintain a detailed research report for each such algo.",
+          "citations": [
+            {
+              "document": "09_NSE_2025-11-03_Retail-Algo-FAQ.pdf",
+              "page": 2,
+              "quote": "the Algo Provider shall Register as a Research Analyst and maintain a detailed research report for each such algo and confirm to the exchanges that such report has been maintained"
+            }
+          ]
+        },
+        {
+          "step": "Host the algo strategy on the Trading Member's (broker's) server.",
+          "why": "NSE circular mandates that all strategies shall be run on the brokers servers and order messages shall be originated from brokers server.",
+          "citations": [
+            {
+              "document": "09_NSE_2025-11-03_Retail-Algo-FAQ.pdf",
+              "page": 2,
+              "quote": "all the strategies shall be run on the brokers servers. The order messages shall be originated from brokers server."
+            }
+          ]
+        },
+        {
+          "step": "Ensure the broker uses OAuth or SEBI-mandated 2FA for authentication.",
+          "why": "Brokers are required to have OAuth based authentication only or any authentication mechanism allowed by the Exchange/SEBI.",
+          "citations": [
+            {
+              "document": "03_NSE_2025-05-05_Implementation-Standards.pdf",
+              "page": 6,
+              "quote": "Brokers shall be required to have OAuth (Open Authentication) based authentication only or any authentication mechanism allowed / communicated by the Exchange / SEBI from time to time."
+            }
+          ]
+        },
+        {
+          "step": "Ensure access is provided only through a unique vendor client specific API key and whitelisted IP.",
+          "why": "Brokers must ensure open APIs are not permitted and access is provided only through a unique vendor client specific API key and static IP whitelisted by the broker.",
+          "citations": [
+            {
+              "document": "03_NSE_2025-05-05_Implementation-Standards.pdf",
+              "page": 6,
+              "quote": "access is being provided only through a unique vendor client specific API key and static IP whitelisted by the broker for retail users and unique vendor API key and whitelisted IP for algo providers"
+            }
+          ]
+        }
+      ],
+      "not_allowed": [
+        {
+          "what": "Hosting black box algos of multiple third-party RAs on a single Algo Provider's infrastructure.",
+          "alternative": "Each Algo Provider must host their own algos on the Trading Member's server; third-party RAs cannot be hosted by another Algo Provider.",
+          "citations": [
+            {
+              "document": "09_NSE_2025-11-03_Retail-Algo-FAQ.pdf",
+              "page": 2,
+              "quote": "the Algo Provider hosting black box algos of multiple third -party RAs is not possible."
+            }
+          ]
+        }
+      ],
+      "open_questions": [
+        {
+          "question": "Can a single Algo Provider place orders for subscribers through several different brokers simultaneously?",
+          "why_unclear": "The chunks mandate hosting on the 'Trading Member's server' (singular) and do not explicitly clarify if one Algo Provider can be empanelled with multiple brokers to host the same strategy across them."
+        }
+      ],
+      "usage": {
+        "cost_usd": 0.001969,
+        "input_tokens": 4873,
+        "output_tokens": 1698,
+        "latency_ms": 5015,
+        "models": [
+          {
+            "step": "analyze",
+            "model": "gpt-oss-120b"
+          },
+          {
+            "step": "select",
+            "model": "gpt-oss-120b"
+          },
+          {
+            "step": "draft",
+            "model": "qwen-27b"
+          },
+          {
+            "step": "verify",
+            "model": "gpt-oss-20b"
+          }
+        ]
+      }
+    },
+    "trace": {
+      "analysis": {
+        "actors": [
+          "research analyst",
+          "retail client/subscriber",
+          "stock broker(s)",
+          "algo service provider/platform",
+          "SEBI/NSE regulator"
+        ],
+        "sub_questions": [
+          "What SEBI regulations govern the provision of ‘black‑box’ algorithmic trading services to retail investors?",
+          "Is a research analyst required to obtain a SEBI‑registered advisory or portfolio management licence to sell such a strategy?",
+          "What are the empanelment and API access requirements for third‑party algo providers to place orders through broker‑depositories?",
+          "Are there mandatory disclosures, risk warnings, or suitability assessments that must be provided to retail subscribers?",
+          "What technical safeguards (e.g., static IP, audit trails, segregation of client funds) are mandated for automated order execution across multiple brokers?"
+        ],
+        "queries": [
+          "SEBI black box algo trading retail guidelines",
+          "SEBI advisory licence requirement for strategy providers",
+          "NSE empanelment of algorithmic trading service providers",
+          "SEBI disclosure norms for automated trading services",
+          "Broker API access SEBI compliance",
+          "Static IP requirement SEBI algo trading"
+        ]
+      },
+      "candidates": [
+        "09-p3-02",
+        "12-p1-01",
+        "09-p3-01",
+        "01-p1-01",
+        "09-p2-02",
+        "12-p2-01",
+        "05-p15-01",
+        "12-p1-02",
+        "11-p40-01",
+        "09-p2-01",
+        "03-p6-01",
+        "11-p52-02",
+        "01-p3-01",
+        "11-p46-03",
+        "03-p2-01",
+        "05-p11-03",
+        "11-p46-01",
+        "11-p48-01"
+      ],
+      "selected": [
+        "01-p1-01",
+        "09-p2-02",
+        "09-p2-01",
+        "12-p2-01",
+        "03-p6-01",
+        "05-p11-03"
+      ],
+      "dropped_evidence": 0,
+      "dropped_claims": [],
+      "verify_skipped": false,
+      "repairs": 0,
+      "steps_model": {
+        "analyze": "gpt-oss-120b",
+        "select": "gpt-oss-120b",
+        "draft": "qwen-27b",
+        "verify": "gpt-oss-20b"
+      }
+    }
+  },
+  {
+    "scenario": "A fintech app with no SEBI registration wants to place orders for its users through a broker's API using one shared API key. Is this possible, and if not, what is the nearest compliant setup?",
+    "response": {
+      "plan": [],
+      "not_allowed": [],
+      "open_questions": [
+        {
+          "question": "Could not be substantiated from the documents: Register the fintech as an Algo Provider with SEBI/Exchange and obtain empanelment as a broker's agent. (because: Brokers shall act as principal and any algo provider/fintech shall act as its agent when using broker APIs (01‑p2‑02).)",
+          "why_unclear": "The supporting quote could not be verified against the cited documents."
+        },
+        {
+          "question": "Could not be substantiated from the documents: Obtain a unique, client‑specific API key from the broker for each fintech end‑user (or each family group). (because: Open APIs are prohibited; access must be through a unique vendor client specific API key and static IP whitelisted by the broker (01‑p3‑01; 05‑p11‑03).)",
+          "why_unclear": "The supporting quote could not be verified against the cited documents."
+        },
+        {
+          "question": "Could not be substantiated from the documents: Map a static IP address to each client (or family) and ensure it is whitelisted by the broker. (because: Static IP is mandatory for API access and must be uniquely mapped to a client or family (03‑p2‑02).)",
+          "why_unclear": "The supporting quote could not be verified against the cited documents."
+        },
+        {
+          "question": "Could not be substantiated from the documents: Implement OAuth‑based authentication with two‑factor authentication for all API sessions. (because: Brokers must use OAuth and 2FA only; all other mechanisms are discontinued (01‑p3‑01; 05‑p11‑03).)",
+          "why_unclear": "The supporting quote could not be verified against the cited documents."
+        },
+        {
+          "question": "Could not be substantiated from the documents: Tag every order transmitted via the API with the unique identifier supplied by the exchange. (because: All algo orders flowing through broker APIs must be tagged with a unique identifier provided by the Stock Exchange (01‑p2‑02).)",
+          "why_unclear": "The supporting quote could not be verified against the cited documents."
+        },
+        {
+          "question": "Could not be substantiated from the documents: Register each algo that exceeds the order‑per‑second threshold with the exchange through the broker. (because: Algos crossing the specified OPS threshold must be registered with the exchange via the broker (01‑p2‑02).)",
+          "why_unclear": "The supporting quote could not be verified against the cited documents."
+        },
+        {
+          "question": "Could not be substantiated from the documents: Ensure end‑to‑end encryption and mutual authentication for all data transmission between the fintech app and the broker. (because: Broker systems must have secure end‑to‑end encryption and mutual authentication for client‑broker communication (16‑p12‑02).)",
+          "why_unclear": "The supporting quote could not be verified against the cited documents."
+        },
+        {
+          "question": "Could not be substantiated from the documents: Maintain logs of IP capture, authentication events and order tagging as required by the exchange and SEBI. (because: Brokers must capture IP addresses for all orders and have audit capabilities (16‑p12‑02).)",
+          "why_unclear": "The supporting quote could not be verified against the cited documents."
+        },
+        {
+          "question": "Could not be substantiated from the documents: Not allowed: Using a single shared API key for all users without SEBI registration and without static IP mapping.. Allowed alternative: Register as an empanelled Algo Provider, obtain separate client‑specific API keys and static IPs for each user/family, and comply with OAuth/2FA and tagging require",
+          "why_unclear": "The supporting quote could not be verified against the cited documents."
+        },
+        {
+          "question": "Whether a fintech that is not a registered broker can obtain a vendor client‑specific API key directly from a broker without first being empanelled as an Algo Provider.",
+          "why_unclear": "The chunks specify that brokers deal with empanelled algo providers only, but do not explicitly state the exact registration process for a non‑broker fintech."
+        },
+        {
+          "question": "The maximum number of static IPs that can be assigned to a single family group under the current guidelines.",
+          "why_unclear": "The documents describe sharing static IPs within a family but do not specify any quantitative limit."
+        }
+      ],
+      "usage": {
+        "cost_usd": 0.001836,
+        "input_tokens": 4191,
+        "output_tokens": 2320,
+        "latency_ms": 63500,
+        "models": [
+          {
+            "step": "analyze",
+            "model": "gpt-oss-120b"
+          },
+          {
+            "step": "select",
+            "model": "gpt-oss-20b"
+          },
+          {
+            "step": "draft",
+            "model": "gpt-oss-120b"
+          }
+        ]
+      }
+    },
+    "trace": {
+      "analysis": {
+        "actors": [
+          "fintech app (unregistered)",
+          "stock broker",
+          "retail client (end user)",
+          "SEBI/NSE regulator"
+        ],
+        "sub_questions": [
+          "Does SEBI require a fintech platform to be registered as a stock broker or a sub‑broker to access a broker’s API for client order placement?",
+          "Can a broker provide a single API key that is shared across multiple fintech clients, or must each client be empanelled individually?",
+          "What are the SEBI/NSE requirements for static IP whitelisting and authentication for third‑party applications accessing broker APIs?",
+          "Is it permissible for a non‑registered fintech to act as an aggregator and route orders through a broker without obtaining a sub‑broker licence or a partnership agreement?",
+          "What is the nearest compliant model (e.g., partnership with a broker as a sub‑broker, white‑label brokerage, or using a broker‑provided SDK) for a fintech app to place orders on behalf of its users?"
+        ],
+        "queries": [
+          "SEBI sub broker registration API access",
+          "NSE broker API key sharing regulations",
+          "SEBI fintech platform order routing compliance",
+          "static IP requirement broker API SEBI",
+          "empanelment of third party applications SEBI",
+          "white label brokerage model SEBI guidelines"
+        ]
+      },
+      "candidates": [
+        "03-p6-01",
+        "03-p2-01",
+        "11-p46-03",
+        "11-p41-01",
+        "05-p11-03",
+        "16-p100-02",
+        "11-p41-02",
+        "01-p3-01",
+        "16-p12-02",
+        "11-p46-01",
+        "03-p2-02",
+        "16-p34-02",
+        "01-p2-02",
+        "07-p1-02",
+        "11-p46-02",
+        "01-p3-02",
+        "09-p3-01",
+        "11-p52-02"
+      ],
+      "selected": [
+        "01-p2-02",
+        "01-p3-01",
+        "05-p11-03",
+        "03-p2-02",
+        "16-p12-02",
+        "09-p3-01"
+      ],
+      "dropped_evidence": 12,
+      "dropped_claims": [
+        {
+          "kind": "plan",
+          "text": "Register the fintech as an Algo Provider with SEBI/Exchange and obtain empanelment as a broker's agent. (because: Brokers shall act as principal and any algo provider/fintech shall act as its agent when using broker APIs (01‑p2‑02).)",
+          "reason": "no verbatim evidence"
+        },
+        {
+          "kind": "plan",
+          "text": "Obtain a unique, client‑specific API key from the broker for each fintech end‑user (or each family group). (because: Open APIs are prohibited; access must be through a unique vendor client specific API key and static IP whitelisted by the broker (01‑p3‑01; 05‑p11‑03).)",
+          "reason": "no verbatim evidence"
+        },
+        {
+          "kind": "plan",
+          "text": "Map a static IP address to each client (or family) and ensure it is whitelisted by the broker. (because: Static IP is mandatory for API access and must be uniquely mapped to a client or family (03‑p2‑02).)",
+          "reason": "no verbatim evidence"
+        },
+        {
+          "kind": "plan",
+          "text": "Implement OAuth‑based authentication with two‑factor authentication for all API sessions. (because: Brokers must use OAuth and 2FA only; all other mechanisms are discontinued (01‑p3‑01; 05‑p11‑03).)",
+          "reason": "no verbatim evidence"
+        },
+        {
+          "kind": "plan",
+          "text": "Tag every order transmitted via the API with the unique identifier supplied by the exchange. (because: All algo orders flowing through broker APIs must be tagged with a unique identifier provided by the Stock Exchange (01‑p2‑02).)",
+          "reason": "no verbatim evidence"
+        },
+        {
+          "kind": "plan",
+          "text": "Register each algo that exceeds the order‑per‑second threshold with the exchange through the broker. (because: Algos crossing the specified OPS threshold must be registered with the exchange via the broker (01‑p2‑02).)",
+          "reason": "no verbatim evidence"
+        },
+        {
+          "kind": "plan",
+          "text": "Ensure end‑to‑end encryption and mutual authentication for all data transmission between the fintech app and the broker. (because: Broker systems must have secure end‑to‑end encryption and mutual authentication for client‑broker communication (16‑p12‑02).)",
+          "reason": "no verbatim evidence"
+        },
+        {
+          "kind": "plan",
+          "text": "Maintain logs of IP capture, authentication events and order tagging as required by the exchange and SEBI. (because: Brokers must capture IP addresses for all orders and have audit capabilities (16‑p12‑02).)",
+          "reason": "no verbatim evidence"
+        },
+        {
+          "kind": "not_allowed",
+          "text": "Not allowed: Using a single shared API key for all users without SEBI registration and without static IP mapping.. Allowed alternative: Register as an empanelled Algo Provider, obtain separate client‑specific API keys and static IPs for each user/family, and comply with OAuth/2FA and tagging requirements.",
+          "reason": "no verbatim evidence"
+        }
+      ],
+      "verify_skipped": false,
+      "repairs": 0,
+      "steps_model": {
+        "analyze": "gpt-oss-120b",
+        "select": "gpt-oss-20b",
+        "draft": "gpt-oss-120b"
+      }
+    }
+  }
+]

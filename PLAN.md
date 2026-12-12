@@ -31,9 +31,11 @@ Derived from `SPEC.md`. Tick tasks off as they land. Each phase ends with its ex
 - [x] Gate: 0 provider-limit violations, exact totals, clean budget stop, fallback under chaos
 
 ## Phase 3: Pipeline and API
-- [ ] Prompts and the 5 steps; verify step
-- [ ] `POST /v1/plan`, `/healthz`, `/v1/usage`, error mapping
-- [ ] Golden and error-path tests; run the 3 sample scenarios
+- [x] Prompts and the 5 steps; verify step (`prompts.py`, `pipeline.py`)
+- [x] `POST /v1/plan`, `/healthz`, `/v1/usage`, error mapping (`api.py`)
+- [x] Golden and error-path tests; the 3 sample scenarios run on real models (`tools/run_scenarios.py`)
+- [x] Incident log started (`docs/incidents.md`)
+- [x] Gate: 100% schema-valid, every citation verbatim on its real page, clean 402/422/502
 
 ## Phase 4: Evaluation harness
 - [ ] 20+ scenarios (dev/test split) with gold citations

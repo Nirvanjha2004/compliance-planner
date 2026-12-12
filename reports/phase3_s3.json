@@ -1,0 +1,190 @@
+[
+  {
+    "scenario": "A fintech app with no SEBI registration wants to place orders for its users through a broker's API using one shared API key. Is this possible, and if not, what is the nearest compliant setup?",
+    "response": {
+      "plan": [
+        {
+          "step": "Obtain a unique client‑specific API key from the broker for each end‑user (or for each distinct algo run) and map that key to a static IP address belonging to the user or the vendor.",
+          "why": "Brokers must provide API access only through a unique client‑specific API key and static IP whitelisted by the broker.",
+          "citations": [
+            {
+              "document": "01_SEBI_2025-02-04_Retail-Algo-Framework.pdf",
+              "page": 3,
+              "quote": "not permit open APIs and allow access only through a unique vendor client specific API key and static IP whitelisted by the broker to ensure identification and traceability of the algo provider and the end user (i.e. investor);"
+            },
+            {
+              "document": "05_NSE_2025-07-22_Annexure-I_Operational-Modalities.pdf",
+              "page": 11,
+              "quote": "Trading members shall be required to put in place system, processes and policies to ensure that open API are not permitted, and access is being provided only through a unique client specific API key and static IP whitelisted by the broker to ensure identification and traceability the end user i.e. investor."
+            }
+          ]
+        },
+        {
+          "step": "Implement OAuth (Open Authentication) based authentication with two‑factor authentication for all API access.",
+          "why": "The SEBI and NSE circulars mandate OAuth/SEBI‑mandated 2FA and prohibit other authentication mechanisms.",
+          "citations": [
+            {
+              "document": "01_SEBI_2025-02-04_Retail-Algo-Framework.pdf",
+              "page": 3,
+              "quote": "have OAuth (Open Authentication)3 based authentication only and all other authentication mechanisms shall be discontinued;"
+            },
+            {
+              "document": "05_NSE_2025-07-22_Annexure-I_Operational-Modalities.pdf",
+              "page": 11,
+              "quote": "Trading members shall be required to have OAuth (Open Authentication) / SEBI mandated 2FA based authentication only or any authentication mechanism allowed / communicated by the Exchange / SEBI from time to time. All other authentication mechanisms shall be discontinued."
+            }
+          ]
+        },
+        {
+          "step": "Ensure that all orders sent through the API are tagged with a unique identifier provided by the Stock Exchange and comply with the tagging rules for retail algo orders.",
+          "why": "All algo orders must be tagged as per the Exchange’s tagging scheme.",
+          "citations": [
+            {
+              "document": "09_NSE_2025-11-03_Retail-Algo-FAQ.pdf",
+              "page": 3,
+              "quote": "In such cases, the tagging shall be - first 12 digits would be \"444444444444\" and the 13 th digit would be \"0\", or \"2\", or \"4\"."
+            }
+          ]
+        },
+        {
+          "step": "If the fintech app wishes to run unregistered algos, limit their execution to a single predefined API key per client and ensure that other API keys are used only for registered algos.",
+          "why": "The NNF facility rules restrict non‑registered algos to one API key per client.",
+          "citations": [
+            {
+              "document": "11_NSE_2026-04-30_Trading-Software-Circular.pdf",
+              "page": 41,
+              "quote": "When the clients have taken multiple API keys, the broker will ensure that non- registered algos are run only through one of the predefined API keys. Other API keys can be used only for registered algos."
+            }
+          ]
+        },
+        {
+          "step": "Maintain static IP mapping rules: provide a static IP per client (or per vendor) and update it no more than once per calendar week, unless extraordinary circumstances apply.",
+          "why": "Static IP mapping is mandatory and has update limits.",
+          "citations": [
+            {
+              "document": "11_NSE_2026-04-30_Trading-Software-Circular.pdf",
+              "page": 41,
+              "quote": "Clients will have the ability to update their mapped static IP addresses as needed, but not more than once a calendar week."
+            },
+            {
+              "document": "11_NSE_2026-04-30_Trading-Software-Circular.pdf",
+              "page": 41,
+              "quote": "A static IP can only be mapped to one client at a time."
+            }
+          ]
+        },
+        {
+          "step": "If the fintech app is part of a family group, request the broker to share a static IP among family members as per the SEBI family definition.",
+          "why": "Static IPs can be shared within a family under the SEBI family definition.",
+          "citations": [
+            {
+              "document": "11_NSE_2026-04-30_Trading-Software-Circular.pdf",
+              "page": 41,
+              "quote": "A static IP can only be mapped to one client at a time. However, static IPs can be shared between clients provided such clients belong to one family as defined in SEBI circular SEBI/HO/MIRSD/MIRSD-PoD1/P/CIR/2024/169 dated 3 December 2024."
+            }
+          ]
+        }
+      ],
+      "not_allowed": [],
+      "open_questions": [
+        {
+          "question": "Could not be substantiated from the documents: Register the fintech app as an Algo Provider with SEBI and the relevant Stock Exchange, and obtain empanelment as an algo provider. (because: The SEBI circular requires that any algo provider or fintech/vendor act as an agent of a broker and must be registered with the Exchange.)",
+          "why_unclear": "The supporting quote could not be verified against the cited documents."
+        }
+      ],
+      "usage": {
+        "cost_usd": 0.001676,
+        "input_tokens": 5150,
+        "output_tokens": 2438,
+        "latency_ms": 6983,
+        "models": [
+          {
+            "step": "analyze",
+            "model": "gpt-oss-120b"
+          },
+          {
+            "step": "select",
+            "model": "gpt-oss-120b"
+          },
+          {
+            "step": "draft",
+            "model": "gpt-oss-20b"
+          },
+          {
+            "step": "verify",
+            "model": "gpt-oss-120b"
+          }
+        ]
+      }
+    },
+    "trace": {
+      "analysis": {
+        "actors": [
+          "fintech app (unregistered)",
+          "stock broker",
+          "retail client (end user)",
+          "SEBI/NSE regulator"
+        ],
+        "sub_questions": [
+          "Does SEBI require a fintech platform to be registered as a stock broker or a sub‑broker to access a broker’s API for client order placement?",
+          "Can a broker provide a single API key that is shared across multiple fintech clients, or must each client be empanelled individually?",
+          "What are the SEBI/NSE requirements for static IP whitelisting and authentication for third‑party applications accessing broker APIs?",
+          "Is it permissible for a non‑registered fintech to act as an aggregator and route orders through a broker without obtaining a sub‑broker licence or a partnership agreement?",
+          "What is the nearest compliant model (e.g., partnership with a broker as a sub‑broker, white‑label brokerage, or using a broker‑provided SDK) for a fintech app to place orders on behalf of its users?"
+        ],
+        "queries": [
+          "SEBI sub broker registration API access",
+          "NSE broker API key sharing regulations",
+          "SEBI fintech platform order routing compliance",
+          "static IP requirement broker API SEBI",
+          "empanelment of third party applications SEBI",
+          "white label brokerage model SEBI guidelines"
+        ]
+      },
+      "candidates": [
+        "03-p6-01",
+        "03-p2-01",
+        "11-p46-03",
+        "11-p41-01",
+        "05-p11-03",
+        "16-p100-02",
+        "11-p41-02",
+        "01-p3-01",
+        "16-p12-02",
+        "11-p46-01",
+        "03-p2-02",
+        "16-p34-02",
+        "01-p2-02",
+        "07-p1-02",
+        "11-p46-02",
+        "01-p3-02",
+        "09-p3-01",
+        "11-p52-02"
+      ],
+      "selected": [
+        "01-p2-02",
+        "01-p3-01",
+        "05-p11-03",
+        "09-p3-01",
+        "11-p41-01",
+        "11-p41-02"
+      ],
+      "dropped_evidence": 0,
+      "dropped_claims": [
+        {
+          "kind": "plan",
+          "text": "Register the fintech app as an Algo Provider with SEBI and the relevant Stock Exchange, and obtain empanelment as an algo provider. (because: The SEBI circular requires that any algo provider or fintech/vendor act as an agent of a broker and must be registered with the Exchange.)",
+          "reason": "judged unsupported"
+        }
+      ],
+      "verify_skipped": false,
+      "repairs": 0,
+      "steps_model": {
+        "analyze": "gpt-oss-120b",
+        "select": "gpt-oss-120b",
+        "draft": "gpt-oss-20b",
+        "verify": "gpt-oss-120b"
+      }
+    }
+  }
+]
