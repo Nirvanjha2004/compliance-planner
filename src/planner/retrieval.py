@@ -1,0 +1,86 @@
+"""Hybrid retrieval: BM25 (FTS5) + dense vectors, fused with reciprocal rank fusion (RRF),
+then a currency adjustment that demotes chunks from superseded documents."""
+from __future__ import annotations
+
+import json
+import re
+import sqlite3
+from dataclasses import dataclass
+from pathlib import Path
+
+import numpy as np
+
+from .ingest import INDEX_DIR, get_embedder
+
+RRF_K = 60
+CANDIDATES = 40
+SUPERSEDED_FACTOR = 0.5
+
+_STOP = set("""a an the of to in on for and or is are be by with as at it its this that these those from
+what which who whom how when where why can may must shall should would could do does did not no any
+all if than then there their they them i we you your our""".split())
+
+
+@dataclass
+class Hit:
+    chunk: dict
+    score: float
+    bm25_rank: int | None = None
+    dense_rank: int | None = None
+
+    @property
+    def chunk_id(self) -> str:
+        return self.chunk["chunk_id"]
+
+
+def _fts_query(q: str) -> str:
+    toks = [t for t in re.findall(r"[A-Za-z0-9]+", q.lower()) if t not in _STOP and len(t) > 1]
+    return " OR ".join(f'"{t}"' for t in dict.fromkeys(toks))
+
+
+class Retriever:
+    def __init__(self, index_dir: Path = INDEX_DIR):
+        self.chunks = [json.loads(line) for line in (index_dir / "chunks.jsonl").read_text(encoding="utf-8").splitlines()]
+        self.by_id = {c["chunk_id"]: c for c in self.chunks}
+        self.vectors = np.load(index_dir / "vectors.npy")
+        self.db = sqlite3.connect(index_dir / "fts.sqlite", check_same_thread=False)
+        self._embedder = None
+
+    def _embed_query(self, q: str) -> np.ndarray:
+        if self._embedder is None:
+            self._embedder = get_embedder()
+        v = np.array(list(self._embedder.query_embed(q))[0], dtype=np.float32)
+        return v / np.linalg.norm(v)
+
+    def bm25(self, q: str, n: int = CANDIDATES) -> list[int]:
+        fq = _fts_query(q)
+        if not fq:
+            return []
+        cur = self.db.execute("SELECT rowid FROM fts WHERE fts MATCH ? ORDER BY bm25(fts) LIMIT ?", (fq, n))
+        return [r[0] for r in cur.fetchall()]
+
+    def dense(self, q: str, n: int = CANDIDATES) -> list[int]:
+        sims = self.vectors @ self._embed_query(q)
+        return list(np.argsort(-sims)[:n])
+
+    def search(self, query: str | list[str], k: int = 8, mode: str = "hybrid", currency: bool = True) -> list[Hit]:
+        """mode: bm25 | dense | hybrid. `query` may be a list (e.g. sub-questions): rankings are fused."""
+        queries = [query] if isinstance(query, str) else list(query)
+        scores: dict[int, float] = {}
+        ranks_b: dict[int, int] = {}
+        ranks_d: dict[int, int] = {}
+        for q in queries:
+            if mode in ("bm25", "hybrid"):
+                for r, i in enumerate(self.bm25(q)):
+                    scores[i] = scores.get(i, 0.0) + 1.0 / (RRF_K + r + 1)
+                    ranks_b[i] = min(ranks_b.get(i, 10**9), r + 1)
+            if mode in ("dense", "hybrid"):
+                for r, i in enumerate(self.dense(q)):
+                    scores[int(i)] = scores.get(int(i), 0.0) + 1.0 / (RRF_K + r + 1)
+                    ranks_d[int(i)] = min(ranks_d.get(int(i), 10**9), r + 1)
+        if currency:
+            for i in scores:
+                if self.chunks[i]["status"] == "superseded":
+                    scores[i] *= SUPERSEDED_FACTOR
+        top = sorted(scores.items(), key=lambda kv: -kv[1])[:k]
+        return [Hit(self.chunks[i], s, ranks_b.get(i), ranks_d.get(i)) for i, s in top]

@@ -1,0 +1,25 @@
+{"id": "r01", "query": "What is the order-per-second threshold above which a retail investor's algo must be registered with the exchange?", "gold": [{"doc": "03", "pages": [3, 5]}, {"doc": "05", "pages": [10]}]}
+{"id": "r02", "query": "Do all algo orders have to be tagged with a unique identifier provided by the exchange?", "gold": [{"doc": "01", "pages": [3]}, {"doc": "05", "pages": [12]}, {"doc": "03", "pages": [5]}]}
+{"id": "r03", "query": "What is the difference between white box and black box algos?", "gold": [{"doc": "01", "pages": [5]}, {"doc": "05", "pages": [15]}]}
+{"id": "r04", "query": "Are open APIs permitted, or must access be through a client-specific API key and whitelisted static IP?", "gold": [{"doc": "01", "pages": [3]}, {"doc": "03", "pages": [6]}, {"doc": "05", "pages": [11, 12]}]}
+{"id": "r05", "query": "Can a broker give static IP access to retail clients who are not tech-savvy?", "gold": [{"doc": "12", "pages": [2]}, {"doc": "09", "pages": [2, 3]}]}
+{"id": "r06", "query": "What undertaking must a trading member take from a tech-savvy retail client?", "gold": [{"doc": "12", "pages": [2]}]}
+{"id": "r07", "query": "What penalty applies to a trading member that did not obtain the tech-savvy undertaking?", "gold": [{"doc": "12", "pages": [2]}]}
+{"id": "r08", "query": "What are the glide path milestones for brokers who are not ready to go live in October 2025?", "gold": [{"doc": "02", "pages": [2]}]}
+{"id": "r09", "query": "From which date are brokers who miss the milestones barred from onboarding new retail clients for API algo trading?", "gold": [{"doc": "02", "pages": [2]}]}
+{"id": "r10", "query": "From what date does the retail algo framework apply to all stock brokers?", "gold": [{"doc": "02", "pages": [2]}, {"doc": "12", "pages": [1]}]}
+{"id": "r11", "query": "Is ISO 27001 certification required for an algo provider to be empanelled?", "gold": [{"doc": "08", "pages": [3]}, {"doc": "06", "pages": [1]}]}
+{"id": "r12", "query": "What VAPT reports must an algo provider submit and how often?", "gold": [{"doc": "08", "pages": [3]}, {"doc": "06", "pages": [1]}]}
+{"id": "r13", "query": "Can the client use the broker's API facility to place trades on behalf of any other person?", "gold": [{"doc": "07", "pages": [1]}]}
+{"id": "r14", "query": "Which earlier consolidated circular on the non-neat frontend facility does the 2026 circular replace?", "gold": [{"doc": "11", "pages": [1]}], "prefer": "11", "avoid": "10"}
+{"id": "r15", "query": "Are call recordings of communication with institutional investor clients mandatory for research analysts?", "gold": [{"doc": "14", "pages": [21]}], "prefer": "14", "avoid": "13"}
+{"id": "r16", "query": "How is an institutional investor defined in the research analyst regulations?", "gold": [{"doc": "14", "pages": [2]}], "prefer": "14", "avoid": "13"}
+{"id": "r17", "query": "Which circulars stand rescinded by the research analyst master circular?", "gold": [{"doc": "15", "pages": [1]}]}
+{"id": "r18", "query": "Is two-factor authentication required for orders placed through internet based trading?", "gold": [{"doc": "16", "pages": [12, 13]}]}
+{"id": "r19", "query": "If the FAQ and the circulars are inconsistent, which one prevails?", "gold": [{"doc": "09", "pages": [1]}]}
+{"id": "r20", "query": "Does a tech-savvy retail investor within the OPS threshold need to register the algo with the exchange?", "gold": [{"doc": "05", "pages": [9]}, {"doc": "01", "pages": [2]}]}
+{"id": "r21", "query": "Can a registered algo be used by the retail investor's family members?", "gold": [{"doc": "01", "pages": [2]}]}
+{"id": "r22", "query": "Must all algo strategies run on the broker's servers with order messages originating from the broker's server?", "gold": [{"doc": "05", "pages": [15]}, {"doc": "12", "pages": [1]}]}
+{"id": "r23", "query": "How did the corrigendum change the NNF ID identification for client direct API?", "gold": [{"doc": "08", "pages": [1]}]}
+{"id": "r24", "query": "What securities market experience must promoters of an algo provider have?", "gold": [{"doc": "06", "pages": [1]}]}
+{"id": "r25", "query": "How often must registered retail algos participate in mock or simulation testing?", "gold": [{"doc": "05", "pages": [15]}, {"doc": "02", "pages": [2]}]}
