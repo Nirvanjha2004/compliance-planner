@@ -176,6 +176,21 @@ Every wrong answer or failure, with symptom, cause and fix. The write-up (sectio
 - **Also:** raising `always_top` from 6 to 10-12 would add up to 3 of the 22.
 - **Not done yet:** the 57-key-point comparison of fused vs pure rerank at chunk level; no config change made.
 
+## I-023 (2026-12-13, Phase 4): neighbour expansion would recover 8 of the 13 key points whose fact chunk never reached the draft model
+- **Idea:** the fact chunk often sits next to a chunk that was already chosen (same document, adjacent chunk). Give the draft model the neighbours of the selected chunks as well.
+- **Offline test** (no quota; the 22 lost key points of the 71% run, `measure_v2`; fact chunk found by keyword overlap, ties count as found, so approximate). 9 of the 22 were already shown to the draft model (draft misses); 13 were not. Of those 13:
+
+| Variant | Newly recovered (of 13) | Strong matches recovered (of 10) | Extra text per scenario |
+|---|---|---|---|
+| neighbours +-1 of the top 6 | 5 | 4 | ~2,400 tokens |
+| **neighbours +-1 of all selected** | **8** | **7** | **~2,900 tokens (max ~4,500)** |
+| neighbours +-2 of the top 6 | 8 | 6 | ~4,600 tokens |
+| neighbours +-2 of all selected | 10 | 8 | ~5,500 tokens (max ~8,100) |
+
+- **Reading:** unlike more candidates or reranker changes (I-022), this reaches the missing chunks because they are physically next to chunks we already trust. The draft step today states about 65% of the points it is shown (36 of 55), so a realistic gain is about 5 more key points of 60 (pooled 0.63 -> about 0.72), not 8; the real number needs a run.
+- **Cost:** about +2,900 input tokens per answer on top of about 5,000 now. Fine for Gemini; with Groq's 8,000 tokens per minute limit a cap on total chunks is needed.
+- **Plan:** implement as a config switch (`retrieval.expand_neighbours: 1`, total-chunk cap), unit tests, one dev run, keep only if the mean moves by more than the noise (about 0.05).
+
 ## Open quality observations
 - Scenario 1 cites the FAQ (09) for rules that the circulars state; FAQ is non-binding. Candidate fix: stricter `select` rule or a retrieval penalty for FAQ chunks.
 - Scenario 2 cites doc 09 for the black-box/research-analyst rule that doc 01 page 5 states.
