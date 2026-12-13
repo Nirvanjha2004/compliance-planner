@@ -1,16 +1,17 @@
 # Pipeline settings. Step names here are what `optimize` assigns models to (config/selected.yaml).
 # Prompts are sized for free-tier limits of 8,000 tokens/minute per model.
-steps: [analyze, select, draft, verify]   # add "complete" before "verify" to switch the second pass on (I-020: no gain measured)
+steps: [analyze, extract, draft, verify]   # extract mode (I-029); the select mode is [analyze, select, draft, verify]. Add "complete" before "verify" for the second pass (select mode only; I-020: no gain)
 
 step_params:            # max output tokens per step (gpt-oss reasoning tokens count against this)
   analyze: 600
   select: 600
+  extract: 1500
   draft: 2800
   complete: 1800
   verify: 700
 
 retrieval:
-  candidates: 24         # chunks shown to the select step
+  candidates: 32         # chunks shown to the select step, or read in full by extract
   snippet_chars: 320     # snippet length per candidate in the select prompt
   rerank: true           # local cross-encoder (jina-reranker-v1-turbo-en) reorders candidates before select
   always_top: 6          # best-ranked chunks always given to draft; select can only add to them
@@ -18,6 +19,8 @@ retrieval:
   expand_neighbours: 0   # 1 = also give draft the chunk before and after each selected chunk (I-024: gained 6, lost 7 with the lite model; revisit with a stronger draft model)
   max_total_chunks: 30   # cap after expansion (Groq's 8,000 tokens/minute cannot fit this: use a Gemini draft model)
   chunk_chars: 1400      # cap on each full chunk
+  extract_batch: 8       # extract mode: chunks per extract call (calls run in parallel)
+  max_facts: 40          # extract mode: verified facts passed to draft
 
 request_timeout_s: 300   # whole-request wall-clock limit
 

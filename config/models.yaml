@@ -67,3 +67,23 @@ models:
     price_per_million_tokens: {input: 0.30, output: 2.50}     # PLACEHOLDER
     limits: {requests_per_minute: 5, tokens_per_minute: 250000, requests_per_day: 20}   # daily cap measured 2026-12-13
     extra_body: {reasoning_effort: low}
+
+  # Stronger Gemini models found by listing the API's models on 2026-12-13 (I-029). Free-tier limits are not
+  # published per model; these are conservative guesses and the gateway also backs off on any 429.
+  - id: gemini-3-flash
+    api: openai
+    base_url: https://generativelanguage.googleapis.com/v1beta/openai
+    api_key_env: GEMINI_API_KEY
+    model: gemini-3-flash-preview
+    price_per_million_tokens: {input: 0.50, output: 3.00}     # PLACEHOLDER, verify
+    limits: {requests_per_minute: 5, tokens_per_minute: 250000}
+    extra_body: {reasoning_effort: low}
+
+  - id: gemini-2.5-flash
+    api: openai
+    base_url: https://generativelanguage.googleapis.com/v1beta/openai
+    api_key_env: GEMINI_API_KEY
+    model: gemini-2.5-flash
+    price_per_million_tokens: {input: 0.30, output: 2.50}     # PLACEHOLDER, verify
+    limits: {requests_per_minute: 5, tokens_per_minute: 250000}
+    extra_body: {reasoning_effort: low}

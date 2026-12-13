@@ -1,0 +1,1387 @@
+{
+  "label": "extract_smoke_d35",
+  "split": "dev",
+  "models": {
+    "analyze": "gemini-3.5-lite",
+    "extract": "gemini-3.1-lite",
+    "draft": "gemini-3.5-lite",
+    "verify": "gemini-3.5-lite"
+  },
+  "judge": "gpt-oss-120b",
+  "aggregate": {
+    "scenarios": 3,
+    "failed": 0,
+    "accuracy": 0.6603174603174603,
+    "hallucination_rate": 0.0,
+    "raw_unsupported_rate": 0.0,
+    "quality": 0.6603174603174603,
+    "citation_recall": 0.8857142857142857,
+    "currency_ok_rate": 1.0,
+    "open_flag_rate": null,
+    "cost_per_answer_usd": 0.0030306666666666668,
+    "cost_p95_usd": 0.003747,
+    "latency_p50_ms": 20062,
+    "latency_p95_ms": 28719,
+    "fallback_answers": 0,
+    "accuracy_by_category": {
+      "plan": 0.7142857142857143,
+      "not_allowed": 0.6666666666666666,
+      "amended": 0.6
+    }
+  },
+  "results": [
+    {
+      "id": "s01",
+      "category": "plan",
+      "split": "dev",
+      "scenario": "A stockbroker wants to let its retail clients run their own Python strategies through its trading API. What must it do?",
+      "answer": {
+        "plan": [
+          {
+            "step": "Ensure the stockbroker registers algorithmic trading with the stock exchanges prior to offering the API facility.",
+            "why": "Algorithmic trading requires prior registration with the stock exchanges under SEBI and Exchange guidelines. (Governed by NSE circular 07 NSE 2025-07-22)",
+            "citations": [
+              {
+                "document": "07_NSE_2025-07-22_Annexure-9_Client-Terms.docx",
+                "page": 1,
+                "quote": "Algorithmic trading i.e. generation of orders using automated execution logic is governed by Algorithmic trading guidelines issued by SEBI and Exchanges and requires prior registration of the exchanges."
+              }
+            ]
+          },
+          {
+            "step": "Verify that retail clients using Python strategies qualify as 'Tech-Savvy retail investors' who develop their own algorithms using programming knowledge, and obtain a written undertaking confirming this and acknowledging no recourse to the Exchange's investor grievance mechanism for losses from their algo logic.",
+            "why": "SEBI and NSE circulars require brokers to obtain a written undertaking from tech-savvy retail clients confirming they meet the definition and understand lack of grievance recourse. (Governed by SEBI circular 01 SEBI 2025-02-04 [amended by 02 SEBI 2025-09-30] and NSE circulars 12 NSE 2026-11-20 and 09 NSE 2025-11-03)",
+            "citations": [
+              {
+                "document": "01_SEBI_2025-02-04_Retail-Algo-Framework.pdf",
+                "page": 2,
+                "quote": "Algos developed by tech-savvy retail investors themselves, using programming knowledge, shall also be registered with the Exchange, through their broker, only if they cross the specified order per second threshold"
+              },
+              {
+                "document": "12_NSE_2026-11-20_Static-IP-Undertaking.pdf",
+                "page": 2,
+                "quote": "Trading Members who are registering such \"Tech-Savvy Retail Client\" shall take an undertaking from such clients that \"such clients meet the requirements of the SEBI definition of 'Tech-savvy' Retail clients i.e. they are Retail clients who develop their own algos using programming knowledge.\""
+              },
+              {
+                "document": "12_NSE_2026-11-20_Static-IP-Undertaking.pdf",
+                "page": 2,
+                "quote": "Trading Members who are registering such \"Tech-Savvy Retail Client\" shall take an undertaking from such clients that \"such clients meet the requirements of the SEBI definition of 'Tech-savvy' Retail clients\""
+              }
+            ]
+          },
+          {
+            "step": "Collect static IP addresses (primary and optional secondary for redundancy) from retail clients and ensure access is restricted to whitelisted static IPs and unique client-specific API keys without permitting open APIs.",
+            "why": "Brokers must mandate static IP addresses and prohibit open APIs, utilizing OAuth or exchange-approved authentication and two-factor authentication. (Governed by NSE circular 03 NSE 2025-05-05)",
+            "citations": [
+              {
+                "document": "03_NSE_2025-05-05_Implementation-Standards.pdf",
+                "page": 2,
+                "quote": "To gain access, clients must mandatorily provide the stockbroker with a static IP address(es) which will be"
+              },
+              {
+                "document": "03_NSE_2025-05-05_Implementation-Standards.pdf",
+                "page": 2,
+                "quote": "The client may give only one static IP address (primary), or provide additional Static IP address (secondary) for the purpose of connectivity redundancy"
+              },
+              {
+                "document": "03_NSE_2025-05-05_Implementation-Standards.pdf",
+                "page": 6,
+                "quote": "Brokers shall be required to have OAuth (Open Authentication) based authentication only or any authentication mechanism allowed / communicated by the Exchange / SEBI from time to time."
+              }
+            ]
+          },
+          {
+            "step": "Route all algorithmic orders through an electronic or automated risk management system (RMS) enforcing price, quantity, order value limits, position limits, and margin-based net position limits. Prohibit Market and IOC orders in the Commodity Segment.",
+            "why": "API connectivity must be equipped with necessary RMS checks, and brokers are responsible for ensuring minimum risk controls. (Governed by NSE circular 11 NSE 2026-04-30)",
+            "citations": [
+              {
+                "document": "03_NSE_2025-05-05_Implementation-Standards.pdf",
+                "page": 3,
+                "quote": "Such API connectivity should be equipped with the necessary RMS checks by the brokers."
+              },
+              {
+                "document": "11_NSE_2026-04-30_Trading-Software-Circular.pdf",
+                "page": 48,
+                "quote": "Trading member shall ensure that all algorithmic orders are routed through electronic / automated risk management system and meets the minimum levels of risk controls"
+              },
+              {
+                "document": "11_NSE_2026-04-30_Trading-Software-Circular.pdf",
+                "page": 51,
+                "quote": "All orders received from API shall be subjected to the following limits: 8.6.4.1.Order quantity / order value limit in terms of price and quantity specified for the client."
+              }
+            ]
+          },
+          {
+            "step": "Tag all orders received via API as 'Algo' orders. Register algos exceeding the Threshold Order Per Second (TOPS) of 10 orders per second per exchange with the Exchange to obtain a generic algo ID; algos below 10 OPS do not require exchange registration but must still be tagged.",
+            "why": "All API orders are considered algo orders requiring tagging, and those exceeding the 10 OPS threshold must be registered. (Governed by NSE circulars 11 NSE 2026-04-30 and 09 NSE 2025-11-03)",
+            "citations": [
+              {
+                "document": "09_NSE_2025-11-03_Retail-Algo-FAQ.pdf",
+                "page": 3,
+                "quote": "all orders received via API from clients are considered Algo orders and require appropriate tagging including standardised tagging for cases where the OPS is within the threshold of 10 OPS."
+              },
+              {
+                "document": "11_NSE_2026-04-30_Trading-Software-Circular.pdf",
+                "page": 42,
+                "quote": "The Threshold Order Per Second (TOPS) is initially set at not exceeding 10 orders per second"
+              },
+              {
+                "document": "11_NSE_2026-04-30_Trading-Software-Circular.pdf",
+                "page": 42,
+                "quote": "If the flow of algo orders from the client to the broker via API is below the defined Threshold Order Per Second (TOPS) i.e. 10 OPS per exchange, the client will not be required to register for algorithmic trading"
+              }
+            ]
+          },
+          {
+            "step": "Maintain logs of all trading activities, control parameters, orders, trades, and data points to facilitate an audit trail, and ensure unique exchange-provided identifiers are used for algorithmic orders. Implement real-time monitoring to identify unexpected algorithmic behavior and immediately inform the exchange.",
+            "why": "SEBI master circular mandates audit trail logging, unique identifiers, and real-time monitoring. (Governed by SEBI master circular 16 SEBI 2026-06 and NSE circular 11 NSE 2026-04-30)",
+            "citations": [
+              {
+                "document": "16_SEBI_2026-06_Trading-Software-and-2FA.pdf",
+                "page": 52,
+                "quote": "The stock broker shall maintain logs of all trading activities to facilitate audit trail. The stock broker shall maintain record of control parameters, orders, trades and data points"
+              },
+              {
+                "document": "16_SEBI_2026-06_Trading-Software-and-2FA.pdf",
+                "page": 52,
+                "quote": "The stock broker has real-time monitoring systems to identify algorithms that may not behave as expected. Stock broker shall keep stock exchange informed of such incidents immediately."
+              },
+              {
+                "document": "16_SEBI_2026-06_Trading-Software-and-2FA.pdf",
+                "page": 103,
+                "quote": "all algorithmic orders be tagged with a unique identifier provided by the stock exchange in order to establish audit trail."
+              }
+            ]
+          },
+          {
+            "step": "Compulsorily log out all API sessions daily before the start of the next trading day, and subject the algorithmic trading system to a system audit every six months.",
+            "why": "NSE consolidated circular mandates daily API session logouts and bi-annual system audits. (Governed by NSE circular 11 NSE 2026-04-30)",
+            "citations": [
+              {
+                "document": "11_NSE_2026-04-30_Trading-Software-Circular.pdf",
+                "page": 42,
+                "quote": "All API sessions shall be compulsorily logged out every day before the start of the next trading day."
+              },
+              {
+                "document": "11_NSE_2026-04-30_Trading-Software-Circular.pdf",
+                "page": 52,
+                "quote": "The stock brokers that provide the facility of algorithmic trading shall subject their algorithmic trading system to a system audit every six months"
+              }
+            ]
+          }
+        ],
+        "not_allowed": [
+          {
+            "what": "Allowing clients to run black box algorithms or act as algo providers without appropriate registration.",
+            "alternative": "If using Black Box Algos, the Algo Provider must register as a Research Analyst and maintain detailed research reports for each such algo.",
+            "citations": [
+              {
+                "document": "09_NSE_2025-11-03_Retail-Algo-FAQ.pdf",
+                "page": 2,
+                "quote": "in case of Black Box Algos, \" the Algo Provider shall Register as a Research Analyst and maintain a detailed research report for each such algo"
+              }
+            ]
+          }
+        ],
+        "open_questions": [
+          {
+            "question": "Are retail clients developing their own Python strategies required to register as Algo Providers or Research Analysts under general circumstances?",
+            "why_unclear": "The facts specify that retail clients developing their own algos using programming knowledge are considered 'Tech-Savvy retail investors' and must register their algos with the Exchange only if they cross the TOPS threshold (and that black box algo providers must register as Research Analysts), but the facts do not explicitly state whether a retail client writing their own custom Python script needs a formal 'Algo Provider' or 'Research Analyst' license if they stay under the threshold."
+          }
+        ],
+        "usage": {
+          "cost_usd": 0.003747,
+          "input_tokens": 17559,
+          "output_tokens": 4971,
+          "latency_ms": 18766,
+          "models": [
+            {
+              "step": "analyze",
+              "model": "gemini-3.5-lite"
+            },
+            {
+              "step": "extract",
+              "model": "gemini-3.1-lite"
+            },
+            {
+              "step": "draft",
+              "model": "gemini-3.5-lite"
+            },
+            {
+              "step": "verify",
+              "model": "gemini-3.5-lite"
+            }
+          ]
+        }
+      },
+      "trace": {
+        "analysis": {
+          "actors": [
+            "stock broker",
+            "retail clients"
+          ],
+          "sub_questions": [
+            "What are SEBI and NSE/BSE guidelines for brokers offering APIs to retail clients for algorithmic trading?",
+            "Is prior approval or empanelment of the trading software/strategy required by the stock exchange?",
+            "What are the compliance requirements regarding risk management systems (RMS) and order-level checks for retail algos?",
+            "Are retail clients required to be registered as Algo Providers or Research Analysts to run their own Python strategies?",
+            "What are the logging and audit trail requirements for API-based algorithmic trading?"
+          ],
+          "queries": [
+            "SEBI retail algorithmic trading guidelines broker API",
+            "exchange guidelines API based trading retail clients",
+            "stock broker risk management system algo trading SEBI circular",
+            "approval of trading software algorithms stock exchange SEBI",
+            "retail algo trading compliance requirements NSE BSE"
+          ]
+        },
+        "candidates": [
+          "11-p43-02",
+          "07-p1-02",
+          "03-p6-02",
+          "09-p3-01",
+          "12-p2-01",
+          "01-p2-02",
+          "03-p3-01",
+          "12-p1-01",
+          "11-p48-01",
+          "03-p2-01",
+          "12-p2-02",
+          "01-p1-01",
+          "12-p1-02",
+          "16-p52-01",
+          "09-p2-01",
+          "05-p9-01",
+          "11-p40-01",
+          "11-p42-01",
+          "05-p1-01",
+          "03-p6-01",
+          "11-p52-02",
+          "11-p40-02",
+          "05-p15-02",
+          "16-p103-02",
+          "09-p3-02",
+          "16-p48-02",
+          "11-p51-02",
+          "09-p2-02",
+          "01-p6-01",
+          "03-p1-01",
+          "16-p46-01",
+          "16-p33-02"
+        ],
+        "selected": [
+          "11-p43-02",
+          "07-p1-02",
+          "03-p6-02",
+          "03-p3-01",
+          "01-p2-02",
+          "12-p2-01",
+          "09-p3-01",
+          "03-p2-01",
+          "12-p2-02",
+          "11-p48-01",
+          "16-p52-01",
+          "11-p42-01",
+          "03-p6-01",
+          "11-p52-02",
+          "11-p40-02",
+          "16-p103-02",
+          "05-p15-02",
+          "16-p46-01",
+          "09-p2-02",
+          "11-p51-02",
+          "09-p3-02",
+          "16-p33-02",
+          "16-p48-02"
+        ],
+        "dropped_evidence": 0,
+        "dropped_claims": [],
+        "verify_skipped": false,
+        "expanded": [],
+        "step_cost": {
+          "analyze": 9.8e-05,
+          "extract": 0.002503,
+          "draft": 0.000944,
+          "verify": 0.000202
+        },
+        "step_ms": {
+          "analyze": 1516,
+          "extract": 5046,
+          "draft": 3656,
+          "verify": 921
+        },
+        "cache_hits": 0,
+        "cache_misses": 7,
+        "complete_added": 0,
+        "complete_skipped": false,
+        "repairs": 0,
+        "facts": [
+          {
+            "id": "F1",
+            "chunk_id": "11-p43-02",
+            "fact": "Trading members must register each retail algo with the Exchange, except for those used by 'Tech Savvy retail investors' within the OPS threshold."
+          },
+          {
+            "id": "F2",
+            "chunk_id": "07-p1-02",
+            "fact": "Algorithmic trading requires prior registration with the stock exchanges."
+          },
+          {
+            "id": "F3",
+            "chunk_id": "07-p1-02",
+            "fact": "Clients must obtain prior approval from stock exchanges for new algorithms and changes to existing approved algorithms."
+          },
+          {
+            "id": "F4",
+            "chunk_id": "07-p1-02",
+            "fact": "Brokers have the right to shut down the API facility and remove outstanding orders if they suspect a dysfunctional algorithm."
+          },
+          {
+            "id": "F5",
+            "chunk_id": "03-p6-02",
+            "fact": "Brokers must ensure that only eligible clients are permitted to use API facilities and may implement additional safeguards for transaction security."
+          },
+          {
+            "id": "F6",
+            "chunk_id": "03-p6-02",
+            "fact": "Retail algorithms must be hosted on servers."
+          },
+          {
+            "id": "F7",
+            "chunk_id": "03-p3-01",
+            "fact": "API connectivity for automated trading must be equipped with necessary RMS checks by the broker."
+          },
+          {
+            "id": "F8",
+            "chunk_id": "01-p2-02",
+            "fact": "Tech-savvy retail investors are defined as those who develop their own algos using programming knowledge."
+          },
+          {
+            "id": "F9",
+            "chunk_id": "12-p2-01",
+            "fact": "Brokers must obtain an undertaking from Tech-Savvy retail clients confirming they meet the SEBI definition of developing their own algos."
+          },
+          {
+            "id": "F10",
+            "chunk_id": "09-p3-01",
+            "fact": "All orders received via API from clients are considered algo orders and require appropriate tagging."
+          },
+          {
+            "id": "F11",
+            "chunk_id": "03-p2-01",
+            "fact": "Stockbrokers must collect static IP addresses from retail clients to provide API access for algorithmic trading."
+          },
+          {
+            "id": "F12",
+            "chunk_id": "03-p2-01",
+            "fact": "Clients may provide a primary static IP and an optional secondary static IP for connectivity redundancy."
+          },
+          {
+            "id": "F13",
+            "chunk_id": "03-p2-01",
+            "fact": "Brokers may issue multiple API keys to a single client, but non-registered algos can only be run through one specific predefined API key."
+          },
+          {
+            "id": "F14",
+            "chunk_id": "12-p2-02",
+            "fact": "Trading members must obtain a written undertaking from 'Tech-savvy' retail clients confirming they develop their own algos using programming knowledge."
+          },
+          {
+            "id": "F15",
+            "chunk_id": "12-p2-02",
+            "fact": "The undertaking must state that the client has no recourse to the Exchange's investor grievance mechanism for losses resulting from their own algo logic."
+          },
+          {
+            "id": "F16",
+            "chunk_id": "11-p48-01",
+            "fact": "Trading members must ensure all algorithmic orders pass through an automated risk management system that enforces price, quantity, and order value checks."
+          },
+          {
+            "id": "F17",
+            "chunk_id": "16-p52-01",
+            "fact": "Stockbrokers must maintain logs of all trading activities, including control parameters, orders, trades, and data points, to facilitate an audit trail."
+          },
+          {
+            "id": "F18",
+            "chunk_id": "16-p52-01",
+            "fact": "Stockbrokers must implement real-time monitoring to identify unexpected algorithmic behavior and immediately inform the stock exchange of such incidents."
+          },
+          {
+            "id": "F19",
+            "chunk_id": "11-p48-01",
+            "fact": "Trading members are required to seek Exchange registration before making any changes to the trading software."
+          },
+          {
+            "id": "F20",
+            "chunk_id": "11-p42-01",
+            "fact": "API sessions must be logged out daily before the next trading day starts."
+          },
+          {
+            "id": "F21",
+            "chunk_id": "11-p42-01",
+            "fact": "The Threshold Order Per Second (TOPS) is 10 orders per second per exchange."
+          },
+          {
+            "id": "F22",
+            "chunk_id": "11-p42-01",
+            "fact": "If algo orders via API are below the 10 OPS threshold, the client does not need to register the algo with the broker's system, but the orders must still be tagged as 'Algo'."
+          },
+          {
+            "id": "F23",
+            "chunk_id": "11-p42-01",
+            "fact": "Algos exceeding the 10 OPS threshold must be registered with the Exchange to receive a generic algo ID and must satisfy risk management conditions."
+          },
+          {
+            "id": "F24",
+            "chunk_id": "03-p6-01",
+            "fact": "Brokers must use OAuth or other exchange-approved authentication and implement two-factor authentication for API access."
+          },
+          {
+            "id": "F25",
+            "chunk_id": "03-p6-01",
+            "fact": "Brokers must prohibit open APIs and ensure access is provided only through unique vendor/client-specific API keys and static whitelisted IPs."
+          },
+          {
+            "id": "F26",
+            "chunk_id": "11-p52-02",
+            "fact": "Brokers are responsible for all orders placed through their API systems and must ensure strategies run on broker servers."
+          },
+          {
+            "id": "F27",
+            "chunk_id": "11-p52-02",
+            "fact": "Brokers must conduct a system audit of their algorithmic trading system every six months."
+          },
+          {
+            "id": "F28",
+            "chunk_id": "11-p40-02",
+            "fact": "Retail investors developing their own algos must register them with the Exchange through their broker if they exceed the order per second threshold."
+          },
+          {
+            "id": "F29",
+            "chunk_id": "16-p103-02",
+            "fact": "All algorithmic orders must be tagged with a unique identifier provided by the stock exchange for audit trails."
+          },
+          {
+            "id": "F30",
+            "chunk_id": "05-p15-02",
+            "fact": "System audit, cyber security, VAPT, and inspection requirements apply to all algos, including retail algos."
+          },
+          {
+            "id": "F31",
+            "chunk_id": "16-p46-01",
+            "fact": "Algorithmic trading is defined as any order generated using automated execution logic."
+          },
+          {
+            "id": "F32",
+            "chunk_id": "09-p2-02",
+            "fact": "Strategies must be run on the broker's servers, and order messages must originate from the broker's server."
+          },
+          {
+            "id": "F33",
+            "chunk_id": "09-p2-02",
+            "fact": "Tech-savvy clients running their own strategies are required to host the algorithm using a static IP at their end."
+          },
+          {
+            "id": "F34",
+            "chunk_id": "11-p51-02",
+            "fact": "All API-based orders must be subject to specific risk management limits, including order quantity/value limits, position limits, and margin-based net position limits."
+          },
+          {
+            "id": "F35",
+            "chunk_id": "11-p51-02",
+            "fact": "Market orders and Immediate or Cancel (IOC) orders are prohibited for algorithmic trading in the Commodity segment."
+          },
+          {
+            "id": "F36",
+            "chunk_id": "09-p3-02",
+            "fact": "Individual tech-savvy clients are not required to participate in monthly mandatory mock trading sessions."
+          },
+          {
+            "id": "F37",
+            "chunk_id": "16-p33-02",
+            "fact": "Stock exchanges must approve software used in the securities market and ensure it meets SEBI/exchange requirements before use."
+          },
+          {
+            "id": "F38",
+            "chunk_id": "16-p48-02",
+            "fact": "Stock exchanges must maintain an effective surveillance mechanism to ensure only approved algorithmic strategies are used."
+          },
+          {
+            "id": "F39",
+            "chunk_id": "09-p2-02",
+            "fact": "Black box algorithms require the provider to register as a Research Analyst and maintain detailed research reports for each algorithm."
+          }
+        ],
+        "facts_dropped": 2,
+        "steps_model": {
+          "analyze": "gemini-3.5-lite",
+          "extract": "gemini-3.1-lite",
+          "draft": "gemini-3.5-lite",
+          "verify": "gemini-3.5-lite"
+        }
+      },
+      "cost_usd": 0.003747,
+      "latency_ms": 18782,
+      "models_used": {
+        "analyze": "gemini-3.5-lite",
+        "extract": "gemini-3.1-lite",
+        "draft": "gemini-3.5-lite",
+        "verify": "gemini-3.5-lite"
+      },
+      "error": null,
+      "score": {
+        "coverage": 0.7142857142857143,
+        "key_points": {
+          "k1": {
+            "judged": true,
+            "cited_gold": false,
+            "covered": false,
+            "lenient": false
+          },
+          "k2a": {
+            "judged": true,
+            "cited_gold": true,
+            "covered": true,
+            "lenient": false
+          },
+          "k2b": {
+            "judged": true,
+            "cited_gold": true,
+            "covered": true,
+            "lenient": false
+          },
+          "k3": {
+            "judged": true,
+            "cited_gold": true,
+            "covered": true,
+            "lenient": false
+          },
+          "k4": {
+            "judged": true,
+            "cited_gold": false,
+            "covered": false,
+            "lenient": false
+          },
+          "k5a": {
+            "judged": true,
+            "cited_gold": true,
+            "covered": true,
+            "lenient": false
+          },
+          "k5b": {
+            "judged": true,
+            "cited_gold": true,
+            "covered": true,
+            "lenient": false
+          }
+        },
+        "claims": 8,
+        "unsupported": 0,
+        "partial": 3,
+        "hallucination_rate": 0.0,
+        "lenient": 0,
+        "dropped_by_pipeline": 0,
+        "quality": 0.7142857142857143,
+        "citation_recall": 0.8571428571428571,
+        "stale_cited": [],
+        "currency_ok": null,
+        "open_flag_ok": null
+      },
+      "claim_verdicts": [
+        "supported",
+        "partial",
+        "partial",
+        "partial",
+        "supported",
+        "supported",
+        "supported",
+        "supported"
+      ],
+      "fallback_used": false
+    },
+    {
+      "id": "s03",
+      "category": "not_allowed",
+      "split": "dev",
+      "scenario": "A fintech app with no SEBI registration wants to place orders for its users through a broker's API using one shared API key. Is this possible, and if not, what is the nearest compliant setup?",
+      "answer": {
+        "plan": [
+          {
+            "step": "Ensure the fintech app acts as an empanelled 'Algo Provider' and agent of the broker, with the broker serving as the principal, and use secure OAuth/2FA authentication and end-to-end encryption.",
+            "why": "SEBI/NSE guidelines require fintechs/vendors providing algo order facilities to be empanelled and act as agents of the broker (who is principal), and mandate OAuth, 2FA, and secure encryption. Governed by 01 SEBI 2025-02-04 (partial) and 03 NSE 2025-05-05 (in_force) / 16 SEBI 2026-06 (in_force).",
+            "citations": [
+              {
+                "document": "01_SEBI_2025-02-04_Retail-Algo-Framework.pdf",
+                "page": 2,
+                "quote": "brokers shall be the principal while any algo provider or fintech/vendor (hereinafter referred to as \"Algo Provider\") shall act as its agent, while using the API provided by the broker."
+              },
+              {
+                "document": "03_NSE_2025-05-05_Implementation-Standards.pdf",
+                "page": 6,
+                "quote": "Brokers shall be required to have OAuth (Open Authentication) based authentication only or any authentication mechanism allowed / communicated by the Exchange / SEBI from time to time."
+              },
+              {
+                "document": "01_SEBI_2025-02-04_Retail-Algo-Framework.pdf",
+                "page": 3,
+                "quote": "deal with empaneled algo providers only and handle all related complaints, as such algo providers are agents of such broker."
+              }
+            ]
+          },
+          {
+            "step": "Provide unique, client-specific API keys and whitelisted static IPs for each user, ensuring traceability and prohibiting open APIs or shared keys.",
+            "why": "Brokers must restrict access to unique vendor-client-specific API keys and whitelisted static IPs to ensure identification and traceability of the end-user. Governed by 11 NSE 2026-04-30 (in_force), 03 NSE 2025-05-05 (in_force), and 01 SEBI 2025-02-04 (partial).",
+            "citations": [
+              {
+                "document": "11_NSE_2026-04-30_Trading-Software-Circular.pdf",
+                "page": 46,
+                "quote": "Trading Member shall not permit open APIs and allow access only through a unique vendor client specific API key and static IP whitelisted by the broker to ensure identification and traceability of the end user"
+              },
+              {
+                "document": "03_NSE_2025-05-05_Implementation-Standards.pdf",
+                "page": 2,
+                "quote": "Multiple API keys can be given to the same client (for connecting to different segments, running different algos, etc.). When the client takes the facility of Multiple API keys, then each such API key may be mapped to the same primary/ secondary static IPs of that client only"
+              },
+              {
+                "document": "03_NSE_2025-05-05_Implementation-Standards.pdf",
+                "page": 2,
+                "quote": "A static IP can only be mapped to one client at a time. However, static IPs can be shared between clients provided such clients belong to one family"
+              }
+            ]
+          },
+          {
+            "step": "Host all retail algorithms on the broker's cloud servers/environment, ensuring strategies run there and order messages originate from the broker's server.",
+            "why": "Retail algorithms and empanelled provider algos must be hosted on the broker's cloud servers. Governed by 11 NSE 2026-04-30 (in_force).",
+            "citations": [
+              {
+                "document": "11_NSE_2026-04-30_Trading-Software-Circular.pdf",
+                "page": 46,
+                "quote": "All Retail Algorithms, including those provided by empanelled Algo providers should be hosted on brokers' cloud servers/environment."
+              },
+              {
+                "document": "11_NSE_2026-04-30_Trading-Software-Circular.pdf",
+                "page": 52,
+                "quote": "all the strategies shall be run on the brokers servers. The order messages shall be originated from brokers server. Broker will be responsible to ensure that the data of clients do not flow beyond their servers"
+              }
+            ]
+          },
+          {
+            "step": "Comply with algorithmic registration requirements (or ensure flow is below 10 orders per second for exemption from registration, while still tagging orders as 'Algo' and obtaining exchange permission/generic algo IDs as applicable) and apply RMS checks.",
+            "why": "Algorithmic orders require exchange registration and tagging, with an exemption from registration if below 10 OPS per exchange. Governed by 11 NSE 2026-04-30 (in_force), 03 NSE 2025-05-05 (in_force), and 05 NSE 2025-07-22 (partial).",
+            "citations": [
+              {
+                "document": "07_NSE_2025-07-22_Annexure-9_Client-Terms.docx",
+                "page": 1,
+                "quote": "Algorithmic trading i.e. generation of orders using automated execution logic is governed by Algorithmic trading guidelines issued by SEBI and Exchanges and requires prior registration of the exchanges."
+              },
+              {
+                "document": "03_NSE_2025-05-05_Implementation-Standards.pdf",
+                "page": 3,
+                "quote": "All such algo orders via API which are below the defined Threshold Order Per Second (TOPS), require registration with the Exchange and a generic algo ID shall be provided by the Exchange for such Algos."
+              },
+              {
+                "document": "11_NSE_2026-04-30_Trading-Software-Circular.pdf",
+                "page": 42,
+                "quote": "Clients can use API connectivity only for implementing automated trading systems, computer algorithms, or other software-based trading solutions to automate the buying and selling of securities/ contracts on the secondary markets. Such API connectivity should be equipped with the necessary RMS checks by the brokers."
+              }
+            ]
+          }
+        ],
+        "not_allowed": [
+          {
+            "what": "Placing orders for multiple users through a broker's API using one shared API key.",
+            "alternative": "Use unique, client-specific API keys and whitelisted static IPs mapped to each individual user, with the fintech app operating as an empanelled agent of the broker.",
+            "citations": [
+              {
+                "document": "11_NSE_2026-04-30_Trading-Software-Circular.pdf",
+                "page": 46,
+                "quote": "Trading Member shall not permit open APIs and allow access only through a unique vendor client specific API key and static IP whitelisted by the broker to ensure identification and traceability of the end user"
+              },
+              {
+                "document": "03_NSE_2025-05-05_Implementation-Standards.pdf",
+                "page": 6,
+                "quote": "Brokers shall be required to put in place system, processes and policies to ensure that open APIs are not permitted, and access is being provided only through a unique vendor client specific API key"
+              },
+              {
+                "document": "05_NSE_2025-07-22_Annexure-I_Operational-Modalities.pdf",
+                "page": 11,
+                "quote": "access is being provided only through a unique client specific API key and static IP whitelisted by the broker to ensure identification and traceability the end user i.e. investor."
+              }
+            ]
+          }
+        ],
+        "open_questions": [
+          {
+            "question": "Does the unregistered fintech app need separate SEBI registration to operate as an Algo Provider?",
+            "why_unclear": "The facts state that algo providers shall not be regulated by SEBI but must be empanelled with the stock exchanges, but do not fully clarify if any other baseline corporate registrations apply to the fintech entity itself."
+          }
+        ],
+        "usage": {
+          "cost_usd": 0.003029,
+          "input_tokens": 15794,
+          "output_tokens": 3618,
+          "latency_ms": 20062,
+          "models": [
+            {
+              "step": "analyze",
+              "model": "gemini-3.5-lite"
+            },
+            {
+              "step": "extract",
+              "model": "gemini-3.1-lite"
+            },
+            {
+              "step": "draft",
+              "model": "gemini-3.5-lite"
+            },
+            {
+              "step": "verify",
+              "model": "gemini-3.5-lite"
+            }
+          ]
+        }
+      },
+      "trace": {
+        "analysis": {
+          "actors": [
+            "fintech app",
+            "retail client",
+            "stock broker",
+            "algo provider"
+          ],
+          "sub_questions": [
+            "Is it permitted to use a single shared API key for multiple clients?",
+            "Can an unregistered fintech app place orders on behalf of users?",
+            "What are SEBI's guidelines on algorithmic trading and API access via stock brokers?",
+            "How can a fintech app compliantly partner with a broker to offer automated trading?"
+          ],
+          "queries": [
+            "SEBI algorithmic trading API access broker guidelines",
+            "shared API key retail algo trading SEBI",
+            "unregistered fintech app stock broker API orders",
+            "SEBI circular automated trading broker API compliance",
+            "algo provider empanelment stock exchange SEBI"
+          ]
+        },
+        "candidates": [
+          "07-p1-02",
+          "11-p40-01",
+          "03-p2-02",
+          "03-p2-01",
+          "11-p46-03",
+          "11-p46-02",
+          "11-p41-02",
+          "09-p3-01",
+          "01-p2-02",
+          "03-p6-01",
+          "03-p3-01",
+          "03-p6-02",
+          "11-p41-01",
+          "16-p34-02",
+          "05-p11-03",
+          "11-p40-02",
+          "01-p1-01",
+          "01-p3-02",
+          "01-p3-01",
+          "11-p52-02",
+          "11-p42-01",
+          "05-p12-02",
+          "16-p100-02",
+          "11-p46-01",
+          "11-p45-02",
+          "16-p125-02",
+          "05-p1-01",
+          "16-p101-01",
+          "16-p34-03",
+          "16-p12-02",
+          "16-p52-01",
+          "16-p103-02"
+        ],
+        "selected": [
+          "11-p46-03",
+          "03-p2-01",
+          "11-p46-02",
+          "07-p1-02",
+          "03-p2-02",
+          "03-p6-01",
+          "05-p11-03",
+          "01-p2-02",
+          "03-p3-01",
+          "03-p6-02",
+          "01-p3-01",
+          "11-p42-01",
+          "01-p3-02",
+          "11-p52-02",
+          "05-p12-02",
+          "11-p45-02",
+          "05-p1-01",
+          "16-p12-02",
+          "16-p103-02",
+          "16-p52-01"
+        ],
+        "dropped_evidence": 0,
+        "dropped_claims": [],
+        "verify_skipped": false,
+        "expanded": [],
+        "step_cost": {
+          "analyze": 0.000113,
+          "extract": 0.002042,
+          "draft": 0.000722,
+          "verify": 0.000152
+        },
+        "step_ms": {
+          "analyze": 1483,
+          "extract": 4328,
+          "draft": 2843,
+          "verify": 781
+        },
+        "cache_hits": 0,
+        "cache_misses": 7,
+        "complete_added": 0,
+        "complete_skipped": false,
+        "repairs": 0,
+        "facts": [
+          {
+            "id": "F1",
+            "chunk_id": "11-p46-03",
+            "fact": "Brokers must not permit open APIs and must restrict access to unique, client-specific API keys and whitelisted static IPs to ensure end-user identification."
+          },
+          {
+            "id": "F2",
+            "chunk_id": "03-p2-01",
+            "fact": "Multiple API keys can be issued to the same client, but each key must be mapped to that specific client's static IP addresses."
+          },
+          {
+            "id": "F3",
+            "chunk_id": "11-p46-02",
+            "fact": "Brokers are responsible for ensuring that only eligible clients are permitted to use the API/Algo Provider facility."
+          },
+          {
+            "id": "F4",
+            "chunk_id": "07-p1-02",
+            "fact": "Clients must provide the names of authorized individual users to the broker before placing orders via API/Algo Provider facilities."
+          },
+          {
+            "id": "F5",
+            "chunk_id": "03-p2-02",
+            "fact": "Static IPs can only be mapped to one client at a time, with an exception for family members as defined by SEBI."
+          },
+          {
+            "id": "F6",
+            "chunk_id": "07-p1-02",
+            "fact": "Algorithmic trading requires prior registration with the stock exchanges."
+          },
+          {
+            "id": "F7",
+            "chunk_id": "11-p46-02",
+            "fact": "Retail algorithms, including those from empanelled providers, must be hosted on the broker's cloud servers."
+          },
+          {
+            "id": "F8",
+            "chunk_id": "03-p6-01",
+            "fact": "Brokers must ensure that open APIs are prohibited and that access is provided only through unique vendor client-specific API keys and whitelisted static IPs for retail users."
+          },
+          {
+            "id": "F9",
+            "chunk_id": "05-p11-03",
+            "fact": "Trading members must ensure access is provided only through a unique client-specific API key and whitelisted static IP to ensure traceability of the end investor."
+          },
+          {
+            "id": "F10",
+            "chunk_id": "01-p2-02",
+            "fact": "Fintech/vendors acting as 'Algo Providers' must act as agents of the broker, who remains the principal for algo trading services."
+          },
+          {
+            "id": "F11",
+            "chunk_id": "03-p6-01",
+            "fact": "Brokers are fully responsible and liable for all orders originating through their API systems."
+          },
+          {
+            "id": "F12",
+            "chunk_id": "03-p3-01",
+            "fact": "Algo orders via API require registration with the Exchange and a generic algo ID, even if below the Threshold Order Per Second (TOPS)."
+          },
+          {
+            "id": "F13",
+            "chunk_id": "03-p6-01",
+            "fact": "Systems must use OAuth or other SEBI/Exchange-approved authentication mechanisms and implement two-factor authentication."
+          },
+          {
+            "id": "F14",
+            "chunk_id": "03-p6-02",
+            "fact": "Brokers are responsible for ensuring that only eligible clients are permitted to use API facilities."
+          },
+          {
+            "id": "F15",
+            "chunk_id": "01-p3-01",
+            "fact": "Brokers are prohibited from using open APIs and must restrict access to a unique vendor-client-specific API key and a whitelisted static IP for each user."
+          },
+          {
+            "id": "F16",
+            "chunk_id": "01-p3-01",
+            "fact": "Brokers must only deal with empaneled algo providers, who are considered agents of the broker."
+          },
+          {
+            "id": "F17",
+            "chunk_id": "01-p3-01",
+            "fact": "API access must use OAuth-based authentication and two-factor authentication (2FA)."
+          },
+          {
+            "id": "F18",
+            "chunk_id": "11-p42-01",
+            "fact": "API connectivity for automated trading is permitted, but brokers must apply necessary Risk Management System (RMS) checks."
+          },
+          {
+            "id": "F19",
+            "chunk_id": "11-p42-01",
+            "fact": "If algo order flow is below 10 orders per second (TOPS), registration for algorithmic trading is not required, though the orders must still be tagged as 'Algo'."
+          },
+          {
+            "id": "F20",
+            "chunk_id": "01-p3-02",
+            "fact": "Algo providers do not need to be regulated by SEBI, but they must be empaneled by the broker for oversight."
+          },
+          {
+            "id": "F21",
+            "chunk_id": "11-p52-02",
+            "fact": "All trading strategies must run on the broker's servers, and order messages must originate from the broker's server to ensure data confidentiality."
+          },
+          {
+            "id": "F22",
+            "chunk_id": "05-p12-02",
+            "fact": "Brokers must obtain specific permission from the stock exchange for each algorithm used."
+          },
+          {
+            "id": "F23",
+            "chunk_id": "11-p45-02",
+            "fact": "Brokers must be able to identify the specific user-id for every order and trade placed via API, and maintain this audit trail for at least 5 years."
+          },
+          {
+            "id": "F24",
+            "chunk_id": "11-p45-02",
+            "fact": "Brokers are prohibited from allowing clients to cross trades with each other; all orders must be offered to the market for matching."
+          },
+          {
+            "id": "F25",
+            "chunk_id": "05-p1-01",
+            "fact": "Any entity providing a facility to place algo orders with brokers through an API must be empanelled with the stock exchanges."
+          },
+          {
+            "id": "F26",
+            "chunk_id": "16-p12-02",
+            "fact": "Brokers must implement secure end-to-end encryption and mutual authentication between the client and the broker server for data transmission."
+          },
+          {
+            "id": "F27",
+            "chunk_id": "16-p103-02",
+            "fact": "All algorithmic orders must be tagged with a unique identifier provided by the stock exchange to establish an audit trail."
+          },
+          {
+            "id": "F28",
+            "chunk_id": "16-p52-01",
+            "fact": "Brokers must maintain logs of all trading activities, control parameters, and data points for trades executed through algorithmic trading to facilitate an audit trail."
+          }
+        ],
+        "facts_dropped": 0,
+        "steps_model": {
+          "analyze": "gemini-3.5-lite",
+          "extract": "gemini-3.1-lite",
+          "draft": "gemini-3.5-lite",
+          "verify": "gemini-3.5-lite"
+        }
+      },
+      "cost_usd": 0.003029,
+      "latency_ms": 20062,
+      "models_used": {
+        "analyze": "gemini-3.5-lite",
+        "extract": "gemini-3.1-lite",
+        "draft": "gemini-3.5-lite",
+        "verify": "gemini-3.5-lite"
+      },
+      "error": null,
+      "score": {
+        "coverage": 0.6666666666666666,
+        "key_points": {
+          "k1": {
+            "judged": true,
+            "cited_gold": true,
+            "covered": true,
+            "lenient": false
+          },
+          "k2": {
+            "judged": true,
+            "cited_gold": true,
+            "covered": true,
+            "lenient": false
+          },
+          "k3a": {
+            "judged": true,
+            "cited_gold": true,
+            "covered": true,
+            "lenient": false
+          },
+          "k3b": {
+            "judged": false,
+            "cited_gold": true,
+            "covered": false,
+            "lenient": false
+          },
+          "k4a": {
+            "judged": false,
+            "cited_gold": true,
+            "covered": false,
+            "lenient": false
+          },
+          "k4b": {
+            "judged": true,
+            "cited_gold": true,
+            "covered": true,
+            "lenient": false
+          }
+        },
+        "claims": 5,
+        "unsupported": 0,
+        "partial": 1,
+        "hallucination_rate": 0.0,
+        "lenient": 0,
+        "dropped_by_pipeline": 0,
+        "quality": 0.6666666666666666,
+        "citation_recall": 1.0,
+        "stale_cited": [],
+        "currency_ok": null,
+        "open_flag_ok": null
+      },
+      "claim_verdicts": [
+        "supported",
+        "supported",
+        "supported",
+        "partial",
+        "supported"
+      ],
+      "fallback_used": false
+    },
+    {
+      "id": "s04",
+      "category": "amended",
+      "split": "dev",
+      "scenario": "Our brokerage is not technically ready for the retail algo framework. When does it become mandatory for us, what milestones apply and what happens if we miss them?",
+      "answer": {
+        "plan": [
+          {
+            "step": "The retail algorithmic trading framework became mandatory for all stock brokers effective April 1, 2026.",
+            "why": "Governed by 12 NSE 2026-11-20 (in_force).",
+            "citations": [
+              {
+                "document": "12_NSE_2026-11-20_Static-IP-Undertaking.pdf",
+                "page": 1,
+                "quote": "The Retail Algo framework was implemented with effect from April 1, 2026."
+              }
+            ]
+          },
+          {
+            "step": "Comply with Milestone 1 by registering at least one algo strategy and retail algo product (API) with the exchange by October 31, 2025.",
+            "why": "Governed by 02 SEBI 2025-09-30 (in_force).",
+            "citations": [
+              {
+                "document": "02_SEBI_2025-09-30_Glide-Path.pdf",
+                "page": 2,
+                "quote": "Milestone 1 - Retail algo product coming through API (In-house and through vendors) and at least one algo strategy shall be applied for registration with exchange by 31st October 2025."
+              }
+            ]
+          },
+          {
+            "step": "Comply with Milestone 2 by completing the registration of retail algo products and strategies with the exchange by November 30, 2025.",
+            "why": "Governed by 02 SEBI 2025-09-30 (in_force).",
+            "citations": [
+              {
+                "document": "02_SEBI_2025-09-30_Glide-Path.pdf",
+                "page": 2,
+                "quote": "Milestone 2 - Registration of retail algo products coming through API (In-house and through vendors) and few algo strategies for retail algo with exchange shall be completed by 30th November 2025."
+              }
+            ]
+          },
+          {
+            "step": "Comply with Milestone 3 by participating in at least one mock session with the complete new functionality by January 3, 2026.",
+            "why": "Governed by 02 SEBI 2025-09-30 (in_force).",
+            "citations": [
+              {
+                "document": "02_SEBI_2025-09-30_Glide-Path.pdf",
+                "page": 2,
+                "quote": "Milestone 3 - Stock broker shall participate in at least one mock session with the new functionality which is complete in all aspects by January 03, 2026."
+              }
+            ]
+          }
+        ],
+        "not_allowed": [
+          {
+            "what": "Failing to adhere to the specified implementation milestones for the retail algo framework",
+            "alternative": "Adhere to the prescribed milestones and deadlines (Milestones 1, 2, and 3) to avoid being barred from onboarding new retail clients for API-based algo trading.",
+            "citations": [
+              {
+                "document": "02_SEBI_2025-09-30_Glide-Path.pdf",
+                "page": 2,
+                "quote": "Stock brokers, who fail to adhere to the above milestones, shall be barred from onboarding new retail clients for API based algo trading framework w.e.f. January 05, 2026."
+              }
+            ]
+          }
+        ],
+        "open_questions": [],
+        "usage": {
+          "cost_usd": 0.002316,
+          "input_tokens": 14452,
+          "output_tokens": 2170,
+          "latency_ms": 28719,
+          "models": [
+            {
+              "step": "analyze",
+              "model": "gemini-3.5-lite"
+            },
+            {
+              "step": "extract",
+              "model": "gemini-3.1-lite"
+            },
+            {
+              "step": "draft",
+              "model": "gemini-3.5-lite"
+            },
+            {
+              "step": "verify",
+              "model": "gemini-3.5-lite"
+            }
+          ]
+        }
+      },
+      "trace": {
+        "analysis": {
+          "actors": [
+            "stock broker",
+            "trading member"
+          ],
+          "sub_questions": [
+            "What is the deadline for brokers to implement the SEBI retail algorithmic trading framework?",
+            "What are the phased milestones or roadmap for algo framework compliance?",
+            "What are the regulatory penalties or consequences for brokers failing to meet the retail algo implementation deadline?"
+          ],
+          "queries": [
+            "retail algo framework mandatory timeline SEBI circular",
+            "stock broker algorithmic trading implementation deadline NSE",
+            "penalties non compliance retail algo framework SEBI",
+            "phased implementation retail algo trading milestones broker"
+          ]
+        },
+        "candidates": [
+          "02-p2-01",
+          "12-p1-01",
+          "12-p1-02",
+          "12-p2-02",
+          "03-p6-02",
+          "11-p43-02",
+          "01-p1-01",
+          "02-p2-02",
+          "01-p2-01",
+          "02-p1-01",
+          "09-p2-01",
+          "05-p1-01",
+          "09-p3-01",
+          "01-p5-01",
+          "12-p2-01",
+          "11-p73-03",
+          "11-p40-01",
+          "01-p6-01",
+          "11-p46-02",
+          "09-p3-02",
+          "11-p48-01",
+          "05-p15-02",
+          "03-p1-01",
+          "05-p9-01",
+          "09-p2-02",
+          "11-p52-02",
+          "01-p2-02",
+          "11-p51-02",
+          "04-p1-01",
+          "11-p40-02",
+          "08-p1-01",
+          "11-p74-02"
+        ],
+        "selected": [
+          "12-p1-01",
+          "02-p2-01",
+          "12-p2-02",
+          "02-p1-01",
+          "05-p1-01",
+          "12-p2-01",
+          "01-p6-01",
+          "04-p1-01",
+          "11-p74-02"
+        ],
+        "dropped_evidence": 0,
+        "dropped_claims": [],
+        "verify_skipped": false,
+        "expanded": [],
+        "step_cost": {
+          "analyze": 9.5e-05,
+          "extract": 0.00171,
+          "draft": 0.000419,
+          "verify": 9.2e-05
+        },
+        "step_ms": {
+          "analyze": 1391,
+          "extract": 20390,
+          "draft": 1750,
+          "verify": 656
+        },
+        "cache_hits": 0,
+        "cache_misses": 7,
+        "complete_added": 0,
+        "complete_skipped": false,
+        "repairs": 0,
+        "facts": [
+          {
+            "id": "F1",
+            "chunk_id": "12-p1-01",
+            "fact": "The retail algorithmic trading framework became mandatory for all stock brokers effective April 1, 2026."
+          },
+          {
+            "id": "F2",
+            "chunk_id": "02-p2-01",
+            "fact": "Milestone 1: Brokers must register at least one algo strategy and retail algo product (API) by October 31, 2025."
+          },
+          {
+            "id": "F3",
+            "chunk_id": "02-p2-01",
+            "fact": "Milestone 2: Brokers must complete registration of retail algo products and strategies by November 30, 2025."
+          },
+          {
+            "id": "F4",
+            "chunk_id": "02-p2-01",
+            "fact": "Milestone 3: Brokers must participate in at least one mock session with the new functionality by January 3, 2026."
+          },
+          {
+            "id": "F5",
+            "chunk_id": "02-p2-01",
+            "fact": "Brokers failing to meet the specified milestones will be barred from onboarding new retail clients for API-based algo trading starting January 5, 2026."
+          },
+          {
+            "id": "F6",
+            "chunk_id": "12-p2-02",
+            "fact": "Failure to obtain required undertakings from 'Tech-Savvy Retail Clients' results in a penalty of Rs. 5,000 per client (max Rs. 1 lakh), with 50% escalation for the second instance and 100% for the third and onwards."
+          },
+          {
+            "id": "F7",
+            "chunk_id": "02-p1-01",
+            "fact": "The implementation deadline for the SEBI retail algorithmic trading framework was extended to October 01, 2025."
+          },
+          {
+            "id": "F8",
+            "chunk_id": "05-p1-01",
+            "fact": "Algo providers offering API-based algo order placement must be empanelled with the Exchanges."
+          },
+          {
+            "id": "F9",
+            "chunk_id": "12-p2-01",
+            "fact": "Misclassification of clients or misuse of Static IP access for retail algorithmic trading is considered a violation of SEBI and Exchange guidelines."
+          },
+          {
+            "id": "F10",
+            "chunk_id": "01-p6-01",
+            "fact": "The implementation standards for the retail algo framework were to be formulated by April 01, 2025."
+          },
+          {
+            "id": "F11",
+            "chunk_id": "01-p6-01",
+            "fact": "The provisions of the SEBI retail algo circular became applicable effective August 01, 2025."
+          },
+          {
+            "id": "F12",
+            "chunk_id": "01-p6-01",
+            "fact": "Exchanges are directed to make necessary amendments to bye-laws, rules, and regulations to implement the retail algo provisions."
+          },
+          {
+            "id": "F13",
+            "chunk_id": "04-p1-01",
+            "fact": "The implementation date for the retail algorithmic trading framework was set for August 1, 2025."
+          },
+          {
+            "id": "F14",
+            "chunk_id": "11-p74-02",
+            "fact": "The NSE issued a circular on September 30, 2025, regarding the extension of the timeline for the implementation of the retail algo framework."
+          },
+          {
+            "id": "F15",
+            "chunk_id": "11-p74-02",
+            "fact": "The NSE issued a reminder on November 25, 2025, regarding adherence to the glide path provided by SEBI for retail algorithmic trading."
+          }
+        ],
+        "facts_dropped": 1,
+        "steps_model": {
+          "analyze": "gemini-3.5-lite",
+          "extract": "gemini-3.1-lite",
+          "draft": "gemini-3.5-lite",
+          "verify": "gemini-3.5-lite"
+        }
+      },
+      "cost_usd": 0.002316,
+      "latency_ms": 28719,
+      "models_used": {
+        "analyze": "gemini-3.5-lite",
+        "extract": "gemini-3.1-lite",
+        "draft": "gemini-3.5-lite",
+        "verify": "gemini-3.5-lite"
+      },
+      "error": null,
+      "score": {
+        "coverage": 0.6,
+        "key_points": {
+          "k1": {
+            "judged": true,
+            "cited_gold": true,
+            "covered": true,
+            "lenient": false
+          },
+          "k2a": {
+            "judged": false,
+            "cited_gold": true,
+            "covered": false,
+            "lenient": false
+          },
+          "k2b": {
+            "judged": true,
+            "cited_gold": true,
+            "covered": true,
+            "lenient": false
+          },
+          "k3": {
+            "judged": true,
+            "cited_gold": true,
+            "covered": true,
+            "lenient": false
+          },
+          "k4": {
+            "judged": false,
+            "cited_gold": false,
+            "covered": false,
+            "lenient": false
+          }
+        },
+        "claims": 5,
+        "unsupported": 0,
+        "partial": 1,
+        "hallucination_rate": 0.0,
+        "lenient": 0,
+        "dropped_by_pipeline": 0,
+        "quality": 0.6,
+        "citation_recall": 0.8,
+        "stale_cited": [],
+        "currency_ok": true,
+        "open_flag_ok": null
+      },
+      "claim_verdicts": [
+        "partial",
+        "supported",
+        "supported",
+        "supported",
+        "supported"
+      ],
+      "fallback_used": false
+    }
+  ]
+}

@@ -34,6 +34,8 @@ async def main() -> None:
     ap.add_argument("--limit", type=int, default=0)
     ap.add_argument("--concurrency", type=int, default=3)
     ap.add_argument("--no-cache", action="store_true")
+    ap.add_argument("--answers-only", action="store_true",
+                    help="generate and cache the answers, skip the judge (score later with the same command without it)")
     ap.add_argument("--eval", default=str(ROOT / "eval" / "scenarios.jsonl"))
     a = ap.parse_args()
 
@@ -56,6 +58,17 @@ async def main() -> None:
 
     models = {s: sm.model for s, sm in st.pipeline.step_models.items()}
     print(f"run '{a.label}' split={a.split} scenarios={len(rows)} models={models} judge={judge}")
+    if a.answers_only:
+        from planner.evaluation import signature
+        sig, sem = signature(st.pipeline.step_models), asyncio.Semaphore(a.concurrency)
+
+        async def gen(s):
+            async with sem:
+                rec = await ev.answer(s, sig)
+                print(f"  {s['id']:4} " + (f"ok ${rec['cost_usd']:.4f} {rec['latency_ms']}ms" if not rec["error"]
+                                          else f"ERROR {rec['error']['type']}: {rec['error']['message'][:100]}"))
+        await asyncio.gather(*(gen(s) for s in rows))
+        return
     results = await ev.run(rows, a.concurrency)
     agg = aggregate(results)
     if agg["failed"]:

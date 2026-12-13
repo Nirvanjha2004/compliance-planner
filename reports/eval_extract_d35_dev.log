@@ -1,0 +1,44 @@
+run 'extract_d35' split=dev scenarios=17 models={'analyze': 'gemini-3.5-lite', 'extract': 'gemini-3.1-lite', 'draft': 'gemini-3.5-lite', 'verify': 'gemini-3.5-lite'} judge=gpt-oss-120b
+  s01  plan          cov=0.71 hall=0.00 $0.0037 18782ms
+  s03  not_allowed   cov=0.67 hall=0.00 $0.0030 20062ms
+  s04  amended       cov=0.60 hall=0.00 $0.0023 28719ms
+  s06  amended       cov=1.00 hall=0.00 $0.0018 18656ms
+  s07  amended       cov=0.25 hall=0.00 $0.0021 17483ms
+  s09  not_allowed   cov=1.00 hall=0.00 $0.0027 15858ms
+  s10  not_allowed   cov=1.00 hall=0.00 $0.0015 53858ms
+  s12  not_allowed   cov=1.00 hall=0.00 $0.0018 60280ms
+  s13  open_question cov=0.00 hall=0.00 $0.0018 72203ms
+  s14  open_question cov=1.00 hall=0.00 $0.0015 11656ms
+  s16  open_question cov=0.33 hall=0.00 $0.0019 56531ms
+  s18  plan          cov=1.00 hall=0.00 $0.0020 50265ms
+  s20  plan          cov=0.25 hall=0.25 $0.0029 56156ms
+  s21  plan          cov=0.60 hall=0.00 $0.0029 13592ms
+  s23  plan          cov=1.00 hall=0.00 $0.0021 58780ms
+  s24  not_allowed   cov=0.50 hall=0.00 $0.0018 44687ms
+  s26  plan          ERROR rate_limited: all models are rate limited for step 'judge_support': gpt-oss-120b: rate_limit: 
+
+*** INVALID RUN: 1 of 17 scenarios failed (quota or provider errors). Accuracy below counts them as 0 and must NOT be compared with other runs. ***
+
+{
+  "scenarios": 17,
+  "failed": 1,
+  "accuracy": 0.642016806722689,
+  "hallucination_rate": 0.0196078431372549,
+  "raw_unsupported_rate": 0.0196078431372549,
+  "quality": 0.6383403361344537,
+  "citation_recall": 0.8379464285714285,
+  "currency_ok_rate": 0.8,
+  "open_flag_rate": 1.0,
+  "cost_per_answer_usd": 0.0022405625,
+  "cost_p95_usd": 0.003747,
+  "latency_p50_ms": 44687,
+  "latency_p95_ms": 72203,
+  "fallback_answers": 0,
+  "accuracy_by_category": {
+    "plan": 0.594047619047619,
+    "not_allowed": 0.8333333333333334,
+    "amended": 0.6166666666666667,
+    "open_question": 0.4444444444444444
+  }
+}
+judge spend: {'total_budget_usd': 1.0, 'spent_usd': 0.0, 'reserved_usd': 0.0, 'input_tokens': 0, 'output_tokens': 0, 'overruns': 0}

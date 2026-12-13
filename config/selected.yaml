@@ -7,8 +7,12 @@ steps:
   select:
     model: gemini-3.5-lite
     fallbacks: []
-  draft:
+  extract:
     model: gemini-3.1-lite
+    fallbacks:
+    - gemini-3.5-lite
+  draft:
+    model: gemini-3-flash
     fallbacks:
     - gemini-3.5-lite
   verify:

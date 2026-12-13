@@ -30,7 +30,7 @@ def retriever():
     return Retriever()
 
 
-def script(draft="good", verify="supported", analyze_ok=True, complete="empty"):
+def script(draft="good", verify="supported", analyze_ok=True, complete="empty", extract="good"):
     """Scripted replies keyed on the `[step: x]` tag in the system prompt."""
     def fn(body):
         system, user = body["messages"][0]["content"], body["messages"][1]["content"]
@@ -43,6 +43,22 @@ def script(draft="good", verify="supported", analyze_ok=True, complete="empty"):
         if "[step: select]" in system:
             ids = re.findall(r"^\[([^\]]+)\]", user, re.M)[:3]
             return json.dumps({"selected": [{"id": i, "reason": "relevant"} for i in ids]})
+        if "[step: extract]" in system:
+            if extract == "garbage":
+                return "no json"
+            chunks = re.findall(r"\[CHUNK (\S+?)\][^\n]*\n(.*?)(?=\n\n\[CHUNK|\Z)", user, re.S)
+            facts = [{"chunk_id": cid, "fact": "A rule.", "quote": " ".join(text.split()[:14])} for cid, text in chunks[:2]]
+            if extract == "with_invented":
+                facts.append({"chunk_id": chunks[0][0], "fact": "Invented.",
+                              "quote": "Brokers shall pay a fee of one crore rupees to the Exchange for every algo"})
+            return json.dumps({"facts": facts})
+        if "[step: draft]" in system and "\nFacts:\n" in user:
+            ids = re.findall(r"^(F\d+) ", user, re.M)
+            use = ["F999"] if draft == "unknown_chunk" else ids[:2]
+            return json.dumps({
+                "plan": [{"step": "Register the algo with the exchange", "why": "Required.", "facts": use}],
+                "not_allowed": [{"what": "Open APIs", "alternative": "Client-specific API key", "facts": use[:1]}],
+                "open_questions": [{"question": "Is a fee payable?", "why_unclear": "Documents are silent."}]})
         if "[step: draft]" in system:
             chunks = re.findall(r"\[CHUNK (\S+?)\][^\n]*\n(.*?)(?=\n\n\[CHUNK|\Z)", user, re.S)
             cid, text = chunks[-1] if draft == "last_chunk" else chunks[0]
@@ -80,7 +96,7 @@ def script(draft="good", verify="supported", analyze_ok=True, complete="empty"):
 
 @pytest.fixture
 def make_app(retriever):
-    def _make(fake: FakeProvider, models=None, **settings_kw):
+    def _make(fake: FakeProvider, models=None, mode="select", **settings_kw):
         import httpx as hx
         models = models or [make_cfg("small", price=(0.075, 0.3)), make_cfg("big", price=(0.15, 0.6))]
         s = Settings(max_cost_per_request_usd=settings_kw.pop("per_request", 1.0),
@@ -89,8 +105,9 @@ def make_app(retriever):
         gw = Gateway({m.id: m for m in models}, s, led, hx.AsyncClient(transport=hx.ASGITransport(app=fake.app)))
         cfg = PipelineConfig.load()
         cfg.rerank = False   # unit tests must not need the reranker model
-        if "complete" not in cfg.steps:   # the second pass is off in config/app.yaml but is tested here
-            cfg.steps.insert(cfg.steps.index("verify"), "complete")
+        # select mode is tested with the second pass on; extract mode is the configured default
+        cfg.steps = (["analyze", "select", "draft", "complete", "verify"] if mode == "select"
+                     else ["analyze", "extract", "draft", "verify"])
         pipe = Pipeline(gw, retriever, Registry.load(), cfg, load_step_models(gw, cfg.steps, ROOT / "nope.yaml"))
         return pipe, gw, led, AppState(s, led, gw, pipe, 60.0)
     return _make
@@ -388,3 +405,35 @@ async def test_no_step_cache_means_nothing_is_cached(make_app):
     pipe, gw, led, _ = make_app(scripted_fake())
     _, t = await pipe.run(SCENARIO, led.open_request())
     assert pipe.step_cache is None and t.cache_hits == 0
+
+
+# ---------------------------------------------------------------- extract mode (I-029)
+
+async def test_extract_mode_cites_only_verified_facts(make_app):
+    fp = FakeProvider()
+    for m in ("small", "big"):
+        fp.set(m, reply_fn=script(extract="with_invented"), overhead_tokens=40, out_tokens=150)
+    pipe, gw, led, _ = make_app(fp, mode="extract")
+    req = led.open_request()
+    out, trace = await pipe.run(SCENARIO, req)
+    assert out.plan and out.not_allowed and trace.facts
+    assert trace.facts_dropped >= 1                     # the invented quotes never reach draft
+    assert all(f["fact"] != "Invented." for f in trace.facts)
+    for c in [c for p in out.plan for c in p.citations]:
+        pages = {p.page: p.text for p in parse_document(ROOT / "data" / "documents" / c.document)}
+        assert quote_in_text(c.quote, pages[c.page])
+    assert [m.step for m in out.usage.models] == ["analyze", "extract", "draft", "verify"]
+    assert out.usage.cost_usd == req.cost_usd and led.reserved == 0
+    assert abs(sum(trace.step_cost.values()) - req.cost_usd) < 1e-5   # parallel extract calls are not double counted
+
+
+async def test_extract_mode_unknown_fact_id_is_dropped(make_app):
+    pipe, gw, led, _ = make_app(scripted_fake(draft="unknown_chunk"), mode="extract")
+    out, trace = await pipe.run(SCENARIO, led.open_request())
+    assert out.plan == [] and out.not_allowed == [] and len(trace.dropped_claims) == 2
+
+
+async def test_extract_mode_failed_extraction_degrades_to_open_questions(make_app):
+    pipe, gw, led, _ = make_app(scripted_fake(extract="garbage"), mode="extract")
+    out, trace = await pipe.run(SCENARIO, led.open_request())
+    assert trace.facts == [] and out.plan == []

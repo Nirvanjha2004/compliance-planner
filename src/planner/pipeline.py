@@ -16,7 +16,7 @@ import yaml
 
 from . import prompts
 from .config import ROOT, ConfigError
-from .cost import RequestLedger
+from .cost import RequestLedger, call_cost_micro
 from .errors import BudgetExceeded, PlannerError, UpstreamError
 from .gateway import Gateway
 from .parsing import doc_number
@@ -42,6 +42,8 @@ class PipelineConfig:
     rerank: bool = False  # reorder the candidates with a local cross-encoder before select
     expand_neighbours: int = 0   # also give draft the n chunks before/after each selected chunk (0 = off)
     max_total_chunks: int = 30   # cap on chunks given to draft after expansion
+    extract_batch: int = 8       # extract mode: candidate chunks per extract call
+    max_facts: int = 40          # extract mode: facts passed to draft
 
     @classmethod
     def load(cls, path: Path | None = None) -> "PipelineConfig":
@@ -49,7 +51,8 @@ class PipelineConfig:
         r = raw["retrieval"]
         return cls(raw["steps"], raw["step_params"], r["candidates"], r["snippet_chars"], r["max_selected"],
                    r["chunk_chars"], float(raw.get("request_timeout_s", 300)), int(r.get("always_top", 0)),
-                   bool(r.get("rerank", False)), int(r.get("expand_neighbours", 0)), int(r.get("max_total_chunks", 30)))
+                   bool(r.get("rerank", False)), int(r.get("expand_neighbours", 0)), int(r.get("max_total_chunks", 30)),
+                   int(r.get("extract_batch", 8)), int(r.get("max_facts", 40)))
 
 
 @dataclass
@@ -174,8 +177,12 @@ class Trace:
     complete_added: int = 0      # items the second pass added to the draft
     complete_skipped: bool = False
     repairs: int = 0
+    facts: list[dict] = field(default_factory=list)   # extract mode: verified facts given to draft
+    facts_dropped: int = 0                              # extract mode: facts whose quote was not verbatim
     steps_model: dict[str, str] = field(default_factory=dict)
 
+
+PARALLEL_STEPS = {"extract"}
 
 # ---------------------------------------------------------------- pipeline
 
@@ -195,7 +202,8 @@ class Pipeline:
         if self.step_cache is not None and (hit := self.step_cache.get(key)) is not None:
             # same step, same model, same input: reuse the reply, and replay what it cost so cost-per-answer stays honest
             trace.steps_model[step] = hit["model"]
-            trace.step_cost[step], trace.step_ms[step] = hit["cost"], hit["ms"]
+            trace.step_cost[step] = round(trace.step_cost.get(step, 0.0) + hit["cost"], 6)
+            trace.step_ms[step] = max(trace.step_ms.get(step, 0), hit["ms"])
             trace.repairs += hit["repairs"]
             trace.cache_hits += 1
             return hit["out"]
@@ -213,12 +221,16 @@ class Pipeline:
                     raise UpstreamError(f"step '{step}' returned invalid JSON twice")
                 trace.repairs += 1
                 text = user + prompts.REPAIR_SUFFIX
-        trace.step_cost[step] = round(req.cost_usd - before, 6)
-        trace.step_ms[step] = int((time.monotonic() - t0) * 1000)
+        cfg_m = self.gw.models[res.model_id]
+        call_cost = call_cost_micro(res.input_tokens, res.output_tokens, cfg_m.price_in, cfg_m.price_out) / 1e6
+        # several calls of one step can run in parallel (extract): sum their cost, keep the longest wall time
+        cost_here = round(req.cost_usd - before, 6) if step not in PARALLEL_STEPS else round(call_cost, 6)
+        trace.step_cost[step] = round(trace.step_cost.get(step, 0.0) + cost_here, 6)
+        trace.step_ms[step] = max(trace.step_ms.get(step, 0), int((time.monotonic() - t0) * 1000))
         trace.cache_misses += 1
         if self.step_cache is not None and res.model_id == sm.model:   # never cache a fallback model's reply under another's name
-            self.step_cache.put(key, {"out": out, "model": res.model_id, "cost": trace.step_cost[step],
-                                      "ms": trace.step_ms[step], "repairs": trace.repairs - repairs0})
+            self.step_cache.put(key, {"out": out, "model": res.model_id, "cost": cost_here,
+                                      "ms": int((time.monotonic() - t0) * 1000), "repairs": trace.repairs - repairs0})
         return out
 
     def _label(self, doc: str) -> str:
@@ -249,13 +261,22 @@ class Pipeline:
             hits = sorted(hits, key=lambda h: rank[h.chunk_id])
         trace.candidates = [h.chunk_id for h in hits]
 
-        # 3. select
-        chosen = await self._select(scenario, subq, queries, hits, req, trace)
-        trace.selected = [c["chunk_id"] for c in chosen]
-        chosen = self._expand(chosen, trace)
+        if "extract" in self.cfg.steps:
+            # 3+4 (extract mode): read every candidate in batches, pull out verified facts, draft from the facts
+            facts = await self._extract(scenario, subq, [h.chunk for h in hits], req, trace)
+            chosen = list({f["chunk"]["chunk_id"]: f["chunk"] for f in facts}.values())
+            trace.selected = [c["chunk_id"] for c in chosen]
+            draft = await self._llm_json("draft", prompts.DRAFT_FACTS_SYSTEM, self._facts_prompt(scenario, subq, facts),
+                                         req, trace)
+            draft = self._facts_to_evidence(draft, facts)
+        else:
+            # 3. select
+            chosen = await self._select(scenario, subq, queries, hits, req, trace)
+            trace.selected = [c["chunk_id"] for c in chosen]
+            chosen = self._expand(chosen, trace)
 
-        # 4. draft
-        draft = await self._llm_json("draft", prompts.DRAFT_SYSTEM, self._draft_prompt(scenario, chosen, subq), req, trace)
+            # 4. draft
+            draft = await self._llm_json("draft", prompts.DRAFT_SYSTEM, self._draft_prompt(scenario, chosen, subq), req, trace)
 
         # 4b. second pass: add what the draft left out (only if the "complete" step is configured)
         if "complete" in self.cfg.steps:
@@ -297,6 +318,89 @@ class Pipeline:
             ids = [c["chunk_id"] for c in top[:self.cfg.max_selected]]
         by_id = {c["chunk_id"]: c for c in top}
         return [by_id[i] for i in ids[:self.cfg.max_selected]]
+
+    # -- extract mode
+    async def _extract(self, scenario, subq, chunks: list[dict], req: RequestLedger, trace: Trace) -> list[dict]:
+        """One call per batch of candidate chunks; each fact's quote is checked verbatim against its page at once,
+        so the draft only ever sees facts that can be cited. A failed batch loses its facts, not the request."""
+        asked = "\n".join(f"- {q}" for q in subq)
+        b = max(1, self.cfg.extract_batch)
+        batches = [chunks[i:i + b] for i in range(0, len(chunks), b)]
+
+        async def one(batch):
+            blocks = [f"[CHUNK {c['chunk_id']}] document {self._label(c['document'])}, page {c['page']}, "
+                      f"status {c['status']}\n{c['text'][:self.cfg.chunk_chars]}" for c in batch]
+            user = f"<scenario>\n{scenario}\n</scenario>\n\nQuestions:\n{asked}\n\nChunks:\n\n" + "\n\n".join(blocks)
+            try:
+                out = await self._llm_json("extract", prompts.EXTRACT_SYSTEM, user, req, trace)
+            except BudgetExceeded:
+                raise
+            except PlannerError:
+                return []
+            by_id = {c["chunk_id"]: c for c in batch}
+            got = []
+            for f in out.get("facts", []) if isinstance(out.get("facts"), list) else []:
+                if not isinstance(f, dict):
+                    continue
+                cid, quote, fact = norm_chunk_id(f.get("chunk_id")), f.get("quote"), f.get("fact")
+                chunk = by_id.get(cid) if cid else None
+                if (chunk is None or not isinstance(quote, str) or not isinstance(fact, str)
+                        or not quote_in_text(quote, self.retriever.page_text[(chunk["document"], chunk["page"])])):
+                    trace.facts_dropped += 1
+                    continue
+                got.append({"chunk": chunk, "fact": collapse_ws(fact), "quote": collapse_ws(quote)})
+            return got
+
+        results = await asyncio.gather(*[one(x) for x in batches])
+        facts, seen = [], set()
+        for f in [f for r in results for f in r]:      # batches are in rank order, so better chunks come first
+            key = f["quote"].lower()
+            if key not in seen:
+                seen.add(key)
+                facts.append(f)
+        facts = facts[:self.cfg.max_facts]
+        for i, f in enumerate(facts, 1):
+            f["id"] = f"F{i}"
+        trace.facts = [{"id": f["id"], "chunk_id": f["chunk"]["chunk_id"], "fact": f["fact"]} for f in facts]
+        return facts
+
+    def _facts_prompt(self, scenario: str, subq: list[str], facts: list[dict]) -> str:
+        docs = dict.fromkeys(f["chunk"]["document"] for f in facts)
+        status_lines = []
+        for doc in docs:
+            d = self.registry.get(doc)
+            extra = []
+            if d.superseded_by:
+                extra.append("superseded by " + ", ".join(doc_number(x) for x in d.superseded_by))
+            if d.amended_by:
+                extra.append("amended by " + ", ".join(self._label(x) for x in d.amended_by))
+            if d.amends:
+                extra.append("amends " + ", ".join(doc_number(x) for x in d.amends))
+            if not d.binding:
+                extra.append("non-binding FAQ")
+            status_lines.append(f"- {self._label(doc)} \"{d.title}\": {d.status}" + (f" ({'; '.join(extra)})" if extra else ""))
+        lines = [f"{f['id']} [{self._label(f['chunk']['document'])}, p.{f['chunk']['page']}, {f['chunk']['status']}] "
+                 f"{f['fact']}\n    source: \"{f['quote']}\"" for f in facts]
+        asked = "\n".join(f"- {q}" for q in subq)
+        return (f"<scenario>\n{scenario}\n</scenario>\n\nQuestions to answer:\n{asked}\n\nDocument status:\n"
+                + "\n".join(status_lines) + "\n\nFacts:\n" + ("\n".join(lines) if lines else "(none found)"))
+
+    @staticmethod
+    def _facts_to_evidence(draft: dict, facts: list[dict]) -> dict:
+        """Turn the draft's fact ids into evidence (chunk id + the already-verified quote); unknown ids are dropped."""
+        by_id = {f["id"]: f for f in facts}
+        out = dict(draft)
+        for k in ("plan", "not_allowed"):
+            items = []
+            for it in draft.get(k, []) if isinstance(draft.get(k), list) else []:
+                if not isinstance(it, dict):
+                    continue
+                ids = it.get("facts") if isinstance(it.get("facts"), list) else []
+                ev = [{"chunk_id": by_id[str(i).strip()]["chunk"]["chunk_id"], "quote": by_id[str(i).strip()]["quote"]}
+                      for i in ids if str(i).strip() in by_id][:3]
+                items.append({**it, "evidence": ev})
+            out[k] = items
+        return out
 
     # -- neighbour expansion
     def _expand(self, chosen: list[dict], trace: Trace) -> list[dict]:
