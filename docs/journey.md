@@ -75,13 +75,17 @@ Reserving evidence slots per sub-question gave no gain over the current global r
 ### 4.5 Step 3 (draft prompt rewrite) tried and reverted (I-019)
 One run with three edits at once scored 0.54 against 0.76 on the 15 scenarios the judge could finish (the Groq judge ran out of its 200,000-tokens-per-day cap before s24 and s26). The suspected cause (longer quotes dropped by the check) was disproved from the trace. Reverted; the prompt is kept in `docs/experiments/` as evidence. Learned: judge tokens, not only answer calls, are a daily budget.
 
+### 4.6 Second "complete" pass built, measured, switched off (I-020)
+It added 13 items over 17 scenarios and moved quality 0.712 -> 0.689 (noise), at +45% cost. The pair of runs also gave a first honest noise reading: means differ by 0.02 but single scenarios by up to 0.5. Conclusion so far: prompts and extra passes with the cheap model do not move the score; the remaining lever is a stronger draft model, which the optimizer has to find.
+
 ## 5. Mistakes I made along the way (kept on purpose)
 1. Wrote a gold label without searching all spelling variants (s15).
 2. Gold lists listed one document's pages when later documents repeat the rule (cost points in 4 cases).
 3. Changed two things in one run (#8) so the effect cannot be attributed.
 4. Used the word "retrieved" for three different stages, which confused a real question about why the score improved; the stages are: in the 24 candidates (45 of 47), in the top 10 by rank (44), in the top 6 given to the draft model (35 before the reranker, 41 after).
 5. Changed three things in the step 3 prompt run again, so a bad result could not be attributed (I-019).
-6. Reported one-run differences of 0.03 as if they meant something before measuring noise.
+6. Told the user the Groq daily window had reset after seeing only the request counter, not the token counter (the daily token cap is a separate limit).
+7. Reported one-run differences of 0.03 as if they meant something before measuring noise.
 
 ## 6. Where things stand (2026-12-13)
 - Pipeline, gateway, API, client library and Docker files exist; 97 tests pass; everything is pushed to the private repository.

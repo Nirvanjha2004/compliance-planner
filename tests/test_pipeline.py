@@ -30,7 +30,7 @@ def retriever():
     return Retriever()
 
 
-def script(draft="good", verify="supported", analyze_ok=True):
+def script(draft="good", verify="supported", analyze_ok=True, complete="empty"):
     """Scripted replies keyed on the `[step: x]` tag in the system prompt."""
     def fn(body):
         system, user = body["messages"][0]["content"], body["messages"][1]["content"]
@@ -58,6 +58,19 @@ def script(draft="good", verify="supported", analyze_ok=True):
                 "plan": [{"step": "Register the algo with the exchange", "why": "Required by the operational modalities.", "evidence": ev}],
                 "not_allowed": [{"what": "Open APIs", "alternative": "Client-specific API key with whitelisted IP", "evidence": ev}],
                 "open_questions": [{"question": "Is a fee payable?", "why_unclear": "Documents are silent."}]})
+        if "[step: complete]" in system:
+            if complete == "garbage":
+                return "no json at all"
+            if complete == "empty":
+                return json.dumps({"plan": [], "not_allowed": [], "open_questions": []})
+            chunks = re.findall(r"\[CHUNK (\S+?)\][^\n]*\n(.*?)(?=\n\n\[CHUNK|\Z)", user, re.S)
+            cid, text = chunks[1] if len(chunks) > 1 else chunks[0]
+            quote = " ".join(text.split()[:14])
+            if complete == "invented":
+                quote = "Brokers shall pay a fee of one crore rupees to the Exchange for every algo"
+            step = "Register the algo with the exchange" if complete == "duplicate" else "Keep the second requirement"
+            return json.dumps({"plan": [{"step": step, "why": "Stated in the chunk.", "evidence": [{"chunk_id": cid, "quote": quote}]}],
+                               "not_allowed": [], "open_questions": []})
         if "[step: verify]" in system:
             n = len(re.findall(r"^Item \d+", user, re.M))
             return json.dumps({"verdicts": [{"i": i, "verdict": verify} for i in range(n)]})
@@ -76,6 +89,8 @@ def make_app(retriever):
         gw = Gateway({m.id: m for m in models}, s, led, hx.AsyncClient(transport=hx.ASGITransport(app=fake.app)))
         cfg = PipelineConfig.load()
         cfg.rerank = False   # unit tests must not need the reranker model
+        if "complete" not in cfg.steps:   # the second pass is off in config/app.yaml but is tested here
+            cfg.steps.insert(cfg.steps.index("verify"), "complete")
         pipe = Pipeline(gw, retriever, Registry.load(), cfg, load_step_models(gw, cfg.steps, ROOT / "nope.yaml"))
         return pipe, gw, led, AppState(s, led, gw, pipe, 60.0)
     return _make
@@ -98,7 +113,7 @@ async def test_happy_path_every_citation_is_verbatim_on_the_real_page(make_app):
         pages = {p.page: p.text for p in parse_document(ROOT / "data" / "documents" / c.document)}
         assert c.page in pages and quote_in_text(c.quote, pages[c.page])   # checked against the raw PDF text
     assert out.usage.cost_usd == req.cost_usd == led.spent / 1_000_000 and led.reserved == 0
-    assert [m.step for m in out.usage.models] == ["analyze", "select", "draft", "verify"]
+    assert [m.step for m in out.usage.models] == ["analyze", "select", "draft", "complete", "verify"]
     assert out.usage.input_tokens > 0 and out.usage.latency_ms >= 0
 
 
@@ -274,3 +289,40 @@ def test_fuse_blends_search_and_reranker_orders_and_keeps_the_superseded_demotio
     chunks = [{"chunk_id": "old", "status": "superseded"}, {"chunk_id": "new", "status": "in_force"}]
     assert [c["chunk_id"] for c in fuse(chunks, [5.0, 5.0])][0] == "new"
     assert fuse(chunks[:1], [1.0]) == chunks[:1]
+
+
+async def test_second_pass_adds_a_missing_item_that_is_verified_like_the_rest(make_app):
+    pipe, gw, led, _ = make_app(scripted_fake(complete="add"))
+    out, trace = await pipe.run(SCENARIO, led.open_request())
+    assert trace.complete_added == 1
+    assert [p.step for p in out.plan] == ["Register the algo with the exchange", "Keep the second requirement"]
+    assert all(p.citations for p in out.plan)
+
+
+async def test_second_pass_cannot_smuggle_in_an_invented_quote(make_app):
+    pipe, gw, led, _ = make_app(scripted_fake(complete="invented"))
+    out, trace = await pipe.run(SCENARIO, led.open_request())
+    assert trace.complete_added == 1                      # it was merged, then the quote check dropped it
+    assert [p.step for p in out.plan] == ["Register the algo with the exchange"]
+    assert any(c["reason"] == "no verbatim evidence" for c in trace.dropped_claims)
+    assert any("Keep the second requirement" in q.question for q in out.open_questions)  # never silently lost
+
+
+async def test_second_pass_failure_keeps_the_first_draft(make_app):
+    pipe, gw, led, _ = make_app(scripted_fake(complete="garbage"))
+    out, trace = await pipe.run(SCENARIO, led.open_request())
+    assert trace.complete_skipped and trace.complete_added == 0
+    assert [p.step for p in out.plan] == ["Register the algo with the exchange"]
+
+
+async def test_second_pass_does_not_repeat_an_item_already_in_the_draft(make_app):
+    pipe, gw, led, _ = make_app(scripted_fake(complete="duplicate"))
+    out, trace = await pipe.run(SCENARIO, led.open_request())
+    assert trace.complete_added == 0 and len(out.plan) == 1
+
+
+async def test_second_pass_is_off_when_the_step_is_not_configured(make_app):
+    pipe, gw, led, _ = make_app(scripted_fake(complete="add"))
+    pipe.cfg.steps = [x for x in pipe.cfg.steps if x != "complete"]
+    out, trace = await pipe.run(SCENARIO, led.open_request())
+    assert trace.complete_added == 0 and "complete" not in [m.step for m in out.usage.models]

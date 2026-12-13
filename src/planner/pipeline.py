@@ -164,6 +164,8 @@ class Trace:
     dropped_evidence: int = 0
     dropped_claims: list[dict] = field(default_factory=list)
     verify_skipped: bool = False
+    complete_added: int = 0      # items the second pass added to the draft
+    complete_skipped: bool = False
     repairs: int = 0
     steps_model: dict[str, str] = field(default_factory=dict)
 
@@ -230,6 +232,10 @@ class Pipeline:
         # 4. draft
         draft = await self._llm_json("draft", prompts.DRAFT_SYSTEM, self._draft_prompt(scenario, chosen, subq), req, trace)
 
+        # 4b. second pass: add what the draft left out (only if the "complete" step is configured)
+        if "complete" in self.cfg.steps:
+            draft = await self._complete(scenario, chosen, subq, draft, req, trace)
+
         # 5. verify
         plan, not_allowed, open_q = await self._verify(draft, {c["chunk_id"]: c for c in chosen}, req, trace)
 
@@ -266,6 +272,39 @@ class Pipeline:
             ids = [c["chunk_id"] for c in top[:self.cfg.max_selected]]
         by_id = {c["chunk_id"]: c for c in top}
         return [by_id[i] for i in ids[:self.cfg.max_selected]]
+
+    # -- second pass
+    async def _complete(self, scenario, chosen, subq, draft: dict, req: RequestLedger, trace: Trace) -> dict:
+        """Ask for items the draft missed and merge them in. Additive only; a failure keeps the first draft.
+        The new items go through the same verbatim-quote and entailment checks as the draft."""
+        def lst(d, k):
+            return [x for x in (d.get(k) if isinstance(d.get(k), list) else []) if isinstance(x, dict)]
+        summary = ["Current draft:"]
+        for x in lst(draft, "plan"):
+            summary.append(f"- PLAN: {x.get('step')}")
+        for x in lst(draft, "not_allowed"):
+            summary.append(f"- NOT ALLOWED: {x.get('what')}")
+        for x in lst(draft, "open_questions"):
+            summary.append(f"- OPEN: {x.get('question')}")
+        user = self._draft_prompt(scenario, chosen, subq) + "\n\n" + "\n".join(summary)
+        try:
+            extra = await self._llm_json("complete", prompts.COMPLETE_SYSTEM, user, req, trace)
+        except BudgetExceeded:
+            raise
+        except PlannerError:
+            trace.complete_skipped = True
+            return draft
+        merged = {k: list(lst(draft, k)) for k in ("plan", "not_allowed", "open_questions")}
+        have = {k: {collapse_ws(str(x.get("step") or x.get("what") or x.get("question") or "")).lower() for x in v}
+                for k, v in merged.items()}
+        for k in merged:
+            for x in lst(extra, k)[:6]:
+                key = collapse_ws(str(x.get("step") or x.get("what") or x.get("question") or "")).lower()
+                if key and key not in have[k]:
+                    have[k].add(key)
+                    merged[k].append(x)
+                    trace.complete_added += 1
+        return merged
 
     # -- draft prompt
     def _draft_prompt(self, scenario: str, chosen: list[dict], subq: list[str] | None = None) -> str:

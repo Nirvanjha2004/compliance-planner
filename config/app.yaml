@@ -1,11 +1,12 @@
 # Pipeline settings. Step names here are what `optimize` assigns models to (config/selected.yaml).
 # Prompts are sized for free-tier limits of 8,000 tokens/minute per model.
-steps: [analyze, select, draft, verify]
+steps: [analyze, select, draft, verify]   # add "complete" before "verify" to switch the second pass on (I-020: no gain measured)
 
 step_params:            # max output tokens per step (gpt-oss reasoning tokens count against this)
   analyze: 600
   select: 600
   draft: 2800
+  complete: 1800
   verify: 700
 
 retrieval:
