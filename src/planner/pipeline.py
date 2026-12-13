@@ -185,7 +185,7 @@ class Pipeline:
         trace.selected = [c["chunk_id"] for c in chosen]
 
         # 4. draft
-        draft = await self._llm_json("draft", prompts.DRAFT_SYSTEM, self._draft_prompt(scenario, chosen), req, trace)
+        draft = await self._llm_json("draft", prompts.DRAFT_SYSTEM, self._draft_prompt(scenario, chosen, subq), req, trace)
 
         # 5. verify
         plan, not_allowed, open_q = await self._verify(draft, {c["chunk_id"]: c for c in chosen}, req, trace)
@@ -221,7 +221,7 @@ class Pipeline:
         return [by_id[i] for i in ids[:self.cfg.max_selected]]
 
     # -- draft prompt
-    def _draft_prompt(self, scenario: str, chosen: list[dict]) -> str:
+    def _draft_prompt(self, scenario: str, chosen: list[dict], subq: list[str] | None = None) -> str:
         docs = dict.fromkeys(c["document"] for c in chosen)
         status_lines = []
         for doc in docs:
@@ -238,7 +238,9 @@ class Pipeline:
             status_lines.append(f"- {self._label(doc)} \"{d.title}\": {d.status}" + (f" ({'; '.join(extra)})" if extra else ""))
         blocks = [f"[CHUNK {c['chunk_id']}] document {self._label(c['document'])}, page {c['page']}, "
                   f"status {c['status']}\n{c['text'][:self.cfg.chunk_chars]}" for c in chosen]
-        return (f"<scenario>\n{scenario}\n</scenario>\n\nDocument status:\n" + "\n".join(status_lines) +
+        asked = ("\n\nQuestions to answer (each needs a plan step, a not_allowed item or an open question):\n"
+                 + "\n".join(f"- {q}" for q in subq)) if subq else ""
+        return (f"<scenario>\n{scenario}\n</scenario>{asked}\n\nDocument status:\n" + "\n".join(status_lines) +
                 "\n\nEvidence chunks:\n\n" + "\n\n".join(blocks))
 
     # -- verify

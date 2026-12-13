@@ -10,8 +10,8 @@ step_params:            # max output tokens per step (gpt-oss reasoning tokens c
 
 retrieval:
   candidates: 24         # chunks shown to the select step
-  snippet_chars: 200     # snippet length per candidate in the select prompt
-  max_selected: 8        # chunks given to the draft step in full
+  snippet_chars: 320     # snippet length per candidate in the select prompt
+  max_selected: 10        # chunks given to the draft step in full
   chunk_chars: 1400      # cap on each full chunk
 
 request_timeout_s: 300   # whole-request wall-clock limit

@@ -72,6 +72,12 @@ Every wrong answer or failure, with symptom, cause and fix. The write-up (sectio
 - **Observation:** the cheaper lite model scores about the same as `gpt-oss-120b` (0.51 on the old prompts, contaminated by fallbacks) at under half the cost. If that holds on the test split, that is evidence the optimizer has something to find.
 - **Still far from the 0.8 target:** the remaining misses are in select and draft (I-007); not retrieval alone.
 
+## I-013 (2026-12-13, Phase 4): second round of prompt/retrieval tuning gave a gain within noise
+- **Diagnosis of 26 missed key points on the clean baseline:** 8 cited the gold page but the judge said the point was not stated; 7 the judge accepted but cited a page outside gold (2 were my gold being too narrow: 11 p47 fee sharing, 12 p2 static IP, added; 5 real wrong citations, e.g. 16 p8 for an API question); 7 retrieved but not selected; 3 selected but unused; 1 not retrieved.
+- **Change:** the draft step now receives the analyze step's sub-questions and must answer each; select snippets 200 -> 320 characters and up to 10 chosen chunks.
+- **Result (dev, `gemini-3.5-lite` on all steps, strict):** accuracy 0.48 -> 0.51, quality 0.48 -> 0.51, hallucination 0.0% -> 1.7%, cost $0.00082 -> $0.00093. The number of covered key points was unchanged (23 of 49); the gain comes from 3 key points whose gold I widened, so **this is not evidence the prompts improved anything**. With 17 scenarios, a +/-0.05 change is within run-to-run noise.
+- **Conclusion:** prompt tweaks on a lite model have stalled near 0.5. Per-category: not-allowed 0.70, open-question 0.50, amended 0.44, plain plans 0.39. Next lever is model choice per step (the optimizer) and a stronger model on the draft step, not more prompt edits.
+
 ## Open quality observations
 - Scenario 1 cites the FAQ (09) for rules that the circulars state; FAQ is non-binding. Candidate fix: stricter `select` rule or a retrieval penalty for FAQ chunks.
 - Scenario 2 cites doc 09 for the black-box/research-analyst rule that doc 01 page 5 states.
