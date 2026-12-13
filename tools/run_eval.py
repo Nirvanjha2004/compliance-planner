@@ -34,6 +34,10 @@ async def main() -> None:
     ap.add_argument("--limit", type=int, default=0)
     ap.add_argument("--concurrency", type=int, default=3)
     ap.add_argument("--no-cache", action="store_true")
+    ap.add_argument("--fresh-answers", action="store_true",
+                    help="regenerate answers (a new sample of the same system) but keep cached judgements")
+    ap.add_argument("--step-cache", action="store_true",
+                    help="replay LLM steps whose exact input was seen before (e.g. analyze/extract when only the draft prompt changed)")
     ap.add_argument("--answers-only", action="store_true",
                     help="generate and cache the answers, skip the judge (score later with the same command without it)")
     ap.add_argument("--eval", default=str(ROOT / "eval" / "scenarios.jsonl"))
@@ -54,7 +58,12 @@ async def main() -> None:
     judge = ev_cfg["judge_model"]
     chain = st.gateway.chain_for(judge, ev_cfg.get("judge_fallbacks", []))
     judge_ledger = Ledger(float(ev_cfg.get("judge_budget_usd", 1.0)), 0.5)
+    if a.step_cache:
+        from planner.evaluation import DiskCache
+        st.pipeline.step_cache = DiskCache("steps")
     ev = Evaluator(st.pipeline, chain, judge_ledger, use_cache=not a.no_cache)
+    if a.fresh_answers:
+        ev.answers = None
 
     models = {s: sm.model for s, sm in st.pipeline.step_models.items()}
     print(f"run '{a.label}' split={a.split} scenarios={len(rows)} models={models} judge={judge}")

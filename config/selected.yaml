@@ -1,4 +1,5 @@
-# Written by `python -m planner.optimize`. The service reads `steps`; the rest is the evidence.
+# Written by `python -m planner.optimize`, then edited by hand in I-029 (extract step added, draft on gemini-3-flash:
+# dev 0.751 on the corrected gold vs 0.724 for the optimizer's choice). The metadata below is the optimizer's run.
 steps:
   analyze:
     model: gemini-3.5-lite

@@ -87,3 +87,13 @@ models:
     price_per_million_tokens: {input: 0.30, output: 2.50}     # PLACEHOLDER, verify
     limits: {requests_per_minute: 5, tokens_per_minute: 250000}
     extra_body: {reasoning_effort: low}
+
+  - id: gemini-3.8-flash
+    api: openai
+    base_url: https://generativelanguage.googleapis.com/v1beta/openai
+    api_key_env: GEMINI_API_KEY
+    model: gemini-3.8-flash
+    price_per_million_tokens: {input: 0.50, output: 3.00}     # PLACEHOLDER, verify
+    limits: {requests_per_minute: 5, tokens_per_minute: 250000}
+    timeout_s: 180
+    extra_body: {reasoning_effort: low}

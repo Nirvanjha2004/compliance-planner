@@ -1,0 +1,44 @@
+run 'extract_d3flash_b' split=dev scenarios=17 models={'analyze': 'gemini-3.5-lite', 'extract': 'gemini-3.1-lite', 'draft': 'gemini-3-flash', 'verify': 'gemini-3.5-lite'} judge=gpt-oss-120b
+  s01  plan          cov=0.71 hall=0.00 $0.0036 17172ms
+  s03  not_allowed   cov=0.67 hall=0.00 $0.0029 18469ms
+  s06  amended       cov=0.67 hall=0.00 $0.0035 14469ms
+  s04  amended       cov=0.60 hall=0.00 $0.0064 17891ms
+  s09  not_allowed   ERROR rate_limited: all models are rate limited for step 'draft': gemini-3-flash: rate_limit: HTTP 4
+  s07  amended       cov=1.00 hall=0.00 $0.0077 49922ms
+  s10  not_allowed   ERROR rate_limited: all models are rate limited for step 'draft': gemini-3-flash: rate_limit: HTTP 4
+  s12  not_allowed   ERROR rate_limited: all models are rate limited for step 'draft': gemini-3-flash: rate_limit: HTTP 4
+  s13  open_question ERROR rate_limited: all models are rate limited for step 'draft': gemini-3-flash: rate_limit: HTTP 4
+  s14  open_question ERROR rate_limited: all models are rate limited for step 'draft': gemini-3-flash: rate_limit: HTTP 4
+  s16  open_question ERROR rate_limited: all models are rate limited for step 'draft': gemini-3-flash: rate_limit: HTTP 4
+  s18  plan          ERROR rate_limited: all models are rate limited for step 'draft': gemini-3-flash: rate_limit: HTTP 4
+  s20  plan          ERROR rate_limited: all models are rate limited for step 'draft': gemini-3-flash: rate_limit: HTTP 4
+  s23  plan          ERROR rate_limited: all models are rate limited for step 'draft': gemini-3-flash: rate_limit: HTTP 4
+  s21  plan          ERROR rate_limited: all models are rate limited for step 'draft': gemini-3-flash: rate_limit: HTTP 4
+  s24  not_allowed   ERROR rate_limited: all models are rate limited for step 'draft': gemini-3-flash: rate_limit: HTTP 4
+  s26  plan          ERROR rate_limited: all models are rate limited for step 'draft': gemini-3-flash: rate_limit: HTTP 4
+
+*** INVALID RUN: 12 of 17 scenarios failed (quota or provider errors). Accuracy below counts them as 0 and must NOT be compared with other runs. ***
+
+{
+  "scenarios": 17,
+  "failed": 12,
+  "accuracy": 0.2145658263305322,
+  "hallucination_rate": 0.0,
+  "raw_unsupported_rate": 0.0,
+  "quality": 0.2145658263305322,
+  "citation_recall": 1.0,
+  "currency_ok_rate": 1.0,
+  "open_flag_rate": null,
+  "cost_per_answer_usd": 0.0048212,
+  "cost_p95_usd": 0.007722,
+  "latency_p50_ms": 17891,
+  "latency_p95_ms": 49922,
+  "fallback_answers": 5,
+  "accuracy_by_category": {
+    "plan": 0.11904761904761905,
+    "not_allowed": 0.13333333333333333,
+    "amended": 0.7555555555555555,
+    "open_question": 0.0
+  }
+}
+judge spend: {'total_budget_usd': 1.0, 'spent_usd': 0.004228, 'reserved_usd': 0.0, 'input_tokens': 12257, 'output_tokens': 3974, 'overruns': 0}

@@ -114,3 +114,6 @@ Fresh-clone check: a clean clone with an empty index starts under `docker compos
 
 ### 4.11 The test-split run (2026-12-13)
 Ran the 11 untouched scenarios once: quality 0.567, hallucination 0, cost $0.001 per answer (I-028). Lower than dev as expected after tuning on dev. Reported as it came out; the 0.8 bar is not met.
+
+### 4.12 Pushing toward 0.8 (2026-12-13, I-029)
+Read the test losses: most were facts never shown to the draft or shown and dropped. Built extract mode (read all 32 candidates in full, verified facts, draft cites fact ids). With the lite draft model the evidence improved but the draft could not use it; with gemini-3-flash the dev score was 0.724 (0.751 after a documented gold-citation fix that also lifts the old system to 0.72-0.73). So the real gain is small. Strong Gemini models allow only 20 requests a day on the free tier, which stopped further measurement. Lesson: a big-looking per-scenario gain can shrink to noise once old runs are scored on the same yardstick, so re-score before claiming.
