@@ -108,6 +108,22 @@ Every wrong answer or failure, with symptom, cause and fix. The write-up (sectio
 - **Planning consequence:** at most about six full dev runs per Gemini model per day; spend them deliberately, use the cache for rescoring, test retrieval changes offline (no model calls) first, and keep the final test-split run in reserve.
 - **Partial evidence about noise (indicative only):** run A's 10 finished scenarios against the rescored `tuned5` answers: per-scenario coverage differed in 5 of 10 scenarios, by up to 0.57 (s01 0.71 vs 0.14, s13 0.0 vs 0.5, s07 0.25 vs 0.5), while the means over those 10 were 0.67 and 0.60. One pair of runs on 10 scenarios is not a noise estimate, but it says per-scenario results are very noisy and small differences between runs mean nothing.
 
+## I-018 (2026-12-13, Phase 4, improvement step 2): per-sub-question evidence gave no gain, so it was not built
+- **Idea:** the draft step may miss facts because the top 6 passages are chosen for the whole scenario, not for each sub-question. Reserve slots for the best passage of each sub-question.
+- **Offline test** (no model calls; 17 dev scenarios, 57 key points that have gold pages; candidates rebuilt from the stored analyze output of `tuned5`). Gold page in the top 4 / 6 / 8 / 10 of the ranking:
+
+| Variant | top 4 | top 6 | top 8 | top 10 |
+|---|---|---|---|---|
+| search order only | 33 | 43 | 47 | 49 |
+| A: current global rerank | 47 | 49 | 49 | 49 |
+| B: best 1 per sub-question, then global | 46 | 49 | 49 | 49 |
+| C: best 2 per sub-question, then global | 47 | 49 | 49 | 49 |
+| D: 3 sub-question winners, then global | 46 | 49 | 49 | 49 |
+
+- **Result:** no variant beats the current rerank. Retrieval is at its ceiling: 49 of 57 key points have a gold page in the top 6 and every other variant ties or loses. The remaining 8 have gold pages in the 24 candidates but ranked below 10 under every variant. The equivalent-page rule is not applied in this offline metric, so some of those 8 may already be answerable from an equivalent page.
+- **Decision:** do not build step 2. The misses are in the draft step (evidence present, point not stated), so the next lever is the draft prompt (step 3).
+- **Not done:** a follow-up listing of the rank of those 8 pages was stopped by the system (low memory) and was not rerun; the conclusion does not depend on it.
+
 ## Open quality observations
 - Scenario 1 cites the FAQ (09) for rules that the circulars state; FAQ is non-binding. Candidate fix: stricter `select` rule or a retrieval penalty for FAQ chunks.
 - Scenario 2 cites doc 09 for the black-box/research-analyst rule that doc 01 page 5 states.

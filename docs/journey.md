@@ -69,6 +69,9 @@ Reading the 15 judge-related misses by hand showed about 9 of the 21 missed key 
 Fixes (step 1 of `docs/improvement-plan.md`): s15 corrected and a verified replacement open-question scenario (s28, appeal route, absent from all 16 documents); 16 bundled key points split into single facts (83 -> 102 key points); a written equivalent-page rule (a citation counts if its page is gold or its quote also appears on a gold page, 60% word 5-gram overlap) applied to every scenario; citation credit now requires the answer item the judge names as stating the point; open-question key points need only the judge's yes (a scoring bug that had demanded citations for "the documents do not say").
 Rescoring the same answers as run #10 with the corrected yardstick gives 0.71 versus 0.63. That is a better reading of the same system, not an improvement of it.
 
+### 4.4 Step 2 tested offline and rejected (I-018)
+Reserving evidence slots per sub-question gave no gain over the current global rerank (gold page in the top 6: 49 of 57 for every variant). Retrieval is at its ceiling, so the remaining misses are the draft step's. Cost of the experiment: no model calls, one offline script. Lesson: test a retrieval idea offline before wiring it in; this one saved a run of scarce quota.
+
 ## 5. Mistakes I made along the way (kept on purpose)
 1. Wrote a gold label without searching all spelling variants (s15).
 2. Gold lists listed one document's pages when later documents repeat the rule (cost points in 4 cases).
@@ -80,7 +83,7 @@ Rescoring the same answers as run #10 with the corrected yardstick gives 0.71 ve
 - Pipeline, gateway, API, client library and Docker files exist; 97 tests pass; everything is pushed to the private repository.
 - Dev quality 0.71 on the corrected yardstick (0.63 on the old one); hallucination 0%; about $0.001 per answer. Assignment target for the optimizer: 0.8.
 - Remaining misses: about 11 of 21 were real (5 draft not stating the point, 4 evidence given but unused, 2 not selected); plain-plan scenarios are the weakest category.
-- Next: measure noise when quotas reset (or test retrieval-only changes offline meanwhile), then steps 2-5 of the improvement plan (per-sub-question evidence, draft prompt rewrite, a stronger draft model chosen by the optimizer, optional two-pass drafting), the Phase 5 optimizer, the README load test, the 2-page write-up, and one final run on the untouched test split.
+- Next: measure noise when quotas reset, then steps 3-5 of the improvement plan (step 2, per-sub-question evidence, was rejected offline: I-018; draft prompt rewrite, a stronger draft model chosen by the optimizer, optional two-pass drafting), the Phase 5 optimizer, the README load test, the 2-page write-up, and one final run on the untouched test split.
 
 ## 7. How this file is kept up to date
 After every milestone: add the run to the table in 4.1, add the lesson to 4.2 or 5, add the problem to `docs/incidents.md`, then commit and push.
