@@ -15,6 +15,8 @@ retrieval:
   rerank: true           # local cross-encoder (jina-reranker-v1-turbo-en) reorders candidates before select
   always_top: 6          # best-ranked chunks always given to draft; select can only add to them
   max_selected: 12       # chunks given to the draft step in full
+  expand_neighbours: 0   # 1 = also give draft the chunk before and after each selected chunk (I-024: gained 6, lost 7 with the lite model; revisit with a stronger draft model)
+  max_total_chunks: 30   # cap after expansion (Groq's 8,000 tokens/minute cannot fit this: use a Gemini draft model)
   chunk_chars: 1400      # cap on each full chunk
 
 request_timeout_s: 300   # whole-request wall-clock limit

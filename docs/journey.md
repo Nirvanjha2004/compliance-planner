@@ -81,6 +81,9 @@ It added 13 items over 17 scenarios and moved quality 0.712 -> 0.689 (noise), at
 ### 4.7 The diagnosis that corrected me (I-021)
 Before trying a stronger draft model I classified the 22 lost key points. For 13 of them the chunk that holds the fact never reached the draft model (8 not among the 24 candidates, 5 ranked 12-22 and not selected). I had measured retrieval by page, not by chunk, and so told the user retrieval was at its ceiling and the problem was the draft step. That was wrong for about 60% of the losses; the prompt and second-pass experiments were aimed at the smaller part.
 
+### 4.8 Neighbour expansion built, measured, switched off (I-023, I-024)
+Offline check: 8 of the 13 unseen fact chunks sit next to chunks the draft already gets. Built it; one dev run: 6 key points gained (the predicted ones), 7 lost elsewhere, mean 0.675 against 0.712. The right evidence now reaches the lite draft model but it does not use more evidence reliably. Switched off; the optimizer will try it together with a stronger draft model.
+
 ## 5. Mistakes I made along the way (kept on purpose)
 1. Wrote a gold label without searching all spelling variants (s15).
 2. Gold lists listed one document's pages when later documents repeat the rule (cost points in 4 cases).

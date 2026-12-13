@@ -45,10 +45,10 @@ def script(draft="good", verify="supported", analyze_ok=True, complete="empty"):
             return json.dumps({"selected": [{"id": i, "reason": "relevant"} for i in ids]})
         if "[step: draft]" in system:
             chunks = re.findall(r"\[CHUNK (\S+?)\][^\n]*\n(.*?)(?=\n\n\[CHUNK|\Z)", user, re.S)
-            cid, text = chunks[0]
+            cid, text = chunks[-1] if draft == "last_chunk" else chunks[0]
             words = text.split()
             quote = " ".join(words[:14])
-            if draft == "good":
+            if draft in ("good", "last_chunk"):
                 ev = [{"chunk_id": cid, "quote": quote}]
             elif draft == "invented_quote":
                 ev = [{"chunk_id": cid, "quote": "Brokers shall pay a fee of one crore rupees to the Exchange for every algo"}]
@@ -326,3 +326,32 @@ async def test_second_pass_is_off_when_the_step_is_not_configured(make_app):
     pipe.cfg.steps = [x for x in pipe.cfg.steps if x != "complete"]
     out, trace = await pipe.run(SCENARIO, led.open_request())
     assert trace.complete_added == 0 and "complete" not in [m.step for m in out.usage.models]
+
+
+def test_retriever_neighbours_are_adjacent_same_document_chunks(retriever):
+    c = retriever.chunks[10]
+    nb = retriever.neighbours(c["chunk_id"], 1)
+    assert 1 <= len(nb) <= 2 and all(n["document"] == c["document"] for n in nb)
+    assert {n["chunk_id"] for n in nb} <= {retriever.chunks[9]["chunk_id"], retriever.chunks[11]["chunk_id"]}
+    assert retriever.neighbours("no-such-chunk") == []
+    first = retriever.chunks[0]
+    assert all(n["document"] == first["document"] for n in retriever.neighbours(first["chunk_id"], 3))  # never crosses documents
+
+
+async def test_expansion_gives_draft_the_neighbours_and_their_quotes_verify(make_app):
+    pipe, gw, led, _ = make_app(scripted_fake(draft="last_chunk"))
+    pipe.cfg.expand_neighbours = 1
+    out, trace = await pipe.run(SCENARIO, led.open_request())
+    assert trace.expanded and not set(trace.expanded) & set(trace.selected)
+    assert out.plan and trace.dropped_claims == []        # the quote came from the LAST (a neighbour) chunk and verified
+
+
+async def test_expansion_off_adds_nothing_and_cap_is_respected(make_app):
+    pipe, gw, led, _ = make_app(scripted_fake())
+    pipe.cfg.expand_neighbours = 0
+    _, trace = await pipe.run(SCENARIO, led.open_request())
+    assert trace.expanded == []
+    pipe2, gw2, led2, _ = make_app(scripted_fake())
+    pipe2.cfg.expand_neighbours, pipe2.cfg.max_total_chunks = 2, len(trace.selected) + 3
+    _, trace2 = await pipe2.run(SCENARIO, led2.open_request())
+    assert len(trace2.expanded) == 3

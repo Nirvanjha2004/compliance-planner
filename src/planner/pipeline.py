@@ -40,6 +40,8 @@ class PipelineConfig:
     request_timeout_s: float
     always_top: int = 0   # top-ranked chunks always passed to draft, whatever select chooses
     rerank: bool = False  # reorder the candidates with a local cross-encoder before select
+    expand_neighbours: int = 0   # also give draft the n chunks before/after each selected chunk (0 = off)
+    max_total_chunks: int = 30   # cap on chunks given to draft after expansion
 
     @classmethod
     def load(cls, path: Path | None = None) -> "PipelineConfig":
@@ -47,7 +49,7 @@ class PipelineConfig:
         r = raw["retrieval"]
         return cls(raw["steps"], raw["step_params"], r["candidates"], r["snippet_chars"], r["max_selected"],
                    r["chunk_chars"], float(raw.get("request_timeout_s", 300)), int(r.get("always_top", 0)),
-                   bool(r.get("rerank", False)))
+                   bool(r.get("rerank", False)), int(r.get("expand_neighbours", 0)), int(r.get("max_total_chunks", 30)))
 
 
 @dataclass
@@ -164,6 +166,7 @@ class Trace:
     dropped_evidence: int = 0
     dropped_claims: list[dict] = field(default_factory=list)
     verify_skipped: bool = False
+    expanded: list[str] = field(default_factory=list)   # neighbour chunks added for the draft step
     complete_added: int = 0      # items the second pass added to the draft
     complete_skipped: bool = False
     repairs: int = 0
@@ -228,6 +231,7 @@ class Pipeline:
         # 3. select
         chosen = await self._select(scenario, subq, queries, hits, req, trace)
         trace.selected = [c["chunk_id"] for c in chosen]
+        chosen = self._expand(chosen, trace)
 
         # 4. draft
         draft = await self._llm_json("draft", prompts.DRAFT_SYSTEM, self._draft_prompt(scenario, chosen, subq), req, trace)
@@ -272,6 +276,23 @@ class Pipeline:
             ids = [c["chunk_id"] for c in top[:self.cfg.max_selected]]
         by_id = {c["chunk_id"]: c for c in top}
         return [by_id[i] for i in ids[:self.cfg.max_selected]]
+
+    # -- neighbour expansion
+    def _expand(self, chosen: list[dict], trace: Trace) -> list[dict]:
+        """Add the chunks next to each selected chunk (same document). The fact a question needs is often in the
+        neighbour of a chunk that ranked well (I-023). Selected chunks keep their place at the front."""
+        n = self.cfg.expand_neighbours
+        if n <= 0:
+            return chosen
+        out = list(chosen)
+        have = {c["chunk_id"] for c in out}
+        for c in chosen:
+            for nb in self.retriever.neighbours(c["chunk_id"], n):
+                if nb["chunk_id"] not in have and len(out) < self.cfg.max_total_chunks:
+                    have.add(nb["chunk_id"])
+                    out.append(nb)
+                    trace.expanded.append(nb["chunk_id"])
+        return out
 
     # -- second pass
     async def _complete(self, scenario, chosen, subq, draft: dict, req: RequestLedger, trace: Trace) -> dict:

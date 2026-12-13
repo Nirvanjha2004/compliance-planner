@@ -47,10 +47,20 @@ class Retriever:
         for c in self.chunks:
             pages.setdefault((c["document"], c["page"]), []).append(c["text"])
         self.page_text = {k: "\n".join(v) for k, v in pages.items()}  # quote verification target
+        self._pos = {c["chunk_id"]: i for i, c in enumerate(self.chunks)}  # chunks.jsonl is in reading order
         self.vectors = np.load(index_dir / "vectors.npy")
         self.db = sqlite3.connect(index_dir / "fts.sqlite", check_same_thread=False)
         self._embedder = None
         self._lock = threading.Lock()
+
+    def neighbours(self, chunk_id: str, n: int = 1) -> list[dict]:
+        """The `n` chunks before and after `chunk_id` in reading order, same document only (page breaks allowed)."""
+        i = self._pos.get(chunk_id)
+        if i is None:
+            return []
+        doc = self.chunks[i]["document"]
+        return [self.chunks[j] for j in range(max(0, i - n), min(len(self.chunks), i + n + 1))
+                if j != i and self.chunks[j]["document"] == doc]
 
     def _embed_query(self, q: str) -> np.ndarray:
         if self._embedder is None:

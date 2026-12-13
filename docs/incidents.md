@@ -191,6 +191,15 @@ Every wrong answer or failure, with symptom, cause and fix. The write-up (sectio
 - **Cost:** about +2,900 input tokens per answer on top of about 5,000 now. Fine for Gemini; with Groq's 8,000 tokens per minute limit a cap on total chunks is needed.
 - **Plan:** implement as a config switch (`retrieval.expand_neighbours: 1`, total-chunk cap), unit tests, one dev run, keep only if the mean moves by more than the noise (about 0.05).
 
+## I-024 (2026-12-13, Phase 4): neighbour expansion put the missing evidence in front of the model, but the mean did not move; switched off
+- **Built (I-023):** `retrieval.expand_neighbours` (chunk before and after each selected chunk, same document) with a total cap of 30 chunks; unit tests; 95 tests pass.
+- **Result (`expand1`, dev, `gemini-3.5-lite` on all steps, strict, judge `gpt-oss-120b`, valid run 17/17):** quality **0.675** against 0.712 (`measure_v2`) and 0.689 (`step5_complete`); citation recall **0.94** (0.90); hallucination 0%; currency and open-flag 100%; cost $0.0015 per answer (+48%); about 12 neighbour chunks added per answer. By category: plain plans 0.62 (0.53), not-allowed 0.93 (0.90), amended 0.52 (0.63), open-question 0.50 (0.83).
+- **Key-point churn against the 71% run (60 key points):** covered 38 -> 37. **Gained 6**: s01 k2a, k2b, k3 (the very ones the offline check predicted), s03 k4b, s04 k2b, s18 k2. **Lost 7**: s01 k5a, s04 k3, s06 k2, s14 k1, s14 k2b, s16 k2b, s20 k3b.
+- **Noise yardstick:** between the 71% run and `step5_complete` (two runs of nearly the same system) 2 key points were gained and 5 lost, so churn of about 7 is normal. Here the gains (6) exceed that noise level, the losses (7) do not.
+- **Reading:** the retrieval fix does what it was built for (the facts reached the draft model and were stated), which also shows in citation recall. But the lite draft model is not reliable enough to keep what it had while reading roughly twice as many chunks; two open-question scenarios (s14, s16) got worse (they flag fewer gaps when given more text, as in I-019). One run cannot separate that from noise.
+- **Decision:** the stop rule was "keep only if the mean moves by more than 0.05". It did not, so `expand_neighbours` is **0** in `config/app.yaml`. Code and tests stay. It is a good knob for the optimizer: with a stronger draft model the extra evidence may pay off, so the optimizer's search will include it.
+- **Where this leaves the draft step:** four attempts to help a lite draft model (prompt rewrite, second pass, more evidence, even right evidence) did not move the mean. Model capability is the lever the assignment itself asks the optimizer to search.
+
 ## Open quality observations
 - Scenario 1 cites the FAQ (09) for rules that the circulars state; FAQ is non-binding. Candidate fix: stricter `select` rule or a retrieval penalty for FAQ chunks.
 - Scenario 2 cites doc 09 for the black-box/research-analyst rule that doc 01 page 5 states.
