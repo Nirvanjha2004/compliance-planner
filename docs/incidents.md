@@ -124,6 +124,13 @@ Every wrong answer or failure, with symptom, cause and fix. The write-up (sectio
 - **Decision:** do not build step 2. The misses are in the draft step (evidence present, point not stated), so the next lever is the draft prompt (step 3).
 - **Not done:** a follow-up listing of the rank of those 8 pages was stopped by the system (low memory) and was not rerun; the conclusion does not depend on it.
 
+## I-019 (2026-12-13, Phase 4, improvement step 3): the rewritten draft prompt scored worse and was reverted
+- **Change tried (one run, three edits at once):** worked example with an invented rule, "state the rule with its number or condition", quotes up to 60 words (was 40), the "cover everything / be brief" rule split in two, 12 steps allowed (was 10), draft token limit 2800 -> 3500. Full text kept in `docs/experiments/draft_prompt_step3_rejected.txt`.
+- **Result (`step3_prompt`, dev, `gemini-3.5-lite`, strict):** 15 of 17 scenarios judged; s24 and s26 could not be judged because the Groq judge hit its **daily token cap (200,000 tokens per day for gpt-oss-120b; 199,4xx used)**. On the 15 judged scenarios, mean quality **0.54 versus 0.76** for the same scenarios in `measure_v2`. Worst drops: open-question scenarios s14 and s16 (1.0 -> 0.33) and s06 (1.0 -> 0.33). Hallucination rose from 0 to 0.33 and 0.20 in two plan scenarios (s18, s21).
+- **Hypothesis that failed:** longer quotes being dropped by the verbatim check. Dropped claims (2 -> 1) and repairs (1 -> 0) did not rise, and plan steps were about equal (31 -> 34). What changed is which things the model chose to say: more `open_questions`, fewer concrete facts in s14 and s16.
+- **Decision:** reverted prompt and token limit (the old prompt stays). The cause is not isolated because three edits went in together (my mistake #3 again), and the daily judge cap blocks further runs today. Per-scenario noise is large (I-017), but a 0.22 drop in the mean is more than the 0.07 gap seen there.
+- **Lesson:** a worked example plus "answer every question explicitly" seems to push a lite model toward flagging open questions instead of stating facts. If step 3 is retried, change one thing at a time (quote length alone first), and budget the Groq judge: one full judging pass costs roughly 100,000+ tokens of a 200,000 per day cap, so about one to two full dev runs per day.
+
 ## Open quality observations
 - Scenario 1 cites the FAQ (09) for rules that the circulars state; FAQ is non-binding. Candidate fix: stricter `select` rule or a retrieval penalty for FAQ chunks.
 - Scenario 2 cites doc 09 for the black-box/research-analyst rule that doc 01 page 5 states.
