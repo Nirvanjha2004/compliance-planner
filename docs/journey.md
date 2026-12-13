@@ -53,7 +53,7 @@ Steps: analyze (model) -> retrieve (code) -> select (model) -> draft (model) -> 
 | 9 | tuned4 | select can only add to the top 6 search hits | 0.51 | 0.51 | evidence loss fixed (found-not-selected 12 -> 3) but score did not rise (I-014) |
 | 10 | tuned5 | local reranker (jina turbo) fused with search order | **0.63** | **0.63** | first clear gain; citation recall 0.77, currency 100%, open-question flagging 100% (I-015) |
 | 11 | measure_v2 | **same answers as #10**, corrected yardstick (I-016) | **0.71** | **0.71** | a measurement change only; see 4.3 |
-| 12 | noise_a, noise_b | no change, fresh answers, to measure run-to-run noise | pending | pending | to be filled in |
+| 12 | noise_a, noise_b | no change, fresh answers, to measure run-to-run noise | - | - | **both invalid**: quota (Gemini 500 requests/day, Groq judge limits); run A finished 10 of 17 and its per-scenario results differed from the same system's earlier run by up to 0.57 (I-017) |
 
 ### 4.2 What each lesson cost us
 - **Silent fallback made a comparison meaningless (#3).** The gateway is built to swap to another model when one is busy, which the assignment requires for serving. Under free-tier limits it quietly rewrote 13 of 17 answers with a weaker model, so a prompt change looked like a regression. Fix: a strict mode for evaluation.
@@ -61,6 +61,7 @@ Steps: analyze (model) -> retrieve (code) -> select (model) -> draft (model) -> 
 - **A hidden-cost bug.** Gemini bills hidden "thinking" tokens in `total_tokens` but not in `completion_tokens`; the ledger would have undercounted spend and could have broken the budget cap. Fixed and unit-tested (I-011).
 - **Prompt edits stalled near 0.5.** Three rounds of prompt and retrieval tuning moved nothing outside noise.
 - **The measurement found the real problem.** Counting how often the gold page survives each stage showed the select model (a lite model reading 320-character previews) was discarding evidence that search had already ranked in the top 10: 42 of 47 key points had their page in the top 10 by search rank, only 28 after select. Making select additive fixed the loss; a local reranker (tested offline on 47 key points first) then put the right pages at the top (gold page in the top 4: 30 of 47 -> 41), and the score moved.
+- **Daily quotas are a resource to plan.** A full dev run costs about 70 Gemini calls against a 500-per-day cap, so about six runs a day per model; failed runs now announce themselves as INVALID instead of printing a low score.
 - **Dev scores are no longer unbiased.** Every change was chosen by looking at dev results. The test split stays untouched until one final run.
 
 ### 4.3 The yardstick itself was wrong in places (I-016)
@@ -79,7 +80,7 @@ Rescoring the same answers as run #10 with the corrected yardstick gives 0.71 ve
 - Pipeline, gateway, API, client library and Docker files exist; 97 tests pass; everything is pushed to the private repository.
 - Dev quality 0.71 on the corrected yardstick (0.63 on the old one); hallucination 0%; about $0.001 per answer. Assignment target for the optimizer: 0.8.
 - Remaining misses: about 11 of 21 were real (5 draft not stating the point, 4 evidence given but unused, 2 not selected); plain-plan scenarios are the weakest category.
-- Next: finish the noise measurement, then steps 2-5 of the improvement plan (per-sub-question evidence, draft prompt rewrite, a stronger draft model chosen by the optimizer, optional two-pass drafting), the Phase 5 optimizer, the README load test, the 2-page write-up, and one final run on the untouched test split.
+- Next: measure noise when quotas reset (or test retrieval-only changes offline meanwhile), then steps 2-5 of the improvement plan (per-sub-question evidence, draft prompt rewrite, a stronger draft model chosen by the optimizer, optional two-pass drafting), the Phase 5 optimizer, the README load test, the 2-page write-up, and one final run on the untouched test split.
 
 ## 7. How this file is kept up to date
 After every milestone: add the run to the table in 4.1, add the lesson to 4.2 or 5, add the problem to `docs/incidents.md`, then commit and push.

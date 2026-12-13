@@ -101,6 +101,13 @@ Every wrong answer or failure, with symptom, cause and fix. The write-up (sectio
 - **Other weaknesses:** gold lists miss equivalent pages in docs 11/16 (4 cases); 5 key points bundle two facts so a half-right answer scores zero; citation credit is given for any gold page cited anywhere, even by an unrelated step; run-to-run noise never measured.
 - **Effect on reported numbers:** about 9 of the 21 missed dev key points are measurement problems, so the true quality of the system is probably higher than 0.63; and the test split contains at least one wrong label. Fixes must be recorded as measurement changes, not as progress.
 
+## I-017 (2026-12-13, Phase 4): the noise measurement failed on quota; daily caps limit how many full evaluations we can run
+- **Symptom:** two fresh dev runs with no system change (to measure run-to-run noise) failed: run A finished 10 of 17 scenarios, run B finished 0 (judge `gpt-oss-120b` 429s, then Gemini 429s). The harness printed an accuracy of 0.39 and 0.0 that looked like results.
+- **Cause:** free-tier **daily** caps. A probe afterwards showed `gemini-3.5-flash-lite` at its limit of **500 requests per day** (metric `generate_content_free_tier_requests`, limit 500); `gemini-3.1-flash-lite` still answered. One full dev run is about 70 answer calls plus retries and judging, and the day already held several runs, two of them with the cache off. Groq's request counter was fine (948 of 1,000) so its judge failures were the per-minute token limit under 4-way concurrency, possibly a daily token cap.
+- **Fix to the harness:** a run with any failed scenario now prints `INVALID RUN` and is labelled invalid in `reports/eval_runs.csv`; failed scenarios were already counted as zero, which made a quota failure look like bad quality.
+- **Planning consequence:** at most about six full dev runs per Gemini model per day; spend them deliberately, use the cache for rescoring, test retrieval changes offline (no model calls) first, and keep the final test-split run in reserve.
+- **Partial evidence about noise (indicative only):** run A's 10 finished scenarios against the rescored `tuned5` answers: per-scenario coverage differed in 5 of 10 scenarios, by up to 0.57 (s01 0.71 vs 0.14, s13 0.0 vs 0.5, s07 0.25 vs 0.5), while the means over those 10 were 0.67 and 0.60. One pair of runs on 10 scenarios is not a noise estimate, but it says per-scenario results are very noisy and small differences between runs mean nothing.
+
 ## Open quality observations
 - Scenario 1 cites the FAQ (09) for rules that the circulars state; FAQ is non-binding. Candidate fix: stricter `select` rule or a retrieval penalty for FAQ chunks.
 - Scenario 2 cites doc 09 for the black-box/research-analyst rule that doc 01 page 5 states.

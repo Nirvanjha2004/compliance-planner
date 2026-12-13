@@ -58,6 +58,9 @@ async def main() -> None:
     print(f"run '{a.label}' split={a.split} scenarios={len(rows)} models={models} judge={judge}")
     results = await ev.run(rows, a.concurrency)
     agg = aggregate(results)
+    if agg["failed"]:
+        print(f"\n*** INVALID RUN: {agg['failed']} of {agg['scenarios']} scenarios failed (quota or provider errors). "
+              "Accuracy below counts them as 0 and must NOT be compared with other runs. ***")
     print("\n" + json.dumps(agg, indent=2))
     print("judge spend:", judge_ledger.snapshot())
 
@@ -72,7 +75,7 @@ async def main() -> None:
             w.writerow(["label", "split", "scenarios", "failed", "accuracy", "hallucination_rate", "raw_unsupported_rate",
                         "quality", "cost_per_answer_usd", "latency_p50_ms", "latency_p95_ms", "currency_ok_rate",
                         "open_flag_rate", "models"])
-        w.writerow([a.label, a.split, agg["scenarios"], agg["failed"], f"{agg['accuracy']:.3f}",
+        w.writerow([a.label + (" (INVALID: failures)" if agg["failed"] else ""), a.split, agg["scenarios"], agg["failed"], f"{agg['accuracy']:.3f}",
                     f"{agg['hallucination_rate']:.3f}", f"{agg['raw_unsupported_rate']:.3f}", f"{agg['quality']:.3f}",
                     f"{agg['cost_per_answer_usd']:.5f}", _i(agg["latency_p50_ms"]), _i(agg["latency_p95_ms"]),
                     agg["currency_ok_rate"], agg["open_flag_rate"], json.dumps(models)])

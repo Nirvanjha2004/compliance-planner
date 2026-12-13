@@ -1,0 +1,42 @@
+run 'noise_b' split=dev scenarios=17 models={'analyze': 'gemini-3.5-lite', 'select': 'gemini-3.5-lite', 'draft': 'gemini-3.5-lite', 'verify': 'gemini-3.5-lite'} judge=gpt-oss-120b
+  s06  amended       ERROR rate_limited: all models are rate limited for step 'judge_coverage': gpt-oss-120b: rate_limit:
+  s03  not_allowed   ERROR rate_limited: all models are rate limited for step 'judge_coverage': gpt-oss-120b: rate_limit:
+  s01  plan          ERROR rate_limited: all models are rate limited for step 'judge_coverage': gpt-oss-120b: rate_limit:
+  s04  amended       ERROR rate_limited: all models are rate limited for step 'judge_coverage': gpt-oss-120b: rate_limit:
+  s07  amended       ERROR rate_limited: all models are rate limited for step 'judge_coverage': gpt-oss-120b: rate_limit:
+  s09  not_allowed   ERROR rate_limited: all models are rate limited for step 'judge_coverage': gpt-oss-120b: rate_limit:
+  s14  open_question ERROR rate_limited: all models are rate limited for step 'judge_support': gpt-oss-120b: rate_limit: 
+  s12  not_allowed   ERROR rate_limited: all models are rate limited for step 'judge_coverage': gpt-oss-120b: rate_limit:
+  s16  open_question ERROR rate_limited: all models are rate limited for step 'select': gemini-3.5-lite: rate_limit: HTTP
+  s20  plan          ERROR rate_limited: all models are rate limited for step 'analyze': gemini-3.5-lite: rate_limit: HTT
+  s21  plan          ERROR rate_limited: all models are rate limited for step 'analyze': gemini-3.5-lite: rate_limit: HTT
+  s10  not_allowed   ERROR rate_limited: all models are rate limited for step 'judge_coverage': gpt-oss-120b: rate_limit:
+  s23  plan          ERROR rate_limited: all models are rate limited for step 'analyze': gemini-3.5-lite: rate_limit: HTT
+  s18  plan          ERROR rate_limited: all models are rate limited for step 'select': gemini-3.5-lite: rate_limit: HTTP
+  s24  not_allowed   ERROR rate_limited: all models are rate limited for step 'analyze': gemini-3.5-lite: rate_limit: HTT
+  s26  plan          ERROR rate_limited: all models are rate limited for step 'analyze': gemini-3.5-lite: rate_limit: HTT
+  s13  open_question ERROR rate_limited: all models are rate limited for step 'judge_coverage': gpt-oss-120b: rate_limit:
+
+{
+  "scenarios": 17,
+  "failed": 17,
+  "accuracy": 0.0,
+  "hallucination_rate": 0.0,
+  "raw_unsupported_rate": 0.0,
+  "quality": 0.0,
+  "citation_recall": null,
+  "currency_ok_rate": null,
+  "open_flag_rate": null,
+  "cost_per_answer_usd": NaN,
+  "cost_p95_usd": NaN,
+  "latency_p50_ms": NaN,
+  "latency_p95_ms": NaN,
+  "fallback_answers": 0,
+  "accuracy_by_category": {
+    "plan": 0.0,
+    "not_allowed": 0.0,
+    "amended": 0.0,
+    "open_question": 0.0
+  }
+}
+judge spend: {'total_budget_usd': 1.0, 'spent_usd': 0.000231, 'reserved_usd': 0.0, 'input_tokens': 450, 'output_tokens': 272, 'overruns': 0}

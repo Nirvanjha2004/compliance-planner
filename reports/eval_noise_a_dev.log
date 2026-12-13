@@ -1,0 +1,42 @@
+run 'noise_a' split=dev scenarios=17 models={'analyze': 'gemini-3.5-lite', 'select': 'gemini-3.5-lite', 'draft': 'gemini-3.5-lite', 'verify': 'gemini-3.5-lite'} judge=gpt-oss-120b
+  s06  amended       cov=1.00 hall=0.00 $0.0009 10358ms
+  s01  plan          cov=0.71 hall=0.00 $0.0016 15531ms
+  s04  amended       cov=0.20 hall=0.00 $0.0010 70562ms
+  s03  not_allowed   cov=0.50 hall=0.00 $0.0019 71500ms
+  s07  amended       cov=0.25 hall=0.00 $0.0010 60703ms
+  s09  not_allowed   cov=1.00 hall=0.00 $0.0011 58391ms
+  s10  not_allowed   cov=1.00 hall=0.00 $0.0010 50671ms
+  s12  not_allowed   cov=1.00 hall=0.00 $0.0009 52438ms
+  s13  open_question cov=0.00 hall=0.00 $0.0010 53719ms
+  s14  open_question cov=1.00 hall=0.00 $0.0008 55422ms
+  s16  open_question ERROR rate_limited: all models are rate limited for step 'judge_coverage': gpt-oss-120b: rate_limit:
+  s18  plan          ERROR rate_limited: all models are rate limited for step 'judge_support': gpt-oss-120b: rate_limit: 
+  s21  plan          ERROR rate_limited: all models are rate limited for step 'judge_coverage': gpt-oss-120b: rate_limit:
+  s23  plan          ERROR rate_limited: all models are rate limited for step 'judge_coverage': gpt-oss-120b: rate_limit:
+  s20  plan          ERROR rate_limited: all models are rate limited for step 'judge_coverage': gpt-oss-120b: rate_limit:
+  s24  not_allowed   ERROR rate_limited: all models are rate limited for step 'judge_coverage': gpt-oss-120b: rate_limit:
+  s26  plan          ERROR rate_limited: all models are rate limited for step 'judge_coverage': gpt-oss-120b: rate_limit:
+
+{
+  "scenarios": 17,
+  "failed": 7,
+  "accuracy": 0.39201680672268907,
+  "hallucination_rate": 0.0,
+  "raw_unsupported_rate": 0.029411764705882353,
+  "quality": 0.39201680672268907,
+  "citation_recall": 0.805,
+  "currency_ok_rate": 1.0,
+  "open_flag_rate": 1.0,
+  "cost_per_answer_usd": 0.0011245,
+  "cost_p95_usd": 0.001925,
+  "latency_p50_ms": 55422,
+  "latency_p95_ms": 71500,
+  "fallback_answers": 0,
+  "accuracy_by_category": {
+    "plan": 0.11904761904761905,
+    "not_allowed": 0.7,
+    "amended": 0.48333333333333334,
+    "open_question": 0.3333333333333333
+  }
+}
+judge spend: {'total_budget_usd': 1.0, 'spent_usd': 0.005405, 'reserved_usd': 0.0, 'input_tokens': 12889, 'output_tokens': 5768, 'overruns': 0}
