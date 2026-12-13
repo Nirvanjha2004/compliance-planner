@@ -17,3 +17,4 @@ step3_prompt (INVALID: failures),dev,17,2,0.492,0.045,0.067,0.477,0.00105,52750,
 step3_prompt_b (INVALID: failures),dev,17,2,0.492,0.045,0.067,0.477,0.00105,52750,63000,1.0,1.0,"{""analyze"": ""gemini-3.5-lite"", ""select"": ""gemini-3.5-lite"", ""draft"": ""gemini-3.5-lite"", ""verify"": ""gemini-3.5-lite""}"
 step5_complete,dev,17,0,0.689,0.000,0.000,0.689,0.00147,55093,64000,1.0,1.0,"{""analyze"": ""gemini-3.5-lite"", ""select"": ""gemini-3.5-lite"", ""draft"": ""gemini-3.5-lite"", ""complete"": ""gemini-3.5-lite"", ""verify"": ""gemini-3.5-lite""}"
 expand1,dev,17,0,0.675,0.000,0.046,0.675,0.00150,12358,57735,1.0,1.0,"{""analyze"": ""gemini-3.5-lite"", ""select"": ""gemini-3.5-lite"", ""draft"": ""gemini-3.5-lite"", ""verify"": ""gemini-3.5-lite""}"
+final_test,test,11,0,0.567,0.000,0.029,0.567,0.00101,9983,52125,0.8,1.0,"{""analyze"": ""gemini-3.5-lite"", ""select"": ""gemini-3.5-lite"", ""draft"": ""gemini-3.1-lite"", ""verify"": ""gemini-3.5-lite""}"
