@@ -167,6 +167,10 @@ class Trace:
     dropped_claims: list[dict] = field(default_factory=list)
     verify_skipped: bool = False
     expanded: list[str] = field(default_factory=list)   # neighbour chunks added for the draft step
+    step_cost: dict[str, float] = field(default_factory=dict)   # USD each LLM step cost (replayed on a step-cache hit)
+    step_ms: dict[str, int] = field(default_factory=dict)       # time each LLM step took (replayed on a hit)
+    cache_hits: int = 0      # LLM steps answered from the optimizer's step cache
+    cache_misses: int = 0
     complete_added: int = 0      # items the second pass added to the draft
     complete_skipped: bool = False
     repairs: int = 0
@@ -180,25 +184,42 @@ class Pipeline:
                  step_models: dict[str, StepModel]):
         self.gw, self.retriever, self.registry, self.cfg, self.step_models = gateway, retriever, registry, cfg, step_models
         self.reranker = Reranker()  # loads its model on first use, only when cfg.rerank is on
+        self.step_cache = None      # set by the optimizer: DiskCache-like (get/put); never used when serving
 
     # -- one LLM step with JSON output and a single repair attempt
     async def _llm_json(self, step: str, system: str, user: str, req: RequestLedger, trace: Trace) -> dict:
         sm = self.step_models[step]
         chain = self.gw.chain_for(sm.model, sm.fallbacks)
         tokens = self.cfg.step_tokens[step]
+        key = f"{step}|{'>'.join(chain)}|{tokens}|{system}|{user}"
+        if self.step_cache is not None and (hit := self.step_cache.get(key)) is not None:
+            # same step, same model, same input: reuse the reply, and replay what it cost so cost-per-answer stays honest
+            trace.steps_model[step] = hit["model"]
+            trace.step_cost[step], trace.step_ms[step] = hit["cost"], hit["ms"]
+            trace.repairs += hit["repairs"]
+            trace.cache_hits += 1
+            return hit["out"]
+        before, t0, repairs0 = req.cost_usd, time.monotonic(), trace.repairs
         text = user
         for attempt in (0, 1):
             res = await self.gw.complete(step=step, chain=chain, system=system, user=text, max_tokens=tokens,
                                          temperature=0.0, request=req)
             trace.steps_model[step] = res.model_id
             try:
-                return extract_json(res.text)
+                out = extract_json(res.text)
+                break
             except (ValueError, json.JSONDecodeError):
                 if attempt == 1:
                     raise UpstreamError(f"step '{step}' returned invalid JSON twice")
                 trace.repairs += 1
                 text = user + prompts.REPAIR_SUFFIX
-        raise AssertionError("unreachable")
+        trace.step_cost[step] = round(req.cost_usd - before, 6)
+        trace.step_ms[step] = int((time.monotonic() - t0) * 1000)
+        trace.cache_misses += 1
+        if self.step_cache is not None and res.model_id == sm.model:   # never cache a fallback model's reply under another's name
+            self.step_cache.put(key, {"out": out, "model": res.model_id, "cost": trace.step_cost[step],
+                                      "ms": trace.step_ms[step], "repairs": trace.repairs - repairs0})
+        return out
 
     def _label(self, doc: str) -> str:
         d = self.registry.get(doc)

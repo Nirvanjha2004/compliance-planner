@@ -355,3 +355,36 @@ async def test_expansion_off_adds_nothing_and_cap_is_respected(make_app):
     pipe2.cfg.expand_neighbours, pipe2.cfg.max_total_chunks = 2, len(trace.selected) + 3
     _, trace2 = await pipe2.run(SCENARIO, led2.open_request())
     assert len(trace2.expanded) == 3
+
+
+class DictCache(dict):
+    def put(self, k, v):
+        self[k] = v
+
+
+async def test_step_cache_reuses_unchanged_steps_and_replays_their_cost(make_app):
+    from planner.pipeline import StepModel
+    pipe, gw, led, _ = make_app(scripted_fake())
+    pipe.step_cache = DictCache()
+    r1 = led.open_request()
+    _, t1 = await pipe.run(SCENARIO, r1)
+    n_steps = len(pipe.cfg.steps)
+    assert t1.cache_hits == 0 and t1.cache_misses == n_steps and set(t1.step_cost) == set(pipe.cfg.steps)
+    # the same run again: every LLM step is a hit, nothing is spent, and the replayed per-step costs add up the same
+    r2 = led.open_request()
+    _, t2 = await pipe.run(SCENARIO, r2)
+    assert t2.cache_hits == n_steps and r2.cost_usd == 0
+    assert sum(t2.step_cost.values()) == pytest.approx(sum(t1.step_cost.values()))
+    assert sum(t1.step_cost.values()) == pytest.approx(r1.cost_usd, abs=1e-5)
+    # only the draft model changes: analyze and select are re-used, draft is paid for again
+    pipe.step_models["draft"] = StepModel("small")
+    r3 = led.open_request()
+    _, t3 = await pipe.run(SCENARIO, r3)
+    assert t3.cache_hits >= 2 and t3.cache_misses >= 1 and r3.cost_usd > 0
+    assert "draft" in t3.step_cost and r3.cost_usd < r1.cost_usd
+
+
+async def test_no_step_cache_means_nothing_is_cached(make_app):
+    pipe, gw, led, _ = make_app(scripted_fake())
+    _, t = await pipe.run(SCENARIO, led.open_request())
+    assert pipe.step_cache is None and t.cache_hits == 0
