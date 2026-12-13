@@ -109,3 +109,5 @@ After every milestone: add the run to the table in 4.1, add the lesson to 4.2 or
 
 ### 4.10 Docker and the HTTP load test (2026-12-13)
 Built the image and started the container: healthy, one real request answered, an empty scenario rejected with the documented error shape. Wrote `tools/loadtest.py`, which drives the real service over HTTP against the fake provider (so no free-tier quota is used) in three cases: normal, chaos, tight budget. The books balanced in all three. My first chaos assertion was wrong (it ignored the deliberate conservative billing of timed-out calls), which I fixed in the test, not the gateway (I-027). Still open: the first start with an empty index inside the container.
+
+Fresh-clone check: a clean clone with an empty index starts under `docker compose up --build` and becomes healthy after about 13 minutes (not the 4 I had written); README and healthcheck corrected (I-027).

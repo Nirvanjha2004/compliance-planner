@@ -9,7 +9,7 @@ Design and decisions: `SPEC.md`. Task status: `PLAN.md`. Problems met and fixed:
 ```bash
 cp .env.example .env            # set GROQ_API_KEY (never commit .env)
 # put the 16 documents in data/documents/
-docker compose up --build       # first start builds the index (~4 min on CPU)
+docker compose up --build       # first start builds the index and downloads ~200 MB of local models: about 13 min on a laptop CPU, the service answers once it is done
 curl -s localhost:8000/v1/plan -H 'content-type: application/json' \
   -d '{"scenario":"A broker wants to let retail clients run their own Python strategies through its API.","max_cost_usd":0.05}'
 ```

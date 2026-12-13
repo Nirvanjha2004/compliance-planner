@@ -10,5 +10,5 @@ services:
       test: ["CMD", "python", "-c", "import urllib.request as u; u.urlopen('http://localhost:8000/healthz')"]
       interval: 15s
       timeout: 5s
-      start_period: 600s        # first start builds the index (about 4 minutes on CPU)
+      start_period: 1800s       # first start builds the index (measured 13 minutes on a laptop CPU)
       retries: 5
