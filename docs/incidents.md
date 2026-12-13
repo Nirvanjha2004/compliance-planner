@@ -158,6 +158,24 @@ Every wrong answer or failure, with symptom, cause and fix. The write-up (sectio
 - **Next experiment (offline first):** for the 22 lost points, test where the fact-bearing chunk lands with 40 and 60 candidates and a rerank over all of them; then raise `always_top` / `max_selected`. Chunk-level recall becomes the retrieval metric.
 - **Limits:** keyword-overlap heuristic, one run, dev only; treat 13/22 as approximate (10 strong).
 
+## I-022 (2026-12-13, Phase 4): more candidates (40, 60) barely help; the reranker does not lift the missing chunks
+- **Test (offline, no quota):** for the 22 key points still lost in the 71% run, find the chunk(s) on the gold page that best match the key point (a tie counts as found if any tied chunk is found; keyword-overlap heuristic, so approximate), then see where it lands with 24, 40 and 60 search candidates, with the pipeline's fusion (search order + reranker) and with pure reranker order. Scripts in the scratchpad; raw rows in `reports/cand_test_ties.json`.
+- **Result (number of the 22 whose fact chunk is ...):**
+
+| Setting | in the pool | top 6 | top 8 | top 10 | top 12 |
+|---|---|---|---|---|---|
+| search order, 24 candidates | 15 | 5 | 6 | 8 | 9 |
+| **current: fused, 24** | 15 | 7 | 9 | 9 | 10 |
+| fused, 40 | 20 | 8 | 9 | 10 | 10 |
+| fused, 60 | 21 | 8 | 9 | 10 | 10 |
+| pure reranker, 24 | 15 | 7 | 8 | 13 | 13 |
+| pure reranker, 40 / 60 | 20 / 21 | 6-7 | 7 | 9 | 13 |
+
+- **Reading:** a bigger pool finds 5-6 more of the missing chunks, but they land at ranks 14-30, so the draft step never sees them. Expected, as the reranker uses the same query words as the search. 1 of the 22 (s20 k3a) is not found even with 60 candidates.
+- **One signal worth testing:** with 24 candidates the pure reranker order puts 13 of the 22 in the top 10 against 9 for the fused order. But these 22 are exactly the points the fused order lost, so this is selection-biased; pure order must be compared on all 57 key points before anything changes (fusion exists so superseded documents keep their demotion; pure order would need that demotion kept).
+- **Also:** raising `always_top` from 6 to 10-12 would add up to 3 of the 22.
+- **Not done yet:** the 57-key-point comparison of fused vs pure rerank at chunk level; no config change made.
+
 ## Open quality observations
 - Scenario 1 cites the FAQ (09) for rules that the circulars state; FAQ is non-binding. Candidate fix: stricter `select` rule or a retrieval penalty for FAQ chunks.
 - Scenario 2 cites doc 09 for the black-box/research-analyst rule that doc 01 page 5 states.
