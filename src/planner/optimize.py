@@ -198,17 +198,24 @@ class Searcher:
 
     # -- the search
     async def search(self) -> SearchResult:
-        strongest = self.models[-1]
-        anchor_a = {s: strongest for s in self.steps}
-        self.log(f"anchor: every step on {strongest}")
-        out = await self._run(anchor_a, self.dev, "full")
-        if out is None:
-            raise OptimizerError("the budget is too small for even one full evaluation")
-        if out.failed:
-            raise OptimizerError(f"the anchor evaluation had {out.failed} failed scenarios (quota or provider errors): "
+        anchor = None
+        for strongest in reversed(self.models[-3:]):          # the strongest model that can finish the evaluation
+            anchor_a = {s: strongest for s in self.steps}
+            self.log(f"anchor: every step on {strongest}")
+            out = await self._run(anchor_a, self.dev, "full")
+            if out is None:
+                raise OptimizerError("the budget is too small for even one full evaluation")
+            if out.failed:
+                self.dead.add(strongest)
+                self.notes.append(f"{strongest} could not finish the anchor evaluation ({out.failed} of {out.n} scenarios failed: quota or provider errors); trying the next strongest")
+                continue
+            anchor = best = Candidate(anchor_a, out)
+            self._decide("anchor")
+            break
+        if anchor is None:
+            raise OptimizerError("no model could complete the anchor evaluation (quota or provider errors): "
                                  "results would not be comparable; fix the quota problem and rerun")
-        anchor = best = Candidate(anchor_a, out)
-        self._decide("anchor")
+        self.models = [m for m in self.models if m not in self.dead] or self.models
         self.log(f"  anchor quality {out.quality:.3f}, cost/answer {out.cost_per_answer:.5f}, bar {self.bar}")
 
         order = sorted(self.steps, key=lambda s: -out.step_cost.get(s, 0.0))   # costliest step first
@@ -218,9 +225,12 @@ class Searcher:
                 if self.exhausted:
                     break
                 cur = best.assignment[step]
-                cheaper = [m for m in reversed(self.models) if self.prices[m] < self.prices[cur]]   # nearest-below first
+                feasible_now = best.feasible(self.bar)
+                # nearest-below first. Below the bar, equal-priced models are tried too: price is only a proxy for quality
+                cheaper = [m for m in reversed(self.models) if m != cur and
+                           (self.prices[m] < self.prices[cur] or (not feasible_now and self.prices[m] == self.prices[cur]))]
                 pricier = [m for m in self.models if self.prices[m] > self.prices[cur]]
-                cands = cheaper + ([] if best.feasible(self.bar) else pricier)
+                cands = cheaper + ([] if feasible_now else pricier)
                 skip_cheaper = False
                 for m in cands:
                     if self.exhausted:
@@ -311,7 +321,7 @@ async def preflight(gateway, model_ids: list[str], min_daily_calls: int, log=pri
         try:
             req = gateway.ledger.open_request()
             await gateway.complete(step="preflight", chain=[mid], system="Reply with the single word: ok",
-                                   user="ok", max_tokens=16, temperature=0.0, request=req)
+                                   user="ok", max_tokens=300, temperature=0.0, request=req)   # reasoning models spend tokens thinking first
             ok.append(mid)
         except Exception as e:  # noqa: BLE001 - any failure (auth, quota, timeout) means the model is unusable now
             excluded[mid] = f"{type(e).__name__}: {str(e)[:120]}"
@@ -437,7 +447,15 @@ async def amain(a: argparse.Namespace) -> int:
           f"dev {len(dev)} scenarios, test {len(test)}")
     print("preflight:")
     min_calls = len(cfg.steps) * SCREEN_N
-    usable, _ = await preflight(gw, list(gw.models), min_calls)
+    pool = [m for m in gw.models if (not a.models or m in a.models) and m not in a.exclude_models]
+    if ev_cfg["judge_model"] in pool and not a.allow_judge_model:
+        pool.remove(ev_cfg["judge_model"])      # it shares a daily quota with the judge and would grade its own work
+        print(f"  not a candidate: {ev_cfg['judge_model']} (it is the judge; --allow-judge-model to override)")
+    unknown = [m for m in [*a.models, *a.exclude_models] if m not in gw.models]
+    if unknown:
+        print(f"unknown model ids: {unknown}")
+        return 1
+    usable, _ = await preflight(gw, pool, min_calls)
     if not usable:
         print("no usable model")
         return 1
@@ -483,6 +501,10 @@ def main(argv: list[str] | None = None) -> None:
     ap.add_argument("--max-passes", type=int, default=2)
     ap.add_argument("--concurrency", type=int, default=3)
     ap.add_argument("--limit", type=int, default=0, help="use only the first N dev scenarios (for trials)")
+    ap.add_argument("--models", type=lambda x: [m for m in x.split(",") if m], default=[],
+                    help="comma-separated model ids to search over (default: every configured model)")
+    ap.add_argument("--exclude-models", type=lambda x: [m for m in x.split(",") if m], default=[])
+    ap.add_argument("--allow-judge-model", action="store_true", help="let the judge model also be a candidate")
     ap.add_argument("--skip-test", action="store_true", help="do not validate on the test split (keeps it untouched)")
     a = ap.parse_args(argv)
     sys.exit(asyncio.run(amain(a)))

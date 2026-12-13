@@ -89,8 +89,8 @@ async def test_a_model_that_fails_the_screen_is_dropped_and_cheaper_ones_are_not
 
 
 async def test_the_anchor_with_failed_scenarios_stops_the_search():
-    syn = Synthetic(PRICES, fail={("draft", "C")})
-    with pytest.raises(OptimizerError, match="failed scenarios"):
+    syn = Synthetic(PRICES, fail={("draft", "A"), ("draft", "B"), ("draft", "C")})
+    with pytest.raises(OptimizerError, match="no model could complete the anchor"):
         await searcher(syn).search()
 
 
@@ -181,3 +181,22 @@ async def test_below_the_bar_a_cheaper_model_that_scores_higher_is_found():
     finally:
         DRAFT_BONUS.update(saved)
     assert res.below_bar and res.best.assignment["draft"] == "A" and res.best.dev.quality == pytest.approx(0.8)
+
+
+async def test_below_the_bar_an_equal_priced_model_is_tried_too():
+    prices = {"P": 1.0, "Q": 1.0}            # same price: strictly-cheaper-only would never try the other one
+    saved = dict(DRAFT_BONUS)
+    DRAFT_BONUS.update({"P": 0.0, "Q": 0.3})
+    try:
+        res = await searcher(Synthetic(prices), bar=0.99, prices=prices).search()
+    finally:
+        DRAFT_BONUS.update(saved)
+    assert res.best.assignment["draft"] == "Q" and res.below_bar
+
+
+async def test_the_anchor_falls_back_to_the_next_strongest_model_when_one_cannot_finish():
+    syn = Synthetic(PRICES, fail={("analyze", "C")})         # C hits a quota wall; B can finish
+    res = await searcher(syn, bar=0.5).search()
+    assert res.anchor.assignment == {s: "B" for s in STEPS}
+    assert any("could not finish the anchor" in n for n in res.notes)
+    assert all(a[s] != "C" for a, _, _ in syn.calls[1:] for s in STEPS)      # the dead model is never retried
