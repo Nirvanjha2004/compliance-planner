@@ -94,6 +94,13 @@ Every wrong answer or failure, with symptom, cause and fix. The write-up (sectio
 - **Why it worked when prompt edits did not:** the draft model now receives the most relevant passages first instead of a noisy set (I-014), and the currency rule is intact because the demotion survives fusion.
 - **Caveats:** one dev run on 17 scenarios (noise about +/-0.05); the reranker was chosen on the same dev scenarios it is scored on, so the test split is the honest check. The first request downloads the reranker (150 MB) unless it is cached.
 
+## I-016 (2026-12-13, Phase 4): one of my gold labels was wrong, and the measuring has four other weaknesses
+- **Found while hand-classifying the 15 judge-related misses of `tuned5`** (full analysis: `docs/improvement-plan.md`).
+- **Wrong label (s15, test split):** claimed the documents state no minimum net worth for an algo provider. Doc 11 p64 clause 15.1.1.4 says "Minimum Networth requirement is Rs. 1 Crore". I had searched "net worth" (two words) and never searched doc 11. The system's answer was right. Not yet corrected in `eval/scenarios.jsonl`; correction is step 1a of the plan.
+- **Audit of the other absence claims** (s02, s13, s14, s16) with spelling variants: they hold.
+- **Other weaknesses:** gold lists miss equivalent pages in docs 11/16 (4 cases); 5 key points bundle two facts so a half-right answer scores zero; citation credit is given for any gold page cited anywhere, even by an unrelated step; run-to-run noise never measured.
+- **Effect on reported numbers:** about 9 of the 21 missed dev key points are measurement problems, so the true quality of the system is probably higher than 0.63; and the test split contains at least one wrong label. Fixes must be recorded as measurement changes, not as progress.
+
 ## Open quality observations
 - Scenario 1 cites the FAQ (09) for rules that the circulars state; FAQ is non-binding. Candidate fix: stricter `select` rule or a retrieval penalty for FAQ chunks.
 - Scenario 2 cites doc 09 for the black-box/research-analyst rule that doc 01 page 5 states.
