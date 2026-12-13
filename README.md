@@ -85,6 +85,7 @@ Typed exceptions per error type; 429/502/504 and connection errors are retried w
 ```bash
 python -m pytest tests -q          # service: parsing, retrieval, cost ledger, limiter, gateway, pipeline, eval scoring
 python -m pytest client/tests -q   # client library
+python tools/loadtest.py            # HTTP load: 30 parallel requests, normal / chaos / budget cases; writes reports/http_load.md
 python tools/loadtest_gateway.py   # 25+ parallel requests against a fake provider; writes reports/gateway_load.md
 ```
 Tests use a fake provider, so they need no API key and cost nothing.

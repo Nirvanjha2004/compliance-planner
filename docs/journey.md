@@ -106,3 +106,6 @@ Built with a pure search class (tested with synthetic scores) and a real evaluat
 
 ## 7. How this file is kept up to date
 After every milestone: add the run to the table in 4.1, add the lesson to 4.2 or 5, add the problem to `docs/incidents.md`, then commit and push.
+
+### 4.10 Docker and the HTTP load test (2026-12-13)
+Built the image and started the container: healthy, one real request answered, an empty scenario rejected with the documented error shape. Wrote `tools/loadtest.py`, which drives the real service over HTTP against the fake provider (so no free-tier quota is used) in three cases: normal, chaos, tight budget. The books balanced in all three. My first chaos assertion was wrong (it ignored the deliberate conservative billing of timed-out calls), which I fixed in the test, not the gateway (I-027). Still open: the first start with an empty index inside the container.

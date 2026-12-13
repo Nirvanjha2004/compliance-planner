@@ -47,8 +47,8 @@ Derived from `SPEC.md`. Tick tasks off as they land. Each phase ends with its ex
 
 ## Phase 6: Client, Docker, load proof
 - [x] `client/` package with tests
-- [ ] Dockerfile, compose, `.env.example`, README
-- [ ] `tools/loadtest.py` with chaos and budget runs
+- [x] Dockerfile, compose, `.env.example` (image builds, container healthy; empty-index first start still to prove, see I-027)
+- [x] `tools/loadtest.py` with chaos and budget runs (reports/http_load.md)
 
 ## Phase 7: Write-up
 - [ ] Incident log, results tables, 2-page PDF, fresh-clone check

@@ -35,6 +35,7 @@ class FakeProvider:
     def __init__(self) -> None:
         self.behaviors: dict[str, Behavior] = {}
         self.log: list[tuple[float, str]] = []           # (time, model) of every accepted request
+        self.served_tokens: dict[str, list[int]] = {}      # model -> [input, output] actually returned in `usage`
         self.violations: dict[str, int] = {}              # requests that exceeded the model's own limits
         self.in_flight = 0
         self.max_in_flight = 0
@@ -84,6 +85,9 @@ class FakeProvider:
             if not self._check_limits(model, b, in_tok + b.out_tokens):
                 return JSONResponse({"error": "provider limit exceeded"}, 429, headers={"retry-after": "0.05"})
             self.log.append((time.monotonic(), model))
+            t = self.served_tokens.setdefault(model, [0, 0])
+            t[0] += in_tok
+            t[1] += b.out_tokens
             reply = "" if fault == "empty" else (b.reply_fn(body) if b.reply_fn else b.reply)
             if kind == "openai":
                 return {"choices": [{"message": {"role": "assistant", "content": reply}}],
