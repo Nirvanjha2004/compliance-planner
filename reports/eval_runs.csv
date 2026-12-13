@@ -6,3 +6,6 @@ tuned1,dev,17,0,0.406,0.000,0.122,0.406,0.00157,312984,440639,0.8,1.0,"{""analyz
 gemini_baseline,dev,17,14,0.115,0.000,0.000,0.115,0.00638,315156,315235,1.0,,"{""analyze"": ""gemini-3.5-flash"", ""select"": ""gemini-3.5-flash"", ""draft"": ""gemini-3.5-flash"", ""verify"": ""gemini-3.5-flash""}"
 gem35lite,dev,17,0,0.481,0.000,0.021,0.481,0.00082,60577,115531,0.8,1.0,"{""analyze"": ""gemini-3.5-lite"", ""select"": ""gemini-3.5-lite"", ""draft"": ""gemini-3.5-lite"", ""verify"": ""gemini-3.5-lite""}"
 tuned2,dev,17,0,0.512,0.017,0.017,0.508,0.00093,58842,115657,0.8,1.0,"{""analyze"": ""gemini-3.5-lite"", ""select"": ""gemini-3.5-lite"", ""draft"": ""gemini-3.5-lite"", ""verify"": ""gemini-3.5-lite""}"
+tuned3,dev,17,1,0.544,0.017,0.033,0.534,0.00090,61968,137828,1.0,1.0,"{""analyze"": ""gemini-3.5-lite"", ""select"": ""gemini-3.5-lite"", ""draft"": ""gemini-3.5-lite"", ""verify"": ""gemini-3.5-lite""}"
+tuned3b,dev,17,0,0.544,0.016,0.046,0.534,0.00092,61780,137828,1.0,1.0,"{""analyze"": ""gemini-3.5-lite"", ""select"": ""gemini-3.5-lite"", ""draft"": ""gemini-3.5-lite"", ""verify"": ""gemini-3.5-lite""}"
+tuned4,dev,17,0,0.510,0.000,0.000,0.510,0.00104,60514,117407,0.8,0.6666666666666666,"{""analyze"": ""gemini-3.5-lite"", ""select"": ""gemini-3.5-lite"", ""draft"": ""gemini-3.5-lite"", ""verify"": ""gemini-3.5-lite""}"

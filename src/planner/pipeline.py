@@ -37,13 +37,14 @@ class PipelineConfig:
     max_selected: int
     chunk_chars: int
     request_timeout_s: float
+    always_top: int = 0   # top-ranked chunks always passed to draft, whatever select chooses
 
     @classmethod
     def load(cls, path: Path | None = None) -> "PipelineConfig":
         raw = yaml.safe_load((path or ROOT / "config" / "app.yaml").read_text(encoding="utf-8"))
         r = raw["retrieval"]
         return cls(raw["steps"], raw["step_params"], r["candidates"], r["snippet_chars"], r["max_selected"],
-                   r["chunk_chars"], float(raw.get("request_timeout_s", 300)))
+                   r["chunk_chars"], float(raw.get("request_timeout_s", 300)), int(r.get("always_top", 0)))
 
 
 @dataclass
@@ -114,6 +115,39 @@ def norm_chunk_id(x) -> str | None:
     return t or None
 
 
+_STOP = frozenset("""a an and are as at be been being but by can could do does for from had has have how if in into is it its may
+must not of on or our shall should so such than that the their then there these they this to under was we were what when
+where which who will with would you your""".split())
+
+
+def _terms(texts: list[str]) -> set[str]:
+    return {w for tx in texts for w in re.findall(r"[a-z0-9]+", tx.lower()) if (len(w) > 2 or w.isdigit()) and w not in _STOP}
+
+
+def best_snippet(text: str, terms: set[str], max_chars: int) -> str:
+    """The sentences/clauses of `text` that share the most words with the question, in original order, within
+    `max_chars`. Shows select the part of a chunk that made search pick it, not just its opening lines."""
+    text = collapse_ws(text)
+    if len(text) <= max_chars or not terms:
+        return text[:max_chars]
+    parts = [p for p in re.split(r"(?<=[.;:])\s+(?=[A-Z0-9(])", text) if p]
+    scored = sorted(range(len(parts)),
+                    key=lambda i: (-len(terms & set(re.findall(r"[a-z0-9]+", parts[i].lower()))), i))
+    keep, used = [], 0
+    for i in scored:
+        if not terms & set(re.findall(r"[a-z0-9]+", parts[i].lower())) and keep:
+            break
+        cost = len(parts[i]) + 3
+        if used + cost > max_chars:
+            if not keep:  # the best sentence alone is too long: cut it rather than show nothing
+                keep.append(i); used = max_chars
+            continue
+        keep.append(i); used += cost
+    keep.sort()
+    out = " … ".join(parts[i] for i in keep)
+    return ("… " if keep and keep[0] != 0 else "") + out[:max_chars]
+
+
 def _str_list(v, limit: int) -> list[str]:
     return [collapse_ws(str(x)) for x in (v if isinstance(v, list) else []) if str(x).strip()][:limit]
 
@@ -181,7 +215,7 @@ class Pipeline:
         trace.candidates = [h.chunk_id for h in hits]
 
         # 3. select
-        chosen = await self._select(scenario, subq, hits, req, trace)
+        chosen = await self._select(scenario, subq, queries, hits, req, trace)
         trace.selected = [c["chunk_id"] for c in chosen]
 
         # 4. draft
@@ -197,12 +231,13 @@ class Pipeline:
         return PlanResponse(plan=plan, not_allowed=not_allowed, open_questions=open_q, usage=usage), trace
 
     # -- select
-    async def _select(self, scenario, subq, hits, req, trace) -> list[dict]:
+    async def _select(self, scenario, subq, queries, hits, req, trace) -> list[dict]:
         top = [h.chunk for h in hits]
+        terms = _terms(subq + queries + [scenario[:400]])
         lines = []
         for c in top:
             lines.append(f"[{c['chunk_id']}] {self._label(c['document'])} status={c['status']} p.{c['page']}: "
-                         f"{collapse_ws(c['text'])[:self.cfg.snippet_chars]}")
+                         f"{best_snippet(c['text'], terms, self.cfg.snippet_chars)}")
         user = ("Sub-questions:\n" + "\n".join(f"- {q}" for q in subq) +
                 f"\n\nCandidate chunks:\n" + "\n".join(lines))
         system = prompts.SELECT_SYSTEM.format(max_chunks=self.cfg.max_selected)
@@ -215,6 +250,9 @@ class Pipeline:
                     ids.append(cid)
         except UpstreamError:
             pass
+        # Select only ADDS to the best search results: measured on dev, the gold page was in the top 10 search hits
+        # for 42 of 47 key points but in only 28 after a lite model chose, so it must not be able to remove them.
+        ids = list(dict.fromkeys([c["chunk_id"] for c in top[:self.cfg.always_top]] + ids))
         if not ids:  # the model gave nothing usable: take the best-ranked chunks
             ids = [c["chunk_id"] for c in top[:self.cfg.max_selected]]
         by_id = {c["chunk_id"]: c for c in top}

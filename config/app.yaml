@@ -11,12 +11,13 @@ step_params:            # max output tokens per step (gpt-oss reasoning tokens c
 retrieval:
   candidates: 24         # chunks shown to the select step
   snippet_chars: 320     # snippet length per candidate in the select prompt
-  max_selected: 10        # chunks given to the draft step in full
+  always_top: 6          # best-ranked chunks always given to draft; select can only add to them
+  max_selected: 12       # chunks given to the draft step in full
   chunk_chars: 1400      # cap on each full chunk
 
 request_timeout_s: 300   # whole-request wall-clock limit
 
 eval:
-  judge_model: gemini-3.1-lite   # a different model family from the drafters, so it does not grade its own work
-  judge_fallbacks: [gemini-3.5-lite]
+  judge_model: gpt-oss-120b      # strongest model that can run the whole eval on the free tier; a different provider from the Gemini drafters
+  judge_fallbacks: []
   judge_budget_usd: 1.0          # judge calls are billed to a separate ledger, not to answer cost

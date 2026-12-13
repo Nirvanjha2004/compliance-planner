@@ -231,3 +231,33 @@ def test_chunk_ids_with_unicode_hyphens_and_brackets_are_normalised():
     assert norm_chunk_id("[CHUNK 05-p11-03]") == "05-p11-03"
     assert norm_chunk_id(" 11-P48-01 ") == "11-p48-01"
     assert norm_chunk_id(None) is None and norm_chunk_id(7) is None
+
+
+def test_best_snippet_shows_the_sentence_that_matches_the_question():
+    from planner.pipeline import _terms, best_snippet
+    text = ("8.4.5. Allotment of Algo ID to Trading Member - Upon processing of the application a unique Algo Id "
+            "will be allotted for the registered strategy as per TAT defined above. " + "Filler sentence about forms. " * 12 +
+            "8.4.6. For orders being sent beyond 10 OPS, members are required to register the algos developed by clients.")
+    terms = _terms(["Is registration needed above the 10 OPS threshold?"])
+    snip = best_snippet(text, terms, 200)
+    assert "10 OPS" in snip and len(snip) <= 200 + 2
+    assert best_snippet("short text", terms, 200) == "short text"
+    assert best_snippet(text, set(), 50) == text[:50]          # no terms: falls back to the opening
+
+
+async def test_select_cannot_remove_the_top_ranked_chunks(make_app):
+    """A select step that picks only the LAST candidate must still leave the top-ranked chunks in the evidence."""
+    def pick_last(body):
+        system, user = body["messages"][0]["content"], body["messages"][1]["content"]
+        if "[step: select]" in system:
+            ids = re.findall(r"^\[([^\]]+)\]", user, re.M)
+            return json.dumps({"selected": [{"id": ids[-1], "reason": "x"}]})
+        return script()(body)
+    fp = FakeProvider()
+    for m in ("small", "big"):
+        fp.set(m, reply_fn=pick_last, overhead_tokens=40, out_tokens=150)
+    pipe, gw, led, _ = make_app(fp)
+    out, trace = await pipe.run(SCENARIO, led.open_request())
+    n = pipe.cfg.always_top
+    assert n > 0 and trace.selected[:n] == trace.candidates[:n]
+    assert trace.candidates[-1] in trace.selected and len(trace.selected) <= pipe.cfg.max_selected
