@@ -1,0 +1,85 @@
+# The journey: how the Compliance Planner was built
+
+A chronological account of what was done, what was measured, what went wrong and why. Companion files:
+`docs/incidents.md` (every problem: symptom, cause, fix), `docs/improvement-plan.md` (the accuracy plan),
+`SPEC.md` (decisions), `PLAN.md` (task status). This file is **updated at every milestone**; the newest entry is at the bottom of each section.
+
+## 0. The task and the working method
+Build a RAG service over 16 SEBI/NSE documents (about 600 pages). Given a business scenario it must return a cited plan, a not-allowed list with the nearest allowed alternative, and open questions where the documents do not settle something; when documents conflict, the rule in force wins. Models must be swappable by config only, an optimizer must pick the cheapest model per step that meets a quality bar, the service must handle 25 parallel requests with exact cost totals, and everything must be measured honestly.
+
+Working method chosen on day one: **phase by phase, each phase gated by a printed metric**, written decisions first (`SPEC.md`), then a task plan (`PLAN.md`), commits and pushes at every phase with the full history kept.
+
+Provider decision: free tiers only. Started Groq-only; Gemini added later by config (section 5).
+
+## 1. Phase 0 and 1: understand the documents, build retrieval (2026-12-12)
+- **Audit:** 16 of 16 files parse, 599 pages, only 2 near-empty pages (0.3%), so no OCR needed.
+- **Precedence registry** (`config/doc_registry.yaml`): which document supersedes or amends which (10 -> 11, 13 -> 14, 08 amends 05/06, 02 overtakes the timelines in 01 and 04, 12 restricts static IP, 09 FAQ is non-binding, 15 rescinds listed circulars). Reading the documents by hand to build this is what later made the "amended" scenarios possible to label.
+- **Index:** page-bounded chunks (1,203), BM25 plus local embeddings (bge-small) fused by reciprocal rank, chunks of superseded documents demoted x0.5.
+- **Gate, 25 hand-labelled queries:**
+
+| mode | recall@5 | recall@8 | recall@15 | MRR | currency acc. |
+|---|---|---|---|---|---|
+| bm25 | 0.83 | 0.90 | 0.98 | 0.77 | 1.00 |
+| dense | 0.71 | 0.79 | 0.91 | 0.69 | 1.00 |
+| hybrid | 0.85 | 0.91 | 0.92 | 0.82 | 0.67 |
+| hybrid + currency demotion | 0.85 | 0.91 | 0.92 | 0.85 | 1.00 |
+
+Hybrid alone picked superseded documents (currency 0.67); the demotion fixed it. Gate (recall@8 >= 0.85, currency >= 0.9) passed.
+
+## 2. Phase 2: the gateway (2026-12-12)
+Every model call goes through one place that owns money and rate limits: an integer micro-dollar ledger (reserve, then settle), a sliding-window limiter (requests, tokens, per day), retries with jittered backoff, timeouts, a fallback chain and a circuit breaker.
+- **Gate on a fake provider** that counts its own limit violations: 25 and 50 parallel requests all completed with **0 violations** and exact totals; a failing primary was covered by fallback; a tight budget was refused with 402 and not overspent.
+- **Problems found by the tests, not by luck:** the ledger overspent a budget because the token estimate ignored chat-template overhead (I-001); the limiter let the provider's own limit be breached because two windows disagreed by milliseconds (I-002).
+
+## 3. Phase 3: the pipeline and API (2026-12-12)
+Steps: analyze (model) -> retrieve (code) -> select (model) -> draft (model) -> verify (code plus model). The model names a chunk id and a quote; the system resolves the document and page and **drops any claim whose quote is not verbatim on the cited page**, turning it into an open question.
+- First real runs on the three assignment scenarios: 6-step cited plans, about $0.0015-0.002 and 5-7 s per answer, every quote verbatim.
+- **Problems:** concurrent searches crashed sqlite (I-003); a good answer was thrown away because the model wrote chunk ids with non-breaking hyphens (I-004); the third request in a row hit the free-tier token limit (I-005).
+
+## 4. Phase 4: measuring honestly (2026-12-12 to now)
+27 scenarios (later 28) written by reading the documents, each with key points and gold (document, page) citations, split dev/test; an independent judge model scores coverage and support. Definitions: accuracy = share of key points covered; hallucination = claims whose quote does not support them; quality = accuracy x (1 - hallucination).
+
+### 4.1 Every dev run, in order (17 dev scenarios)
+| # | label | what changed | accuracy | quality | notes |
+|---|---|---|---|---|---|
+| 1 | baseline | gpt-oss-120b on all steps (Groq) | 0.43 | 0.40 | hallucination 2.3%; 3 of 17 answers had a step silently swapped to a weaker model |
+| 2 | baseline_v2gold | same answers, gold widened to equivalent doc-11 pages | 0.51 | 0.48 | a measurement fix, not progress (I-006) |
+| 3 | tuned1 | new select/draft prompts, 24 candidates | 0.41 | 0.41 | **a drop, but invalid**: 13 of 17 answers had steps swapped to gpt-oss-20b (I-008) |
+| 4 | tuned1_strict | strict mode, no fallback | - | - | all 17 failed: Groq 429 (daily cap, I-009) |
+| 5 | gemini_baseline | gemini-3.5-flash on all steps | 0.11 | 0.11 | only 3 of 17 finished: that model allows 20 requests per day (I-012) |
+| 6 | gem35lite | gemini-3.5-lite on all steps, strict | 0.48 | 0.48 | **first clean baseline**; 0% hallucination; $0.0008 per answer |
+| 7 | tuned2 | draft sees sub-questions; select snippets 320, up to 10 | 0.51 | 0.51 | within noise; covered key points unchanged at 23 (I-013) |
+| 8 | tuned3 | query-aware previews for select; judge changed to gpt-oss-120b | 0.54 | 0.53 | two changes at once, no attribution (I-014) |
+| 9 | tuned4 | select can only add to the top 6 search hits | 0.51 | 0.51 | evidence loss fixed (found-not-selected 12 -> 3) but score did not rise (I-014) |
+| 10 | tuned5 | local reranker (jina turbo) fused with search order | **0.63** | **0.63** | first clear gain; citation recall 0.77, currency 100%, open-question flagging 100% (I-015) |
+| 11 | measure_v2 | **same answers as #10**, corrected yardstick (I-016) | **0.71** | **0.71** | a measurement change only; see 4.3 |
+| 12 | noise_a, noise_b | no change, fresh answers, to measure run-to-run noise | pending | pending | to be filled in |
+
+### 4.2 What each lesson cost us
+- **Silent fallback made a comparison meaningless (#3).** The gateway is built to swap to another model when one is busy, which the assignment requires for serving. Under free-tier limits it quietly rewrote 13 of 17 answers with a weaker model, so a prompt change looked like a regression. Fix: a strict mode for evaluation.
+- **The free tiers shaped everything.** Groq: 8,000 tokens per minute per model and a probable daily token cap, so a 17-scenario run took about 30 minutes and sometimes returned nothing. Mistral: key valid but the free plan was not active on the account (402). Gemini: three models added by config only; limits found by probing (15 requests per minute for the lite models; 5 per minute and **20 per day** for the strongest one, which made it unusable for evaluation).
+- **A hidden-cost bug.** Gemini bills hidden "thinking" tokens in `total_tokens` but not in `completion_tokens`; the ledger would have undercounted spend and could have broken the budget cap. Fixed and unit-tested (I-011).
+- **Prompt edits stalled near 0.5.** Three rounds of prompt and retrieval tuning moved nothing outside noise.
+- **The measurement found the real problem.** Counting how often the gold page survives each stage showed the select model (a lite model reading 320-character previews) was discarding evidence that search had already ranked in the top 10: 42 of 47 key points had their page in the top 10 by search rank, only 28 after select. Making select additive fixed the loss; a local reranker (tested offline on 47 key points first) then put the right pages at the top (gold page in the top 4: 30 of 47 -> 41), and the score moved.
+- **Dev scores are no longer unbiased.** Every change was chosen by looking at dev results. The test split stays untouched until one final run.
+
+### 4.3 The yardstick itself was wrong in places (I-016)
+Reading the 15 judge-related misses by hand showed about 9 of the 21 missed key points were measurement problems: bundled key points scoring zero for a half-right answer (5), correct citations to an equivalent page in another document (4). Worse, **one gold label was wrong**: scenario s15 claimed the documents state no minimum net worth for an algo provider, but doc 11 p64 clause 15.1.1.4 says "Minimum Networth requirement is Rs. 1 Crore"; I had searched "net worth" as two words and missed the document's spelling. All other "the documents do not say" labels were re-checked with spelling variants and held.
+Fixes (step 1 of `docs/improvement-plan.md`): s15 corrected and a verified replacement open-question scenario (s28, appeal route, absent from all 16 documents); 16 bundled key points split into single facts (83 -> 102 key points); a written equivalent-page rule (a citation counts if its page is gold or its quote also appears on a gold page, 60% word 5-gram overlap) applied to every scenario; citation credit now requires the answer item the judge names as stating the point; open-question key points need only the judge's yes (a scoring bug that had demanded citations for "the documents do not say").
+Rescoring the same answers as run #10 with the corrected yardstick gives 0.71 versus 0.63. That is a better reading of the same system, not an improvement of it.
+
+## 5. Mistakes I made along the way (kept on purpose)
+1. Wrote a gold label without searching all spelling variants (s15).
+2. Gold lists listed one document's pages when later documents repeat the rule (cost points in 4 cases).
+3. Changed two things in one run (#8) so the effect cannot be attributed.
+4. Used the word "retrieved" for three different stages, which confused a real question about why the score improved; the stages are: in the 24 candidates (45 of 47), in the top 10 by rank (44), in the top 6 given to the draft model (35 before the reranker, 41 after).
+5. Reported one-run differences of 0.03 as if they meant something before measuring noise.
+
+## 6. Where things stand (2026-12-13)
+- Pipeline, gateway, API, client library and Docker files exist; 97 tests pass; everything is pushed to the private repository.
+- Dev quality 0.71 on the corrected yardstick (0.63 on the old one); hallucination 0%; about $0.001 per answer. Assignment target for the optimizer: 0.8.
+- Remaining misses: about 11 of 21 were real (5 draft not stating the point, 4 evidence given but unused, 2 not selected); plain-plan scenarios are the weakest category.
+- Next: finish the noise measurement, then steps 2-5 of the improvement plan (per-sub-question evidence, draft prompt rewrite, a stronger draft model chosen by the optimizer, optional two-pass drafting), the Phase 5 optimizer, the README load test, the 2-page write-up, and one final run on the untouched test split.
+
+## 7. How this file is kept up to date
+After every milestone: add the run to the table in 4.1, add the lesson to 4.2 or 5, add the problem to `docs/incidents.md`, then commit and push.

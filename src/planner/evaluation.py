@@ -15,6 +15,7 @@ from __future__ import annotations
 
 import asyncio
 import hashlib
+import re
 import json
 import statistics
 import time
@@ -36,7 +37,9 @@ You grade an answer to a regulatory question against required key points.
 For each key point decide whether the answer states it in substance (same facts, not merely related text).
 Partial or vague = false. For a key point about something the documents do NOT settle, it is covered only if \
 the answer explicitly says the documents do not settle it / lists it as an open question.
-Reply with JSON only: {"results": [{"id": "<key point id>", "covered": true|false}]}"""
+For every covered key point also list the ids of the answer items (P1.. plan steps, N1.. not-allowed items) \
+whose own text states it (at least one when covered). Do not list items that merely sit near it.
+Reply with JSON only: {"results": [{"id": "<key point id>", "covered": true|false, "items": ["P2", "N1"]}]}"""
 
 JUDGE_SUPPORT_SYSTEM = """[step: judge_support]
 You are a strict fact-checker. For each numbered item decide whether the quoted text, read literally, supports \
@@ -83,11 +86,11 @@ def render_answer(a: dict) -> str:
     out = ["PLAN:"]
     for i, p in enumerate(a["plan"], 1):
         cites = "; ".join(f"{doc_number(c['document'])} p{c['page']}" for c in p["citations"])
-        out.append(f"{i}. {p['step']} -- {p['why']} [cites: {cites}]")
+        out.append(f"P{i}. {p['step']} -- {p['why']} [cites: {cites}]")
     out.append("NOT ALLOWED:")
-    for n in a["not_allowed"]:
+    for i, n in enumerate(a["not_allowed"], 1):
         cites = "; ".join(f"{doc_number(c['document'])} p{c['page']}" for c in n["citations"])
-        out.append(f"- {n['what']} -> alternative: {n['alternative']} [cites: {cites}]")
+        out.append(f"N{i}. {n['what']} -> alternative: {n['alternative']} [cites: {cites}]")
     out.append("OPEN QUESTIONS:")
     for q in a["open_questions"]:
         out.append(f"- {q['question']} ({q['why_unclear']})")
@@ -108,23 +111,72 @@ def claims_of(a: dict) -> list[dict]:
     return out
 
 
-def score(scn: dict, answer: dict, trace: dict, coverage: dict[str, bool], verdicts: list[str]) -> dict:
-    """Pure scoring from judge outputs (unit-tested)."""
+EQUIV_THRESHOLD = 0.6   # share of a quote's word 5-grams that must also occur on a gold page
+
+
+def _ngrams(text: str, n: int = 5) -> set:
+    w = re.findall(r"[a-z0-9]+", text.lower())
+    return {tuple(w[i:i + n]) for i in range(len(w) - n + 1)}
+
+
+def quote_on_gold_page(quote: str, gold_pages, page_text) -> bool:
+    """Equivalent-page rule: a citation counts as the gold evidence when its quote also appears (at least
+    EQUIV_THRESHOLD of its word 5-grams) on a gold page, e.g. doc 11 repeating a rule that doc 05 states.
+    Applied identically to every scenario in both splits."""
+    q = _ngrams(quote)
+    if not q or page_text is None:
+        return False
+    for gp in gold_pages:
+        txt = page_text(gp)
+        if txt and len(q & _ngrams(txt)) / len(q) >= EQUIV_THRESHOLD:
+            return True
+    return False
+
+
+def item_citations(a: dict) -> dict[str, list[dict]]:
+    out = {f"P{i}": p["citations"] for i, p in enumerate(a["plan"], 1)}
+    out.update({f"N{i}": n["citations"] for i, n in enumerate(a["not_allowed"], 1)})
+    return out
+
+
+def score(scn: dict, answer: dict, trace: dict, coverage: dict, verdicts: list[str], page_text=None) -> dict:
+    """Pure scoring from judge outputs (unit-tested).
+    coverage: key point id -> bool, or (bool, list of item ids the judge says state it).
+    A key point with gold citations is covered when the judge says yes AND an item the judge names as stating it
+    carries an accepted citation (gold page, or a quote that also appears on a gold page). If the judge names no
+    valid item, any citation in the answer may satisfy it (lenient fallback, counted in `lenient`)."""
     pairs = cited_pairs(answer)
-    covered, cite_hits, cite_total = 0, 0, 0
+    by_item = item_citations(answer)
+    all_cites = [c for cs in by_item.values() for c in cs]
+    covered, cite_hits, cite_total, lenient = 0, 0, 0, 0
     kp_results = {}
     for kp in scn["key_points"]:
-        judged = bool(coverage.get(kp["id"], False))
-        gold = {(g["doc"], p) for g in kp["gold_citations"] for p in g["pages"]}
+        raw = coverage.get(kp["id"], False)
+        judged, items = (bool(raw[0]), raw[1]) if isinstance(raw, (tuple, list)) else (bool(raw), None)
+        # an open-question key point is "the documents do not settle this": the judge's yes is enough, and any
+        # context pages listed in gold_citations are not required to be cited
+        gold = (set() if kp["kind"] == "open_question"
+                else {(g["doc"], p) for g in kp["gold_citations"] for p in g["pages"]})
+
+        def accepted(c) -> bool:
+            return (doc_number(c["document"]), c["page"]) in gold or quote_on_gold_page(c["quote"], gold, page_text)
+
+        used_lenient = False
         if gold:
             cite_total += 1
-            hit = bool(gold & pairs)
-            cite_hits += hit
+            any_accepted = any(accepted(c) for c in all_cites)
+            cite_hits += any_accepted
+            named = [i for i in (items or []) if i in by_item]
+            if named:
+                hit = any(accepted(c) for i in named for c in by_item[i])
+            else:
+                hit, used_lenient = any_accepted, judged
         else:
             hit = True
+        lenient += used_lenient
         ok = judged and hit
         covered += ok
-        kp_results[kp["id"]] = {"judged": judged, "cited_gold": hit, "covered": ok}
+        kp_results[kp["id"]] = {"judged": judged, "cited_gold": hit, "covered": ok, "lenient": used_lenient}
     n_claims = len(verdicts)
     unsupported = sum(v == "unsupported" for v in verdicts)
     partial = sum(v == "partial" for v in verdicts)
@@ -139,7 +191,7 @@ def score(scn: dict, answer: dict, trace: dict, coverage: dict[str, bool], verdi
         currency_ok = (not gov or bool(cited_docs & gov)) and not (stale_cited and not (cited_docs & gov))
     flagged_open = len(answer["open_questions"]) > 0
     return {"coverage": cov, "key_points": kp_results, "claims": n_claims, "unsupported": unsupported,
-            "partial": partial, "hallucination_rate": halluc, "dropped_by_pipeline": dropped,
+            "partial": partial, "hallucination_rate": halluc, "lenient": lenient, "dropped_by_pipeline": dropped,
             "quality": cov * (1 - halluc), "citation_recall": (cite_hits / cite_total) if cite_total else None,
             "stale_cited": stale_cited, "currency_ok": currency_ok,
             "open_flag_ok": (flagged_open if scn.get("must_flag_open") else None)}
@@ -210,6 +262,8 @@ class Evaluator:
         self.pipe = pipeline
         self.judge_chain = judge_chain
         self.judge_ledger = judge_ledger
+        files = {doc_number(fn): fn for fn, _ in pipeline.retriever.page_text}
+        self._page_text = lambda gp: pipeline.retriever.page_text.get((files.get(gp[0]), gp[1]))
         self.answers = DiskCache("answers") if use_cache else None
         self.judgements = DiskCache("judge") if use_cache else None
 
@@ -257,8 +311,9 @@ class Evaluator:
         a = rec["answer"]
         kps = "\n".join(f"- {k['id']}: {k['text']}" for k in scn["key_points"])
         cov = await self._judge("judge_coverage", JUDGE_COVERAGE_SYSTEM,
-                                f"Question: {scn['scenario']}\n\nAnswer:\n{render_answer(a)}\n\nKey points:\n{kps}", 700)
-        coverage = {r.get("id"): bool(r.get("covered")) for r in cov.get("results", []) if isinstance(r, dict)}
+                                f"Question: {scn['scenario']}\n\nAnswer:\n{render_answer(a)}\n\nKey points:\n{kps}", 900)
+        coverage = {r.get("id"): (bool(r.get("covered")), r.get("items") if isinstance(r.get("items"), list) else None)
+                    for r in cov.get("results", []) if isinstance(r, dict)}
         claims = claims_of(a)
         verdicts: list[str] = []
         if claims:
@@ -270,7 +325,7 @@ class Evaluator:
                         for i in range(len(claims))]
         assigned = {s: self.pipe.step_models[s].model for s in self.pipe.step_models}
         fb = any(rec["models_used"].get(s) not in (None, assigned[s]) for s in assigned)
-        return {**base, "score": score(scn, a, rec["trace"], coverage, verdicts), "claim_verdicts": verdicts,
+        return {**base, "score": score(scn, a, rec["trace"], coverage, verdicts, self._page_text), "claim_verdicts": verdicts,
                 "fallback_used": fb}
 
     async def run(self, scenarios: list[dict], concurrency: int = 3, progress=print) -> list[dict]:

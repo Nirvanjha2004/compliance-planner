@@ -75,3 +75,66 @@ def test_aggregate_micro_averages_hallucination_and_counts_failures():
     assert abs(a["hallucination_rate"] - 0.25) < 1e-9          # 1 of 4 final claims
     assert abs(a["raw_unsupported_rate"] - 2 / 5) < 1e-9       # (1 unsupported + 1 dropped) / (4 + 1)
     assert abs(a["accuracy"] - 0.5) < 1e-9 and a["fallback_answers"] == 1
+
+
+# ---- step 1 of the improvement plan: stricter, fairer citation credit
+
+def _ans(items):
+    """items: list of (kind, [(doc_file, page, quote)]) -> answer dict; kind 'P' plan or 'N' not_allowed."""
+    plan, na = [], []
+    for kind, cites in items:
+        cs = [{"document": d, "page": p, "quote": q} for d, p, q in cites]
+        (plan if kind == "P" else na).append({"step": "s", "what": "w", "alternative": "a", "why": "y", "citations": cs})
+    return {"plan": plan, "not_allowed": na, "open_questions": []}
+
+
+KP = {"key_points": [{"id": "k1", "kind": "plan", "text": "t", "gold_citations": [{"doc": "03", "pages": [6]}]}],
+      "stale_docs": [], "governing_docs": [], "must_flag_open": False}
+SENT = "It shall be the responsibility of the broker to ensure that only clients who fulfil the eligibility criteria are permitted"
+
+
+def test_credit_requires_the_item_the_judge_names_to_carry_the_gold_citation():
+    a = _ans([("P", [("03_x.pdf", 6, "something unrelated about eligibility of tags")]), ("P", [("11_y.pdf", 2, "other")])])
+    # judge says item P2 states the point, but only P1 cites the gold page -> not credited
+    assert not score(KP, a, {}, {"k1": (True, ["P2"])}, [])["key_points"]["k1"]["covered"]
+    assert score(KP, a, {}, {"k1": (True, ["P1"])}, [])["key_points"]["k1"]["covered"]
+
+
+def test_lenient_fallback_when_the_judge_names_no_item_is_counted():
+    a = _ans([("P", [("03_x.pdf", 6, "q")])])
+    s = score(KP, a, {}, {"k1": (True, None)}, [])
+    assert s["key_points"]["k1"]["covered"] and s["lenient"] == 1
+    assert score(KP, a, {}, {"k1": (True, ["P9"])}, [])["lenient"] == 1      # invalid item id behaves the same
+
+
+def test_equivalent_page_rule_accepts_the_same_sentence_on_another_document():
+    pages = {("03", 6): "Para I.c ... " + SENT + " to use the IBT / STWT / Client API facility. More text."}
+    pt = lambda gp: pages.get(gp)
+    a = _ans([("P", [("11_y.pdf", 46, SENT)])])               # doc 11 page 46, not a gold page
+    assert score(KP, a, {}, {"k1": (True, ["P1"])}, [], pt)["key_points"]["k1"]["covered"]
+    b = _ans([("P", [("11_y.pdf", 46, "Completely different sentence about orders and tags in the market place today")])])
+    assert not score(KP, b, {}, {"k1": (True, ["P1"])}, [], pt)["key_points"]["k1"]["covered"]
+
+
+def test_split_key_points_give_partial_credit():
+    scn = {"key_points": [{"id": "k1a", "kind": "plan", "text": "a", "gold_citations": [{"doc": "03", "pages": [2]}]},
+                          {"id": "k1b", "kind": "plan", "text": "b", "gold_citations": [{"doc": "03", "pages": [2]}]}],
+           "stale_docs": [], "governing_docs": [], "must_flag_open": False}
+    a = _ans([("P", [("03_x.pdf", 2, "q")])])
+    s = score(scn, a, {}, {"k1a": (True, ["P1"]), "k1b": (False, [])}, [])
+    assert s["coverage"] == 0.5
+
+
+def test_key_point_ids_are_unique_inside_each_scenario_and_open_flag_matches():
+    for r in load_scenarios(SCN):
+        ids = [k["id"] for k in r["key_points"]]
+        assert len(ids) == len(set(ids)), r["id"]
+        assert r["must_flag_open"] == any(k["kind"] == "open_question" for k in r["key_points"]), r["id"]
+
+
+def test_open_question_key_point_needs_only_the_judge_even_if_context_pages_are_listed():
+    scn = {"key_points": [{"id": "k1", "kind": "open_question", "text": "t",
+                           "gold_citations": [{"doc": "05", "pages": [4]}]}],
+           "stale_docs": [], "governing_docs": [], "must_flag_open": True}
+    a = {"plan": [], "not_allowed": [], "open_questions": [{"question": "q", "why_unclear": "u"}]}
+    assert score(scn, a, {}, {"k1": (True, None)}, [])["coverage"] == 1.0
