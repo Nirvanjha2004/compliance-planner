@@ -1,0 +1,29 @@
+# Written by `python -m planner.optimize`. The service reads `steps`; the rest is the evidence.
+steps:
+  analyze:
+    model: gemini-3.5-lite
+    fallbacks:
+    - gemini-3.1-lite
+  select:
+    model: gemini-3.5-lite
+    fallbacks: []
+  draft:
+    model: gemini-3.1-lite
+    fallbacks:
+    - gemini-3.5-lite
+  verify:
+    model: gemini-3.5-lite
+    fallbacks:
+    - gemini-3.1-lite
+min_quality: 0.8
+dev_quality: 0.629
+test_quality: null
+cost_per_answer: 0.001048
+baseline_cost_per_answer: 0.00116
+below_bar: true
+budget_exhausted: false
+search_spend_usd: 0.0
+evaluations: 11
+grid_size: 81
+models_config_hash: 8b5a2ec11ee87b7d
+generated_at: '2026-12-13T12:56:16+00:00'

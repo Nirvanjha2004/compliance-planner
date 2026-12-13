@@ -38,15 +38,15 @@ Derived from `SPEC.md`. Tick tasks off as they land. Each phase ends with its ex
 - [x] Gate: 100% schema-valid, every citation verbatim on its real page, clean 402/422/502
 
 ## Phase 4: Evaluation harness
-- [ ] 20+ scenarios (dev/test split) with gold citations
-- [ ] Metrics, judge, runner, baseline report
+- [x] 20+ scenarios (dev/test split) with gold citations (28 scenarios, 102 key points)
+- [x] Metrics, judge, runner, baseline report (see docs/journey.md, reports/eval_*.json)
 
 ## Phase 5: Optimizer
-- [ ] Step cache, screening, coordinate descent, budget guard
-- [ ] `selected.yaml`, `optimize.csv`, tests with the fake provider
+- [x] Step cache, screening, coordinate descent, budget guard
+- [x] `selected.yaml`, `optimize.csv`, tests with the fake provider (first real run: I-026; test-split validation still to run once)
 
 ## Phase 6: Client, Docker, load proof
-- [ ] `client/` package with tests
+- [x] `client/` package with tests
 - [ ] Dockerfile, compose, `.env.example`, README
 - [ ] `tools/loadtest.py` with chaos and budget runs
 

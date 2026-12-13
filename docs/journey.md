@@ -84,6 +84,9 @@ Before trying a stronger draft model I classified the 22 lost key points. For 13
 ### 4.8 Neighbour expansion built, measured, switched off (I-023, I-024)
 Offline check: 8 of the 13 unseen fact chunks sit next to chunks the draft already gets. Built it; one dev run: 6 key points gained (the predicted ones), 7 lost elsewhere, mean 0.675 against 0.712. The right evidence now reaches the lite draft model but it does not use more evidence reliably. Switched off; the optimizer will try it together with a stronger draft model.
 
+### 4.9 The optimizer (Phase 5, I-026)
+Built with a pure search class (tested with synthetic scores) and a real evaluator. Real run: 11 of 81 combinations, $0.10 of $5, best draft on `gemini-3.1-lite` at -9% cost and equal quality, below the 0.8 bar. Real models exposed two bugs the fake provider could not. The honest finding is again noise: one run on 17 scenarios cannot rank combinations that differ by under about 0.05.
+
 ## 5. Mistakes I made along the way (kept on purpose)
 1. Wrote a gold label without searching all spelling variants (s15).
 2. Gold lists listed one document's pages when later documents repeat the rule (cost points in 4 cases).
@@ -92,7 +95,8 @@ Offline check: 8 of the 13 unseen fact chunks sit next to chunks the draft alrea
 5. Changed three things in the step 3 prompt run again, so a bad result could not be attributed (I-019).
 6. Told the user the Groq daily window had reset after seeing only the request counter, not the token counter (the daily token cap is a separate limit).
 7. Measured retrieval by gold *page* instead of by the *chunk* that holds the fact, and concluded retrieval was at its ceiling (I-021).
-8. Reported one-run differences of 0.03 as if they meant something before measuring noise.
+8. Wrote a preflight ping with 16 output tokens; reasoning models spend those thinking, so two valid models were excluded (I-026).
+9. Reported one-run differences of 0.03 as if they meant something before measuring noise.
 
 ## 6. Where things stand (2026-12-13)
 - Pipeline, gateway, API, client library and Docker files exist; 97 tests pass; everything is pushed to the private repository.

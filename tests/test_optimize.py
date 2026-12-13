@@ -200,3 +200,16 @@ async def test_the_anchor_falls_back_to_the_next_strongest_model_when_one_cannot
     assert res.anchor.assignment == {s: "B" for s in STEPS}
     assert any("could not finish the anchor" in n for n in res.notes)
     assert all(a[s] != "C" for a, _, _ in syn.calls[1:] for s in STEPS)      # the dead model is never retried
+
+
+async def test_fallbacks_are_the_models_close_to_the_best_even_when_the_bar_is_unreachable():
+    res = await searcher(Synthetic(PRICES), bar=0.99).search()       # unreachable bar
+    # models other than the chosen one that scored within the margin of the best on that step
+    assert res.fallbacks["analyze"] and set(res.fallbacks["analyze"]) <= {"A", "B", "C"} - {res.best.assignment["analyze"]}
+
+
+async def test_pass_two_does_not_repeat_evaluations_already_done_against_the_same_best():
+    syn = Synthetic(PRICES)
+    await searcher(syn, max_passes=3).search()
+    screens = [(tuple(sorted(a.items())), stage) for a, stage, _ in syn.calls if stage == "screen"]
+    assert len(screens) == len(set(screens))

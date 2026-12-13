@@ -48,7 +48,25 @@ How each number is measured (an independent judge model, configured in `config/a
 
 ## Optimize
 
-`python -m planner.optimize --eval eval/scenarios.jsonl --min-quality 0.8 --budget-usd 5` picks the cheapest model per step meeting the quality bar and writes `config/selected.yaml` and `reports/optimize.csv` (status: see `PLAN.md`).
+```
+python -m planner.optimize --eval eval/scenarios.jsonl --min-quality 0.8 --budget-usd 5
+```
+
+Picks the cheapest model per step that meets the quality bar and writes `config/selected.yaml` (read by the service at start-up) and `reports/optimize.csv` (one row per evaluation). Quality is the eval's quality (key-point coverage x (1 - hallucination rate), see "Evaluation").
+
+How it searches (the full grid is `models ** steps`, so it does not try them all):
+1. **Preflight**: pings each configured model; drops dead ones and ones whose daily request cap is too small; the judge model is never a candidate (it would grade its own work and shares its quota).
+2. **Anchor**: all steps on the strongest model (by price; falls back to the next one if a quota error stops it). If it is below the bar the search still runs, trying every other model per step, and the result is flagged `below_bar: true`.
+3. **Step cache**: an LLM step is cached on (step, model, input), so changing only the draft model re-uses analyze and select replies; cached steps' cost is replayed so cost per answer stays honest.
+4. **Coordinate descent, costliest step first**: each candidate is screened on 6 scenarios (spread over the categories) and only survivors get a full dev evaluation. Unless the bar is missed, a model that fails the screen stops the search for cheaper ones on that step.
+5. **Budget guard**: answers and judge calls are billed to two ledgers whose caps add up to `--budget-usd`; an evaluation that the observed spend says cannot finish is not started (`budget_exhausted: true`).
+6. **Validation**: the winner is re-run on the test split and reported next to its dev score. `--skip-test` keeps the test split untouched while you experiment.
+
+Useful flags: `--models a,b,c` / `--exclude-models x` (restrict the search; free-tier Groq models cannot sustain the draft step), `--limit N` (fewer dev scenarios for a trial), `--max-passes`, `--concurrency`.
+
+Exit code: 0 = bar met, 2 = best found is below the bar (the file is still written), 3 = no model could finish an evaluation (quota).
+
+Quotas decide what is feasible on free tiers: see `docs/incidents.md` (I-017, I-026) before a long run. The step cache and the eval caches live in `data/cache/` (git-ignored); delete the folder to force fresh calls.
 
 ## Python client
 

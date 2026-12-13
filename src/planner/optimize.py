@@ -239,6 +239,8 @@ class Searcher:
                         continue
                     is_cheaper = m in cheaper
                     a = {**best.assignment, step: m}
+                    if (tuple(a[x] for x in self.steps), "screen", False) in self.seen:
+                        continue      # already tried against this same best: nothing new to learn
                     so = await self._run(a, self.screen, "screen")
                     if so is None:
                         break
@@ -295,7 +297,8 @@ class Searcher:
                 r["decision"] = "best"
 
         fallbacks = {s: sorted((m for m, q in self.quality_of[s].items()
-                                if m != best.assignment[s] and q >= self.bar - MARGIN and m not in self.dead),
+                                if m != best.assignment[s] and q >= min(self.bar, best.dev.quality) - MARGIN
+                                and m not in self.dead),
                                key=lambda m: (self.prices[m], m)) for s in self.steps}
         return SearchResult(best, anchor, test, self.rows, not best.feasible(self.bar), self.exhausted,
                             len(self.models) ** len(self.steps), self.evaluations, self.spent(), fallbacks, self.notes)
