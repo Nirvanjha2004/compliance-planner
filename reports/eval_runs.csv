@@ -25,3 +25,4 @@ extract_d35 (INVALID: failures),dev,17,1,0.642,0.020,0.020,0.638,0.00224,44687,7
 extract_d3flash (INVALID: failures),dev,17,17,0.000,0.000,0.000,0.000,nan,,,,,"{""analyze"": ""gemini-3.5-lite"", ""extract"": ""gemini-3.1-lite"", ""draft"": ""gemini-3-flash"", ""verify"": ""gemini-3.5-lite""}"
 extract_d3flash,dev,17,0,0.724,0.000,0.008,0.724,0.00583,57343,70422,1.0,1.0,"{""analyze"": ""gemini-3.5-lite"", ""extract"": ""gemini-3.1-lite"", ""draft"": ""gemini-3-flash"", ""verify"": ""gemini-3.5-lite""}"
 extract_d3flash_b (INVALID: failures),dev,17,12,0.215,0.000,0.000,0.215,0.00482,17891,49922,1.0,,"{""analyze"": ""gemini-3.5-lite"", ""extract"": ""gemini-3.1-lite"", ""draft"": ""gemini-3-flash"", ""verify"": ""gemini-3.5-lite""}"
+extractB_d3flash,dev,17,0,0.713,0.000,0.000,0.713,0.00658,14984,69437,1.0,1.0,"{""analyze"": ""gemini-3.5-lite"", ""extract"": ""gemini-3.1-lite"", ""draft"": ""gemini-3-flash"", ""verify"": ""gemini-3.5-lite""}"

@@ -242,6 +242,14 @@ Every wrong answer or failure, with symptom, cause and fix. The write-up (sectio
 - **Tooling added:** `run_eval.py --answers-only` (generate and cache answers, judge later), `--fresh-answers` (new sample, judge cache kept), `--step-cache` (replay analyze/extract when only the draft changes, so draft variants are compared on identical evidence); judge-safe parallel step costs in `Pipeline._llm_json`.
 - **Status:** best dev quality on the corrected gold is 0.751 (single run), not yet 0.8. The next experiments need strong-model quota: variant B, a second sample for noise, then one test run.
 
+## I-030 (2026-12-13): measuring extraction on its own; the remaining misses are retrieval, and neighbour expansion fixes part of it
+- **Draft variant B measured** (new Gemini key; analyze/extract replayed from the step cache, so only the draft differed): dev **0.713** vs 0.751 for the kept prompt. Not adopted (`docs/experiments/draft_facts_prompt_B_untested.txt`, header updated). Between these two runs on identical evidence, 13 of 60 key points flipped: one run cannot resolve differences below about 0.05.
+- **New tool `tools/fact_recall.py`:** runs analyze -> retrieve -> extract only, then asks the judge which (non-open-question) key points the extracted facts state. This is the ceiling the draft can reach, measured without spending strong-model calls. `Pipeline.facts_only()` added; `run()` now shares `_analyze_and_retrieve()` with it.
+- **Extraction settings (dev, 57 key points):** batch 8 / `gemini-3.1-lite` 0.789; batch 4 / 3.1-lite 0.754; batch 8 / `gemini-3.5-lite` 0.772; batch 4 / 3.5-lite 0.789. No setting helps: all within noise.
+- **Why:** the key points missed in all four settings (s03 due diligence, s20 "99999" tag, s21 T+30 and T+10) are in chunks that were **not among the 32 candidates**. For s21 the T+30 chunks were candidates in an earlier run but not in this one: the analyze step's search queries differ from run to run, so retrieval varies. Their neighbouring chunks (11-p64-01/02, 05-p4-01, 11-p45-02) usually are candidates.
+- **Neighbour expansion before extraction (`_extract_inputs`, `expand_neighbours: 1`, cap 64 chunks):** fact recall **0.842** (48/57) vs 0.754-0.789. Unlike I-024 (where neighbours overloaded the lite draft model), each extract call still reads only 8 chunks, so more chunks cost calls, not attention. Raising the 40-fact cap to 70 changed nothing (48/57). Kept on in `config/app.yaml`. End-to-end effect not yet measured; ±2 neighbours could not be judged.
+- **Quota again:** the new Groq organization's judge cap (200,000 tokens/day) was used up by two full dev evaluations and five fact-recall runs.
+
 ## Open quality observations
 - Scenario 1 cites the FAQ (09) for rules that the circulars state; FAQ is non-binding. Candidate fix: stricter `select` rule or a retrieval penalty for FAQ chunks.
 - Scenario 2 cites doc 09 for the black-box/research-analyst rule that doc 01 page 5 states.

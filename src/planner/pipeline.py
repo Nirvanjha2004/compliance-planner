@@ -240,30 +240,11 @@ class Pipeline:
     async def run(self, scenario: str, req: RequestLedger) -> tuple[PlanResponse, Trace]:
         t0 = time.monotonic()
         trace = Trace()
-
-        # 1. analyze
-        try:
-            analysis = await self._llm_json("analyze", prompts.ANALYZE_SYSTEM,
-                                            f"<scenario>\n{scenario}\n</scenario>", req, trace)
-        except UpstreamError:
-            analysis = {}  # fall back to searching with the scenario itself
-        queries = _str_list(analysis.get("search_queries"), 6)
-        subq = _str_list(analysis.get("sub_questions"), 5) or [scenario[:300]]
-        trace.analysis = {"actors": _str_list(analysis.get("actors"), 5), "sub_questions": subq, "queries": queries}
-
-        # 2. retrieve (CPU work: keep it off the event loop)
-        hits = await asyncio.to_thread(self.retriever.search, queries + subq + [scenario[:400]],
-                                       self.cfg.candidates)
-        if self.cfg.rerank and len(hits) > 1:
-            order = await asyncio.to_thread(self.reranker.rerank, scenario[:400] + " " + " ".join(subq),
-                                            [h.chunk for h in hits])
-            rank = {c["chunk_id"]: i for i, c in enumerate(order)}
-            hits = sorted(hits, key=lambda h: rank[h.chunk_id])
-        trace.candidates = [h.chunk_id for h in hits]
+        subq, queries, hits = await self._analyze_and_retrieve(scenario, req, trace)
 
         if "extract" in self.cfg.steps:
             # 3+4 (extract mode): read every candidate in batches, pull out verified facts, draft from the facts
-            facts = await self._extract(scenario, subq, [h.chunk for h in hits], req, trace)
+            facts = await self._extract(scenario, subq, self._extract_inputs(hits, trace), req, trace)
             chosen = list({f["chunk"]["chunk_id"]: f["chunk"] for f in facts}.values())
             trace.selected = [c["chunk_id"] for c in chosen]
             draft = await self._llm_json("draft", prompts.DRAFT_FACTS_SYSTEM, self._facts_prompt(scenario, subq, facts),
@@ -290,6 +271,48 @@ class Pipeline:
             latency_ms=int((time.monotonic() - t0) * 1000),
             models=[ModelUse(step=s, model=trace.steps_model[s]) for s in self.cfg.steps if s in trace.steps_model])
         return PlanResponse(plan=plan, not_allowed=not_allowed, open_questions=open_q, usage=usage), trace
+
+    async def _analyze_and_retrieve(self, scenario: str, req: RequestLedger, trace: Trace):
+        # 1. analyze
+        try:
+            analysis = await self._llm_json("analyze", prompts.ANALYZE_SYSTEM,
+                                            f"<scenario>\n{scenario}\n</scenario>", req, trace)
+        except UpstreamError:
+            analysis = {}  # fall back to searching with the scenario itself
+        queries = _str_list(analysis.get("search_queries"), 6)
+        subq = _str_list(analysis.get("sub_questions"), 5) or [scenario[:300]]
+        trace.analysis = {"actors": _str_list(analysis.get("actors"), 5), "sub_questions": subq, "queries": queries}
+
+        # 2. retrieve (CPU work: keep it off the event loop)
+        hits = await asyncio.to_thread(self.retriever.search, queries + subq + [scenario[:400]],
+                                       self.cfg.candidates)
+        if self.cfg.rerank and len(hits) > 1:
+            order = await asyncio.to_thread(self.reranker.rerank, scenario[:400] + " " + " ".join(subq),
+                                            [h.chunk for h in hits])
+            rank = {c["chunk_id"]: i for i, c in enumerate(order)}
+            hits = sorted(hits, key=lambda h: rank[h.chunk_id])
+        trace.candidates = [h.chunk_id for h in hits]
+        return subq, queries, hits
+
+    async def facts_only(self, scenario: str, req: RequestLedger) -> tuple[list[dict], Trace]:
+        """Analyze, retrieve and extract, without drafting: used to measure extraction recall on its own."""
+        trace = Trace()
+        subq, _, hits = await self._analyze_and_retrieve(scenario, req, trace)
+        return await self._extract(scenario, subq, self._extract_inputs(hits, trace), req, trace), trace
+
+    def _extract_inputs(self, hits, trace: Trace) -> list[dict]:
+        """Candidates in rank order, then (if expand_neighbours > 0) the chunks next to them in the same document:
+        the fact a question needs is often in the neighbour of a chunk that ranked well (I-023, I-029)."""
+        chunks = [h.chunk for h in hits]
+        if self.cfg.expand_neighbours > 0:
+            have = {c["chunk_id"] for c in chunks}
+            for c in list(chunks):
+                for nb in self.retriever.neighbours(c["chunk_id"], self.cfg.expand_neighbours):
+                    if nb["chunk_id"] not in have and len(chunks) < self.cfg.max_total_chunks:
+                        have.add(nb["chunk_id"])
+                        chunks.append(nb)
+                        trace.expanded.append(nb["chunk_id"])
+        return chunks
 
     # -- select
     async def _select(self, scenario, subq, queries, hits, req, trace) -> list[dict]:

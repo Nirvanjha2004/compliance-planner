@@ -1,5 +1,5 @@
-# Draft prompt variant B (I-029): 'answers' scratch section + rule for rule-and-exception. Built, NOT measured:
-# the strong Gemini models hit their 20 requests/day free cap before it could run.
+# Draft prompt variant B (I-029): 'answers' scratch section + rule for rule-and-exception. Measured later in I-029 (run extractB_d3flash):
+# dev 0.713 vs 0.751 for the kept prompt on identical evidence (step cache). Not adopted.
 
 DRAFT_FACTS_SYSTEM = """[step: draft]
 You are a compliance-planning assistant for Indian algorithmic-trading regulation. You get a business scenario, \

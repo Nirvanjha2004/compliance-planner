@@ -117,3 +117,5 @@ Ran the 11 untouched scenarios once: quality 0.567, hallucination 0, cost $0.001
 
 ### 4.12 Pushing toward 0.8 (2026-12-13, I-029)
 Read the test losses: most were facts never shown to the draft or shown and dropped. Built extract mode (read all 32 candidates in full, verified facts, draft cites fact ids). With the lite draft model the evidence improved but the draft could not use it; with gemini-3-flash the dev score was 0.724 (0.751 after a documented gold-citation fix that also lifts the old system to 0.72-0.73). So the real gain is small. Strong Gemini models allow only 20 requests a day on the free tier, which stopped further measurement. Lesson: a big-looking per-scenario gain can shrink to noise once old runs are scored on the same yardstick, so re-score before claiming.
+
+I-030: built a tool that measures extraction alone (no draft). It showed the remaining misses are mostly chunks never retrieved; adding each candidate's neighbours before extraction lifted fact recall from 0.79 to 0.84. A prompt variant that looked sensible (B) scored lower and was dropped.
