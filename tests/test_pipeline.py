@@ -75,6 +75,7 @@ def make_app(retriever):
         led = Ledger(s.total_budget_usd, s.max_cost_per_request_usd)
         gw = Gateway({m.id: m for m in models}, s, led, hx.AsyncClient(transport=hx.ASGITransport(app=fake.app)))
         cfg = PipelineConfig.load()
+        cfg.rerank = False   # unit tests must not need the reranker model
         pipe = Pipeline(gw, retriever, Registry.load(), cfg, load_step_models(gw, cfg.steps, ROOT / "nope.yaml"))
         return pipe, gw, led, AppState(s, led, gw, pipe, 60.0)
     return _make
@@ -261,3 +262,15 @@ async def test_select_cannot_remove_the_top_ranked_chunks(make_app):
     n = pipe.cfg.always_top
     assert n > 0 and trace.selected[:n] == trace.candidates[:n]
     assert trace.candidates[-1] in trace.selected and len(trace.selected) <= pipe.cfg.max_selected
+
+
+def test_fuse_blends_search_and_reranker_orders_and_keeps_the_superseded_demotion():
+    from planner.rerank import fuse
+    chunks = [{"chunk_id": f"c{i}", "status": "in_force"} for i in range(4)]
+    # the reranker loves c3 (last by search): fused order must lift it above c1 and c2 but keep c0 competitive
+    out = [c["chunk_id"] for c in fuse(chunks, [0.1, 0.0, 0.0, 9.0])]
+    assert out.index("c3") < out.index("c1") and out.index("c3") < out.index("c2")
+    # a superseded chunk the reranker likes still drops below an equally ranked in-force one
+    chunks = [{"chunk_id": "old", "status": "superseded"}, {"chunk_id": "new", "status": "in_force"}]
+    assert [c["chunk_id"] for c in fuse(chunks, [5.0, 5.0])][0] == "new"
+    assert fuse(chunks[:1], [1.0]) == chunks[:1]

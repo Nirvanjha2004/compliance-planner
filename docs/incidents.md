@@ -86,6 +86,14 @@ Every wrong answer or failure, with symptom, cause and fix. The write-up (sectio
 - **Where the points are lost now:** 9 judge-accepted answers cite a page outside the gold; 9 cite a gold page but do not state the point; 4 selected but unused. The evidence now reaches the draft step, so the bottleneck is the **draft model** (lite tier) writing and citing the answer.
 - **Caveat:** 17 scenarios; differences of +/-0.05 between runs are within noise. Next step is model choice per step (Phase 5), starting with a stronger draft model.
 
+## I-015 (2026-12-13, Phase 4): a local reranker was the first change that clearly moved the score (0.51 -> 0.63)
+- **Idea (from the user's question "can we simply use a reranker?"):** the select model sees only a preview of each candidate; a cross-encoder reads the question and the whole passage together, runs locally, and costs no tokens.
+- **Offline test before wiring it in** (47 key points with gold pages, 24 stored candidates per scenario, no model calls): gold page in the top 4 / 6 / 8 / 10 / 12 passages: current search order 30 / 35 / 40 / 44 / 44; MiniLM-L6 38 / 40 / 41 / 43 / 44; **jina-reranker-v1-turbo-en 41 / 41 / 42 / 44 / 44**; bge-reranker-v2-m3-int8 39 / 41 / 43 / 43 / 44. The reranker does not find pages search missed (top 10-12 equal); it puts the right ones first. Query = scenario plus the analyze step's sub-questions, clearly better than the scenario alone (jina top 4: 35 vs 41).
+- **Built:** `src/planner/rerank.py` (local, thread-safe, fastembed). Its order is fused with the search order by reciprocal rank and chunks of superseded documents keep their x0.5 demotion, because a cross-encoder does not know which document is current. `rerank: true` in `config/app.yaml`; unit tests disable it so they need no model download, plus a test of the fusion and the demotion.
+- **Result `tuned5` (dev, `gemini-3.5-lite` on all steps, strict, judge `gpt-oss-120b`):** accuracy **0.63** (was 0.51), quality **0.63**, hallucination 0%, citation recall 0.77 (was 0.65), currency 100% (was 80%), open-question flagging 100% (was 67%), cost $0.0010 per answer. Covered key points 23 -> 28 of 49. Not-allowed 0.83, amended 0.61, open-question 0.67, plain plans 0.45.
+- **Why it worked when prompt edits did not:** the draft model now receives the most relevant passages first instead of a noisy set (I-014), and the currency rule is intact because the demotion survives fusion.
+- **Caveats:** one dev run on 17 scenarios (noise about +/-0.05); the reranker was chosen on the same dev scenarios it is scored on, so the test split is the honest check. The first request downloads the reranker (150 MB) unless it is cached.
+
 ## Open quality observations
 - Scenario 1 cites the FAQ (09) for rules that the circulars state; FAQ is non-binding. Candidate fix: stricter `select` rule or a retrieval penalty for FAQ chunks.
 - Scenario 2 cites doc 09 for the black-box/research-analyst rule that doc 01 page 5 states.

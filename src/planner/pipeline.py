@@ -21,6 +21,7 @@ from .errors import BudgetExceeded, PlannerError, UpstreamError
 from .gateway import Gateway
 from .parsing import doc_number
 from .registry import Registry
+from .rerank import Reranker
 from .retrieval import Retriever
 from .schemas import Citation, ModelUse, NotAllowed, OpenQuestion, PlanResponse, PlanStep, Usage
 from .textnorm import clean, collapse_ws, quote_in_text
@@ -38,13 +39,15 @@ class PipelineConfig:
     chunk_chars: int
     request_timeout_s: float
     always_top: int = 0   # top-ranked chunks always passed to draft, whatever select chooses
+    rerank: bool = False  # reorder the candidates with a local cross-encoder before select
 
     @classmethod
     def load(cls, path: Path | None = None) -> "PipelineConfig":
         raw = yaml.safe_load((path or ROOT / "config" / "app.yaml").read_text(encoding="utf-8"))
         r = raw["retrieval"]
         return cls(raw["steps"], raw["step_params"], r["candidates"], r["snippet_chars"], r["max_selected"],
-                   r["chunk_chars"], float(raw.get("request_timeout_s", 300)), int(r.get("always_top", 0)))
+                   r["chunk_chars"], float(raw.get("request_timeout_s", 300)), int(r.get("always_top", 0)),
+                   bool(r.get("rerank", False)))
 
 
 @dataclass
@@ -171,6 +174,7 @@ class Pipeline:
     def __init__(self, gateway: Gateway, retriever: Retriever, registry: Registry, cfg: PipelineConfig,
                  step_models: dict[str, StepModel]):
         self.gw, self.retriever, self.registry, self.cfg, self.step_models = gateway, retriever, registry, cfg, step_models
+        self.reranker = Reranker()  # loads its model on first use, only when cfg.rerank is on
 
     # -- one LLM step with JSON output and a single repair attempt
     async def _llm_json(self, step: str, system: str, user: str, req: RequestLedger, trace: Trace) -> dict:
@@ -212,6 +216,11 @@ class Pipeline:
         # 2. retrieve (CPU work: keep it off the event loop)
         hits = await asyncio.to_thread(self.retriever.search, queries + subq + [scenario[:400]],
                                        self.cfg.candidates)
+        if self.cfg.rerank and len(hits) > 1:
+            order = await asyncio.to_thread(self.reranker.rerank, scenario[:400] + " " + " ".join(subq),
+                                            [h.chunk for h in hits])
+            rank = {c["chunk_id"]: i for i, c in enumerate(order)}
+            hits = sorted(hits, key=lambda h: rank[h.chunk_id])
         trace.candidates = [h.chunk_id for h in hits]
 
         # 3. select

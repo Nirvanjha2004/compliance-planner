@@ -11,6 +11,7 @@ step_params:            # max output tokens per step (gpt-oss reasoning tokens c
 retrieval:
   candidates: 24         # chunks shown to the select step
   snippet_chars: 320     # snippet length per candidate in the select prompt
+  rerank: true           # local cross-encoder (jina-reranker-v1-turbo-en) reorders candidates before select
   always_top: 6          # best-ranked chunks always given to draft; select can only add to them
   max_selected: 12       # chunks given to the draft step in full
   chunk_chars: 1400      # cap on each full chunk
