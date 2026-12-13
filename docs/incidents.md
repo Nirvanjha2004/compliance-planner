@@ -140,6 +140,24 @@ Every wrong answer or failure, with symptom, cause and fix. The write-up (sectio
 - **Decision:** off by default. The next lever is model capability (step 4: a stronger draft model chosen by the optimizer), which is also what the assignment's `optimize` command is for.
 - **Groq note:** the judge ran out of its 200,000 tokens per day cap three times today; the cap is per organization, so a new key from the same account did not help and one from another account did. The judge's budget per full dev run is about half of one day's cap.
 
+## I-021 (2026-12-13, Phase 4): the "gold page present" metric hid chunk-level retrieval misses; retrieval is NOT at its ceiling (corrects I-018 and the funnel table)
+- **Question asked:** of the 22 key points still lost in the 71% run (`measure_v2`; 57 key points with gold pages, 35 covered), was the sentence that states the fact actually in front of the draft model?
+- **Method (offline, no quota):** for each lost key point, find the chunk on the gold page(s) whose sentences best match the key point's words, and check where that chunk ranked among the 24 candidates and whether it was selected. Script: kept in the scratchpad; heuristic = share of the key point's content words found in the best sentence.
+- **Finding:** earlier I counted success when *any chunk of the gold page* was shown (55 of 57). A page holds several chunks and the shown one is often not the one with the fact.
+
+| What happened to the chunk holding the fact | Lost key points |
+|---|---|
+| Not among the 24 candidates at all | 8 |
+| Candidate at rank 12-22, not selected | 5 |
+| **Never reached the draft model** | **13 of 22** |
+| Shown to the draft model, not stated | 8 (+1 stated but citation not accepted) |
+
+  10 of the 13 are strong matches (best-sentence overlap 0.7-1.0, e.g. s01 "API key tied to a static IP", s03 "algo providers are not regulated by SEBI"); 3 are weak matches.
+- **What this corrects:** I told the user retrieval was at its ceiling (I-018, step 2 test) and that points were lost in the draft step. Both claims were based on a page-level measure. At chunk level about 60% of the remaining losses are retrieval/selection and about 40% are the draft step. The failed fixes (prompt rewrite, second pass) therefore could not have worked on most of what was missing.
+- **Why the reranker still helped:** it put right chunks first; but it only orders what search found, and search missed 8 fact-bearing chunks entirely (only 24 candidates).
+- **Next experiment (offline first):** for the 22 lost points, test where the fact-bearing chunk lands with 40 and 60 candidates and a rerank over all of them; then raise `always_top` / `max_selected`. Chunk-level recall becomes the retrieval metric.
+- **Limits:** keyword-overlap heuristic, one run, dev only; treat 13/22 as approximate (10 strong).
+
 ## Open quality observations
 - Scenario 1 cites the FAQ (09) for rules that the circulars state; FAQ is non-binding. Candidate fix: stricter `select` rule or a retrieval penalty for FAQ chunks.
 - Scenario 2 cites doc 09 for the black-box/research-analyst rule that doc 01 page 5 states.
