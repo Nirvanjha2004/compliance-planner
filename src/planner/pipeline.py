@@ -179,6 +179,7 @@ class Trace:
     repairs: int = 0
     facts: list[dict] = field(default_factory=list)   # extract mode: verified facts given to draft
     facts_dropped: int = 0                              # extract mode: facts whose quote was not verbatim
+    empty_plan_retries: int = 0                         # extract mode: draft came back with no plan/not_allowed although facts existed (I-032)
     steps_model: dict[str, str] = field(default_factory=dict)
 
 
@@ -249,6 +250,12 @@ class Pipeline:
             trace.selected = [c["chunk_id"] for c in chosen]
             draft = await self._llm_json("draft", prompts.DRAFT_FACTS_SYSTEM, self._facts_prompt(scenario, subq, facts),
                                          req, trace)
+            if facts and not self._has_content(draft):
+                # the model turned everything into open questions although facts exist (I-032): ask once more
+                trace.empty_plan_retries += 1
+                draft = await self._llm_json("draft", prompts.DRAFT_FACTS_SYSTEM,
+                                             self._facts_prompt(scenario, subq, facts) + prompts.EMPTY_PLAN_REMINDER,
+                                             req, trace)
             draft = self._facts_to_evidence(draft, facts)
         else:
             # 3. select
@@ -407,6 +414,10 @@ class Pipeline:
         asked = "\n".join(f"- {q}" for q in subq)
         return (f"<scenario>\n{scenario}\n</scenario>\n\nQuestions to answer:\n{asked}\n\nDocument status:\n"
                 + "\n".join(status_lines) + "\n\nFacts:\n" + ("\n".join(lines) if lines else "(none found)"))
+
+    @staticmethod
+    def _has_content(draft: dict) -> bool:
+        return any(isinstance(draft.get(k), list) and draft.get(k) for k in ("plan", "not_allowed"))
 
     @staticmethod
     def _facts_to_evidence(draft: dict, facts: list[dict]) -> dict:

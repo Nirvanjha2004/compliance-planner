@@ -55,6 +55,9 @@ def script(draft="good", verify="supported", analyze_ok=True, complete="empty", 
         if "[step: draft]" in system and "\nFacts:\n" in user:
             ids = re.findall(r"^(F\d+) ", user, re.M)
             use = ["F999"] if draft == "unknown_chunk" else ids[:2]
+            if draft == "empty_always" or (draft == "empty_first" and "Reminder: your previous reply" not in user):
+                return json.dumps({"plan": [], "not_allowed": [],
+                                   "open_questions": [{"question": "Is a fee payable?", "why_unclear": "Silent."}]})
             return json.dumps({
                 "plan": [{"step": "Register the algo with the exchange", "why": "Required.", "facts": use}],
                 "not_allowed": [{"what": "Open APIs", "alternative": "Client-specific API key", "facts": use[:1]}],
@@ -437,3 +440,15 @@ async def test_extract_mode_failed_extraction_degrades_to_open_questions(make_ap
     pipe, gw, led, _ = make_app(scripted_fake(extract="garbage"), mode="extract")
     out, trace = await pipe.run(SCENARIO, led.open_request())
     assert trace.facts == [] and out.plan == []
+
+
+async def test_empty_plan_with_facts_is_retried_once(make_app):
+    pipe, gw, led, _ = make_app(scripted_fake(draft="empty_first"), mode="extract")
+    out, trace = await pipe.run(SCENARIO, led.open_request())
+    assert trace.empty_plan_retries == 1 and out.plan and out.plan[0].citations
+
+
+async def test_empty_plan_retry_happens_only_once(make_app):
+    pipe, gw, led, _ = make_app(scripted_fake(draft="empty_always"), mode="extract")
+    out, trace = await pipe.run(SCENARIO, led.open_request())
+    assert trace.empty_plan_retries == 1 and out.plan == [] and out.open_questions

@@ -261,3 +261,18 @@ Every wrong answer or failure, with symptom, cause and fix. The write-up (sectio
 Run `extract_nb1_d3flash`: 17 dev scenarios, 0 failed, **quality 0.754**, hallucination 0, citation recall 0.90, currency 1.0, open-flag 1.0, $0.0016 per answer, p50 7.4 s / p95 69 s. By category: plan 0.72, not_allowed 0.87, amended 0.78, open 0.61.
 
 **Caveat found in the report:** the draft step ran on `gemini-3-flash` for only 3 of 17 answers. The other 14 fell back to `gemini-3.5-lite` (the strong model's free-tier daily cap of 20 requests). So this number is mostly "lite draft + new extraction with neighbours". Compare 0.37-0.66 for the lite draft before neighbours and 0.751 for the earlier flash-draft run: the better evidence now lets even the lite draft reach the same level. Still one run (about +/-0.05 noise) and still below 0.80.
+
+## I-032: "an open question never replaces the plan" rule and empty-plan retry (14 Dec 2026)
+
+**Why:** in I-031 two open-question scenarios (s13, s16) had the needed fact in the extracted fact list, but the draft turned the answer into open questions only. Change: a new draft rule 5b (state what the facts do say before listing what is missing) and a one-time retry when the draft returns no plan and no not_allowed although facts exist (`Trace.empty_plan_retries`). 121 tests pass.
+
+**Run `extract_nb1_plan_rule` (marked INVALID by the harness):** s13 failed because the lite draft returned invalid JSON twice, and the strong draft model had no quota left, so all 17 drafts ran on `gemini-3.5-lite`. On the 16 scenarios that completed the mean quality is **0.770 for both this run and I-031** (same 16 scenarios), i.e. no net change.
+
+| Scenario | I-031 | now | |
+|---|---|---|---|
+| s16 (open) | 0.33 | 0.67 | rule worked: the plan is no longer empty |
+| s20, s21 (plan) | 0.25, 0.20 | 0.50, 0.60 | improved |
+| s06, s07, s04 (amended) | 1.00, 0.75, 0.60 | 0.33, 0.50, 0.53 | worse |
+| s13 (open) | 0.50 | failed | invalid JSON twice from the lite draft |
+
+The retry never fired (0 of 16): the rule alone fixed s16. Gains and losses cancel inside the +/-0.05 noise band, so this is **neutral, not a proven improvement**. Kept for now because it fixed the failure it was written for, but the amended-category drops (s06) need a look before it is called good.
