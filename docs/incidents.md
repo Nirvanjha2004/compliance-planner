@@ -276,3 +276,15 @@ Run `extract_nb1_d3flash`: 17 dev scenarios, 0 failed, **quality 0.754**, halluc
 | s13 (open) | 0.50 | failed | invalid JSON twice from the lite draft |
 
 The retry never fired (0 of 16): the rule alone fixed s16. Gains and losses cancel inside the +/-0.05 noise band, so this is **neutral, not a proven improvement**. Kept for now because it fixed the failure it was written for, but the amended-category drops (s06) need a look before it is called good.
+
+## I-033: the judge is noisy, and it explains the "neutral" result of I-032 (14 Dec 2026)
+
+**What I looked at:** the 13 key points that were in the extracted fact list but not credited in the answer (I-031 diagnosis). I started with s06, where the quality fell from 1.00 to 0.33 between I-031 and I-032 although the answer text still says "preserve all required records ... for a minimum period of five years".
+
+**Finding:** the same wording was judged *covered* by the judge in one run and *not covered* in the other. The cached judge outputs show `k1a/k1b: covered true` (I-031) vs `covered false, items []` (I-032). It is the judge, not the pipeline.
+
+**Measurement (`tools/judge_consistency.py`):** re-asking the judge on the I-032 answers with only the key-point *order* reversed changed **3 of 58 verdicts (5%)**: s06 k1a and k1b went false -> true (so s06 is really about 1.0 again), s09 k3 went true -> false. A 5% flip rate on individual key points moves a 17-scenario mean by roughly 0.03-0.05, the same size as the effects I was trying to measure.
+
+**Consequence:** the I-032 comparison (0.770 vs 0.770) mixes real answer changes with judge noise. The fix for the yardstick is a majority vote of three judge asks per scenario (original, reversed, rotated key-point order). `tools/rescore_vote.py` does this on saved answers without regenerating them.
+
+**Status:** not finished. The Groq judge key hit its 200,000 tokens/day cap (199,873 used) while the vote re-score was running, so the 3-vote numbers for I-031 and I-032 are still to be measured. Nothing was changed in the pipeline or the gold labels because of this finding.
