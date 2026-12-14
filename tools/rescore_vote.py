@@ -28,6 +28,7 @@ async def main() -> None:
     scns = {s["id"]: s for s in load_scenarios(ROOT / "eval" / "scenarios.jsonl")}
     st = build_state()
     st.gateway.strict_chain = True
+    st.gateway.settings.rate_fallback_wait_s = st.gateway.settings.rate_wait_max_s = 150  # wait out the per-minute cap
     cfg = yaml.safe_load((ROOT / "config" / "app.yaml").read_text(encoding="utf-8"))["eval"]
     chain = st.gateway.chain_for(cfg["judge_model"], cfg.get("judge_fallbacks", []))
     ev = Evaluator(st.pipeline, chain, Ledger(1.0, 0.5), use_cache=True)  # judge cache on: repeat runs cost nothing

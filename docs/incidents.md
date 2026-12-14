@@ -288,3 +288,17 @@ The retry never fired (0 of 16): the rule alone fixed s16. Gains and losses canc
 **Consequence:** the I-032 comparison (0.770 vs 0.770) mixes real answer changes with judge noise. The fix for the yardstick is a majority vote of three judge asks per scenario (original, reversed, rotated key-point order). `tools/rescore_vote.py` does this on saved answers without regenerating them.
 
 **Status:** not finished. The Groq judge key hit its 200,000 tokens/day cap (199,873 used) while the vote re-score was running, so the 3-vote numbers for I-031 and I-032 are still to be measured. Nothing was changed in the pipeline or the gold labels because of this finding.
+
+## I-034: strong draft model + draft rule, scored with the 3-vote judge (14 Dec 2026)
+
+Run `rule_flash` (dev, 17 scenarios, all drafts on `gemini-3-flash`, 0 fallbacks, 0 failed, hallucination 0, citation recall 0.97, $0.0046 per answer, p50 11 s). Fresh answers; analyze and extract steps from the cache.
+
+| Run | Single judge | 3-vote judge |
+|---|---|---|
+| I-031 `extract_nb1_d3flash` (lite draft mostly) | 0.754 | 0.754 |
+| I-032 `extract_nb1_plan_rule` (1 of 17 failed, counted 0) | 0.725 | 0.745 |
+| I-034 `rule_flash` (strong draft + rule) | 0.756 | **0.776** |
+
+3-vote by category for `rule_flash`: plan 0.74, not_allowed 0.87, amended 0.87, open_question **0.61** (unchanged). The empty-plan retry fired 0 times.
+
+**Reading:** +0.02 over I-031 on the same yardstick, inside the +/-0.05 noise band. The strong draft model costs about three times as much per answer ($0.0046 vs $0.0016) and did not move the open-question category. Best dev quality is **0.776**, not 0.80. Still one run per setting.
