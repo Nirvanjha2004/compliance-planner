@@ -1,0 +1,42 @@
+run 'extract_nb1_d3flash' split=dev scenarios=17 models={'analyze': 'gemini-3.5-lite', 'extract': 'gemini-3.1-lite', 'draft': 'gemini-3-flash', 'verify': 'gemini-3.5-lite'} judge=gpt-oss-120b
+  s01  plan          cov=0.86 hall=0.00 $0.0070 14640ms
+  s03  not_allowed   cov=0.83 hall=0.00 $0.0062 16562ms
+  s04  amended       cov=0.60 hall=0.00 $0.0042 8437ms
+  s06  amended       cov=1.00 hall=0.00 $0.0003 5796ms
+  s07  amended       cov=0.75 hall=0.00 $0.0009 7375ms
+  s09  not_allowed   cov=1.00 hall=0.00 $0.0008 6219ms
+  s10  not_allowed   cov=1.00 hall=0.00 $0.0003 7030ms
+  s12  not_allowed   cov=1.00 hall=0.00 $0.0003 4484ms
+  s13  open_question cov=0.50 hall=0.00 $0.0007 11671ms
+  s16  open_question cov=0.33 hall=0.00 $0.0004 4719ms
+  s18  plan          cov=1.00 hall=0.00 $0.0006 7030ms
+  s20  plan          cov=0.25 hall=0.00 $0.0010 7405ms
+  s14  open_question cov=1.00 hall=0.00 $0.0004 68797ms
+  s21  plan          cov=0.20 hall=0.00 $0.0011 8062ms
+  s23  plan          cov=1.00 hall=0.00 $0.0004 5516ms
+  s24  not_allowed   cov=0.50 hall=0.00 $0.0003 7375ms
+  s26  plan          cov=1.00 hall=0.00 $0.0020 10030ms
+
+{
+  "scenarios": 17,
+  "failed": 0,
+  "accuracy": 0.7543417366946779,
+  "hallucination_rate": 0.0,
+  "raw_unsupported_rate": 0.0,
+  "quality": 0.7543417366946779,
+  "citation_recall": 0.8970588235294118,
+  "currency_ok_rate": 1.0,
+  "open_flag_rate": 1.0,
+  "cost_per_answer_usd": 0.0015811764705882354,
+  "cost_p95_usd": 0.00701,
+  "latency_p50_ms": 7375,
+  "latency_p95_ms": 68797,
+  "fallback_answers": 14,
+  "accuracy_by_category": {
+    "plan": 0.7178571428571429,
+    "not_allowed": 0.8666666666666667,
+    "amended": 0.7833333333333333,
+    "open_question": 0.6111111111111112
+  }
+}
+judge spend: {'total_budget_usd': 1.0, 'spent_usd': 0.010496, 'reserved_usd': 0.0, 'input_tokens': 29302, 'output_tokens': 10141, 'overruns': 0}

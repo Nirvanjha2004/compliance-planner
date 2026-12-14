@@ -255,3 +255,9 @@ Every wrong answer or failure, with symptom, cause and fix. The write-up (sectio
 - Scenario 2 cites doc 09 for the black-box/research-analyst rule that doc 01 page 5 states.
 - Scenario 3 produced no `not_allowed` item for the shared API key although the rules forbid open APIs.
 - The `verify` step is lenient: it accepted a plan step whose quote only loosely supports it. Phase 4 measures this against hand-checked samples.
+
+## I-031: end-to-end dev run with neighbour expansion before extraction (14 Dec 2026)
+
+Run `extract_nb1_d3flash`: 17 dev scenarios, 0 failed, **quality 0.754**, hallucination 0, citation recall 0.90, currency 1.0, open-flag 1.0, $0.0016 per answer, p50 7.4 s / p95 69 s. By category: plan 0.72, not_allowed 0.87, amended 0.78, open 0.61.
+
+**Caveat found in the report:** the draft step ran on `gemini-3-flash` for only 3 of 17 answers. The other 14 fell back to `gemini-3.5-lite` (the strong model's free-tier daily cap of 20 requests). So this number is mostly "lite draft + new extraction with neighbours". Compare 0.37-0.66 for the lite draft before neighbours and 0.751 for the earlier flash-draft run: the better evidence now lets even the lite draft reach the same level. Still one run (about +/-0.05 noise) and still below 0.80.
