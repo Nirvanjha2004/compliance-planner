@@ -59,3 +59,7 @@ Everything above is logged in `docs/incidents.md` (I-028 to I-030) and `docs/jou
 6. Finish the README (the prices in `models.yaml` are placeholders) and the 2-page PDF.
 
 If a billing-enabled key were available, steps 1 to 4 would take about an hour and cost well under $1 of the $5 budget.
+
+## Final update (14 Dec 2026)
+
+The eval has 28 scenarios in total (17 dev, 11 test). The test split is kept separate so tuning on dev cannot flatter the result. Final numbers with the 3-vote judge: dev **0.776**, test **0.691** (second look; the first clean test run was 0.567), all 28 combined **0.742**. Hallucination is 0 everywhere. The 0.80 target was not reached. See I-035.

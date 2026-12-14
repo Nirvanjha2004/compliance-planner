@@ -302,3 +302,18 @@ Run `rule_flash` (dev, 17 scenarios, all drafts on `gemini-3-flash`, 0 fallbacks
 3-vote by category for `rule_flash`: plan 0.74, not_allowed 0.87, amended 0.87, open_question **0.61** (unchanged). The empty-plan retry fired 0 times.
 
 **Reading:** +0.02 over I-031 on the same yardstick, inside the +/-0.05 noise band. The strong draft model costs about three times as much per answer ($0.0046 vs $0.0016) and did not move the open-question category. Best dev quality is **0.776**, not 0.80. Still one run per setting.
+
+## I-035: final test-split run and the combined number over all 28 scenarios (14 Dec 2026)
+
+**Question from the owner:** the assignment asks for 20+ eval scenarios, but the test run only used 10. **Answer:** the eval file has **28** scenarios (the README said 27 and "10 test"; both were wrong, it is 17 dev + 11 test). They are split so that tuning (dev) and validation (test) do not share scenarios. The optimizer and every tuning run use dev; test is the held-out check. Over all 28 the requirement of 20+ is met.
+
+**Run `final_rule_flash` (test, 11 scenarios, final pipeline: extract + neighbours + draft rule, draft on `gemini-3-flash`):** single judge 0.706, 3-vote judge **0.691**; hallucination 0, citation recall 0.91, 0 failed, 0 fallbacks, $0.0069 per answer, p50 79 s (free-tier waits). By category: plan 0.83, not_allowed 0.83, amended 0.65, open_question 0.50.
+
+| Split | Scenarios | Quality (3-vote) |
+|---|---|---|
+| dev (tuned on) | 17 | 0.776 |
+| test (first clean run, old pipeline) | 11 | 0.567 |
+| test (final pipeline, second look) | 11 | 0.691 |
+| **all 28 combined, final pipeline** | 28 | **0.742** |
+
+**Honesty notes:** the test answers were read after the first run, so 0.691 is a second look, not a clean held-out number (the clean one stays 0.567). The 0.80 bar is **not met**; the best honest figure is 0.74 over 28 scenarios. Remaining losses: open-question scenarios (draft leaves out a qualifying fact; extraction misses a sentence inside a long chunk) and judge noise of about +/-0.05. An "unused facts" second pass was designed but not built or measured; it is listed as future work.

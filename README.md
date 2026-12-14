@@ -38,7 +38,7 @@ python tools/run_eval.py --label mine --split dev      # or test / all; writes r
 python tools/eval_retrieval.py                         # retrieval-only metrics
 ```
 
-`eval/scenarios.jsonl`: 27 scenarios (8 amended/superseded, 7 not-allowed, 5 open-question, 7 plain), split into dev (17) and test (10). Each has key points with gold (document, page) citations.
+`eval/scenarios.jsonl`: 28 scenarios, split into dev (17, used for tuning) and test (11, held out). The assignment asks for 20+ scenarios; the whole file is 28, and results are reported per split and combined. Each has key points with gold (document, page) citations.
 
 How each number is measured (an independent judge model, configured in `config/app.yaml`, never the drafting model):
 - **Accuracy**: share of key points covered. A key point counts only if the judge says the answer states it and the answer cites at least one accepted gold page. Open-question points need only the judge's yes.
