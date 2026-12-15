@@ -152,9 +152,10 @@ s += [grid([["Run", "Quality", "Notes"],
       callout("<b>The 0.80 target was not reached.</b> The honest figure is 0.74 (run-to-run noise about &plusmn;0.05).")]
 _opt = section("5", "Optimizer")
 _opt += [P("python -m planner.optimize --eval eval/scenarios.jsonl --min-quality 0.8 --budget-usd 5", code),
-      P("It pings models, anchors on the strongest, then runs coordinate descent per step (costliest first). Each candidate is screened on 6 scenarios before a full run, and an "
-        "exact budget guard refuses a run that cannot finish. It writes config/selected.yaml and reports/optimize.csv (one row per evaluation). On free tiers it ended below the bar "
-        "(flagged <i>below_bar</i>) having spent $0.00 of $5; I then added the extract step and the stronger draft model by hand and logged it (I-029).")]
+      P("It pings models, anchors on the strongest that can finish, then runs coordinate descent per step (costliest first). Each candidate is screened on 6 scenarios before a full run, and an "
+        "exact budget guard refuses a run that cannot finish. It writes config/selected.yaml and reports/optimize.csv (one row per evaluation). <b>Latest run (I-036):</b> the stronger models hit "
+        "free-tier quota and were marked invalid; all steps on gemini-3.5-lite scored 0.80 on dev (single judge, $0.0034 per answer), and cheaper substitutes scored about 0.31, so it stayed. "
+        "6 evaluations of 81 combinations, $0.25 of $5. Not yet validated on the test split; the earlier hand-picked setup (draft on gemini-3-flash) is kept in reports/old/.")]
 s += [KeepTogether(_opt)]
 s += section("6", "What went wrong, and what I learned")
 s += bullets(["<b>Dev flattered the system.</b> Test fell to 0.567 after tuning on dev, so I report test separately.",

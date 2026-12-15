@@ -46,6 +46,11 @@ BUDGET_SAFETY = 1.3   # an evaluation must fit in the remaining budget with this
 
 # ------------------------------------------------------------------ data
 
+def _ms(x: float):
+    """Latency for the CSV; an evaluation where every scenario failed has no latency (NaN), shown as blank."""
+    return int(x) if x == x and x not in (float('inf'), float('-inf')) else ""
+
+
 @dataclass
 class Outcome:
     """What one evaluation of one assignment measured."""
@@ -183,8 +188,8 @@ class Searcher:
         row = {"combo_id": self._combo_id(a), **{f"{s}_model": a[s] for s in self.steps}, "stage": stage, "n_scenarios": n}
         if o is not None:
             row.update(accuracy=round(o.accuracy, 4), hallucination_rate=round(o.hallucination_rate, 4),
-                       quality=round(o.quality, 4), cost_per_answer=round(o.cost_per_answer, 6), p50_ms=int(o.p50_ms),
-                       p95_ms=int(o.p95_ms), search_cost_usd=round(o.spend_usd, 6), cache_hit_rate=round(o.cache_hit_rate, 3))
+                       quality=round(o.quality, 4), cost_per_answer=round(o.cost_per_answer, 6), p50_ms=_ms(o.p50_ms),
+                       p95_ms=_ms(o.p95_ms), search_cost_usd=round(o.spend_usd, 6), cache_hit_rate=round(o.cache_hit_rate, 3))
         else:
             row.update(accuracy="", hallucination_rate="", quality="", cost_per_answer="", p50_ms="", p95_ms="",
                        search_cost_usd=0, cache_hit_rate="")

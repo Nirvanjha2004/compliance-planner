@@ -317,3 +317,17 @@ Run `rule_flash` (dev, 17 scenarios, all drafts on `gemini-3-flash`, 0 fallbacks
 | **all 28 combined, final pipeline** | 28 | **0.742** |
 
 **Honesty notes:** the test answers were read after the first run, so 0.691 is a second look, not a clean held-out number (the clean one stays 0.567). The 0.80 bar is **not met**; the best honest figure is 0.74 over 28 scenarios. Remaining losses: open-question scenarios (draft leaves out a qualifying fact; extraction misses a sentence inside a long chunk) and judge noise of about +/-0.05. An "unused facts" second pass was designed but not built or measured; it is listed as future work.
+
+## I-036: optimizer re-run with the extract step in the search (15 Dec 2026)
+
+**Why:** `config/selected.yaml` had been hand-edited (I-029), so the checked-in optimizer evidence (dev 0.629) described an old pipeline. I re-ran `python -m planner.optimize --min-quality 0.8 --budget-usd 5 --skip-test` with the current 4-step pipeline (analyze, extract, draft, verify). Old files are kept in `reports/old/`; the log is `reports/optimize_run3.log`.
+
+**Bug found and fixed:** when every scenario of an evaluation failed, p50 latency was NaN and writing the CSV row crashed (`int(nan)`). Now a blank latency is written and the search moves on to the next model (`_ms` in `src/planner/optimize.py`). Tests still pass (121).
+
+**What happened (6 evaluations of a grid of 81 = 7.4%, $0.25 of $5, 116 minutes):**
+- Preflight dropped `gemini-3.5-flash` (daily cap 20 < 24 needed), `gemini-2.5-flash` (404) and `gemini-3.8-flash` (429).
+- Anchor on `gemini-3-flash`: 17 of 17 failed (daily quota already used) -> invalid. Anchor on `qwen-27b`: 4 of 17 failed, quality 0.37 -> invalid.
+- Anchor on all `gemini-3.5-lite`: dev quality **0.802** (single judge), $0.0034 per answer. Meets the 0.8 bar, so the search tried cheaper models (`gpt-oss-20b` for extract or draft): quality 0.31, dropped or invalid.
+- Winner written to `config/selected.yaml`: every step on `gemini-3.5-lite`, `below_bar: false`.
+
+**How much to trust 0.802:** it is one single-judge measurement (noise about +/-0.05; the 3-vote re-score moved other runs by up to 0.02). A re-run of the same assignment had 4 of 17 scenarios fail on quota and scored 0.613; the 13 that finished average about 0.80, so the figure is consistent but not proven. The test split was skipped (`--skip-test`), so this choice is **not validated on test**. It is also not comparable with the 0.776 3-vote dev figure for the earlier hand-picked setup (draft on `gemini-3-flash`, saved as `reports/old/selected_hand_edited.yaml`); that setup's numbers are the ones quoted in I-034/I-035.

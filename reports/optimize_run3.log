@@ -1,0 +1,21 @@
+optimize: 4 steps ['analyze', 'extract', 'draft', 'verify']; bar 0.8; budget $5.0; dev 17 scenarios, test 11
+preflight:
+  not a candidate: gpt-oss-120b (it is the judge; --allow-judge-model to override)
+  excluded gemini-3.5-flash: daily cap 20 requests is below the 24 the search needs
+  excluded gemini-2.5-flash: UpstreamError: all models failed for step 'preflight': gemini-2.5-flash: client: HTTP 404: [{   "error": {     "code": 404,     "messag
+  excluded gemini-3.8-flash: RateLimited: all models are rate limited for step 'preflight': gemini-3.8-flash: rate_limit: HTTP 429: [{   "error": {     "code": 42
+  usable: ['gpt-oss-20b', 'qwen-27b', 'gemini-3.1-lite', 'gemini-3.5-lite', 'gemini-3-flash']
+anchor: every step on gemini-3-flash
+  [invalid] full {'analyze': 'gemini-3-flash', 'extract': 'gemini-3-flash', 'draft': 'gemini-3-flash', 'verify': 'gemini-3-flash'}: 17 of 17 scenarios failed (quota or provider error)
+anchor: every step on qwen-27b
+  [invalid] full {'analyze': 'qwen-27b', 'extract': 'qwen-27b', 'draft': 'qwen-27b', 'verify': 'qwen-27b'}: 4 of 17 scenarios failed (quota or provider error)
+anchor: every step on gemini-3.5-lite
+  anchor quality 0.802, cost/answer 0.00336, bar 0.8
+  [invalid] screen {'analyze': 'gemini-3.5-lite', 'extract': 'gemini-3.5-lite', 'draft': 'gpt-oss-20b', 'verify': 'gemini-3.5-lite'}: 2 of 6 scenarios failed (quota or provider error)
+  [invalid] rerun {'analyze': 'gemini-3.5-lite', 'extract': 'gemini-3.5-lite', 'draft': 'gemini-3.5-lite', 'verify': 'gemini-3.5-lite'}: 4 of 17 scenarios failed (quota or provider error)
+
+searched 6 evaluations of a grid of 81 combinations (7.4%), spent $0.2521 of $5.0 in 6961s
+best: {'analyze': 'gemini-3.5-lite', 'extract': 'gemini-3.5-lite', 'draft': 'gemini-3.5-lite', 'verify': 'gemini-3.5-lite'}
+dev quality 0.802; cost per answer $0.00336 (anchor $0.00336)
+note: gemini-3-flash could not finish the anchor evaluation (17 of 17 scenarios failed: quota or provider errors); trying the next strongest
+note: qwen-27b could not finish the anchor evaluation (4 of 17 scenarios failed: quota or provider errors); trying the next strongest
