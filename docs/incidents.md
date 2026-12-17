@@ -331,3 +331,9 @@ Run `rule_flash` (dev, 17 scenarios, all drafts on `gemini-3-flash`, 0 fallbacks
 - Winner written to `config/selected.yaml`: every step on `gemini-3.5-lite`, `below_bar: false`.
 
 **How much to trust 0.802:** it is one single-judge measurement (noise about +/-0.05; the 3-vote re-score moved other runs by up to 0.02). A re-run of the same assignment had 4 of 17 scenarios fail on quota and scored 0.613; the 13 that finished average about 0.80, so the figure is consistent but not proven. The test split was skipped (`--skip-test`), so this choice is **not validated on test**. It is also not comparable with the 0.776 3-vote dev figure for the earlier hand-picked setup (draft on `gemini-3-flash`, saved as `reports/old/selected_hand_edited.yaml`); that setup's numbers are the ones quoted in I-034/I-035.
+
+## I-037: Reviewer feedback round; first full 28-scenario run on the final code (2026-12-17)
+**Done without paid keys:** drop-in model/paid-model config, no silent step drops, fast hang failover, typed client (360 s timeout, timeout errors not retried), root `pyproject.toml` so `optimize` runs directly, README/Docker mounts, chunk-truncation fix and amendment propagation, harder s01-s03 key points. 129 service tests and 14 client tests pass.
+**Measured:** all 28 scenarios (`reports/eval_task6_all28_all.json`): accuracy 0.774, quality 0.764, hallucination 0.010, $0.0042 per answer, **1 failure** (s04: `extract` returned invalid JSON twice) -> run marked INVALID, **below the 0.8 bar**. Weakest: s20 0.38, s08 0.33, s15/s17/s18/s24/s13 0.50.
+**Fix:** JSON steps now retry 3 times (retries at temperature 0.3). A re-run (`task6_all28_b`) is INVALID: 12 scenarios hit the Gemini free-tier daily quota (`rate_limited`); kept as evidence.
+**Open (need billing-enabled or paid keys):** valid 28-scenario run >= 0.8, optimizer re-run with real prices, real 25-concurrent test, example answers 1-3 regenerated and checked, write-up PDF update.
