@@ -5,7 +5,7 @@ steps: [analyze, extract, draft, verify]   # extract mode (I-029); the select mo
 step_params:            # max output tokens per step (reasoning tokens count against this)
   analyze: 1200
   select: 1000
-  extract: 2200
+  extract: 4000
   draft: 4500
   complete: 2000
   verify: 1200

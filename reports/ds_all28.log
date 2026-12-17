@@ -1,0 +1,55 @@
+run 'ds_all28' split=all scenarios=28 models={'analyze': 'deepseek-v4-flash', 'extract': 'deepseek-v4-flash', 'draft': 'deepseek-v4-flash', 'verify': 'deepseek-v4-flash'} judge=gpt-oss-120b
+  s04  amended       cov=0.60 hall=0.00 $0.0047 29781ms
+  s01  plan          cov=0.89 hall=0.00 $0.0059 41093ms
+  s05  amended       ERROR rate_limited: all models are rate limited for step 'judge_support': gpt-oss-120b: rate_limit: 
+  s03  not_allowed   cov=0.57 hall=0.00 $0.0055 40092ms
+  s06  amended       cov=1.00 hall=0.22 $0.0030 22984ms
+  s08  amended       ERROR rate_limited: all models are rate limited for step 'judge_coverage': gpt-oss-120b: rate_limit:
+  s02  open_question ERROR rate_limited: all models are rate limited for step 'judge_support': gpt-oss-120b: rate_limit: 
+  s07  amended       cov=1.00 hall=0.00 $0.0053 32171ms
+  s10  not_allowed   ERROR rate_limited: all models are rate limited for step 'judge_coverage': gpt-oss-120b: rate_limit:
+  s09  not_allowed   cov=1.00 hall=0.00 $0.0055 42327ms
+  s11  not_allowed   cov=1.00 hall=0.06 $0.0048 40031ms
+  s12  not_allowed   cov=1.00 hall=0.00 $0.0041 35483ms
+  s14  open_question cov=1.00 hall=0.00 $0.0039 30047ms
+  s16  open_question ERROR upstream_error: all models failed for step 'judge_support': gpt-oss-120b: too_large: request nee
+  s15  plan          ERROR rate_limited: all models are rate limited for step 'judge_support': gpt-oss-120b: rate_limit: 
+  s13  open_question cov=0.50 hall=0.00 $0.0047 25030ms
+  s20  plan          ERROR upstream_error: all models failed for step 'judge_support': gpt-oss-120b: too_large: request nee
+  s19  amended       cov=0.40 hall=0.00 $0.0056 28483ms
+  s17  amended       ERROR rate_limited: all models are rate limited for step 'judge_support': gpt-oss-120b: rate_limit: 
+  s18  plan          cov=1.00 hall=0.15 $0.0043 28905ms
+  s24  not_allowed   cov=1.00 hall=0.00 $0.0044 28469ms
+  s21  plan          ERROR timeout: all models timed out for step 'draft': deepseek-v4-flash: timeout: timed out aft
+  s25  not_allowed   cov=1.00 hall=0.00 $0.0051 45047ms
+  s26  plan          ERROR rate_limited: all models are rate limited for step 'judge_coverage': gpt-oss-120b: rate_limit:
+  s23  plan          cov=1.00 hall=0.00 $0.0057 63047ms
+  s27  plan          ERROR internal: judge judge_support returned invalid JSON twice
+  s22  amended       ERROR internal: judge judge_support returned invalid JSON twice
+  s28  open_question cov=1.00 hall=0.17 $0.0036 23156ms
+
+*** INVALID RUN: 12 of 28 scenarios failed (quota or provider errors). Accuracy below counts them as 0 and must NOT be compared with other runs. ***
+
+{
+  "scenarios": 28,
+  "failed": 12,
+  "accuracy": 0.4985827664399093,
+  "hallucination_rate": 0.02631578947368421,
+  "raw_unsupported_rate": 0.0975609756097561,
+  "quality": 0.47709853172038047,
+  "citation_recall": 0.975,
+  "currency_ok_rate": 0.875,
+  "open_flag_rate": 1.0,
+  "cost_per_answer_usd": 0.0047474375,
+  "cost_p95_usd": 0.00588,
+  "latency_p50_ms": 32171,
+  "latency_p95_ms": 63047,
+  "fallback_answers": 0,
+  "accuracy_by_category": {
+    "plan": 0.3611111111111111,
+    "open_question": 0.5,
+    "not_allowed": 0.7959183673469388,
+    "amended": 0.375
+  }
+}
+judge spend: {'total_budget_usd': 5.0, 'spent_usd': 0.033298, 'reserved_usd': 0.0, 'input_tokens': 121081, 'output_tokens': 25183, 'overruns': 0}

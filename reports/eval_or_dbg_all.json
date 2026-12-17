@@ -1,0 +1,49 @@
+{
+  "label": "or_dbg",
+  "split": "all",
+  "models": {
+    "analyze": "claude-haiku-5.5",
+    "extract": "claude-haiku-5.5",
+    "draft": "claude-haiku-5.5",
+    "verify": "claude-haiku-5.5"
+  },
+  "judge": "gpt-oss-120b",
+  "aggregate": {
+    "scenarios": 1,
+    "failed": 1,
+    "accuracy": 0.0,
+    "hallucination_rate": 0.0,
+    "raw_unsupported_rate": 0.0,
+    "quality": 0.0,
+    "citation_recall": null,
+    "currency_ok_rate": null,
+    "open_flag_rate": null,
+    "cost_per_answer_usd": NaN,
+    "cost_p95_usd": NaN,
+    "latency_p50_ms": NaN,
+    "latency_p95_ms": NaN,
+    "fallback_answers": 0,
+    "accuracy_by_category": {
+      "plan": 0.0
+    }
+  },
+  "results": [
+    {
+      "id": "s01",
+      "category": "plan",
+      "split": "dev",
+      "scenario": "A stockbroker wants to let its retail clients run their own Python strategies through its trading API. What must it do?",
+      "answer": null,
+      "trace": {},
+      "cost_usd": 0.021243,
+      "latency_ms": 26141,
+      "models_used": {},
+      "error": {
+        "type": "budget_exceeded",
+        "message": "per-request cost cap of $0.030000 would be exceeded (spent or reserved $0.029450, next call needs up to $0.001666); request stopped"
+      },
+      "score": null,
+      "fallback_used": false
+    }
+  ]
+}

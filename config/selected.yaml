@@ -1,26 +1,25 @@
-# Written by `python -m planner.optimize`. The service reads `steps`; the rest is the evidence.
-steps:
-  analyze:
-    model: gemini-3.5-lite
-    fallbacks: []
-  extract:
-    model: gemini-3.5-lite
-    fallbacks: []
-  draft:
-    model: gemini-3.5-lite
-    fallbacks: []
-  verify:
-    model: gemini-3.5-lite
-    fallbacks: []
-min_quality: 0.8
-dev_quality: 0.8018
-test_quality: null
-cost_per_answer: 0.003364
 baseline_cost_per_answer: 0.003364
 below_bar: false
 budget_exhausted: false
-search_spend_usd: 0.2521
+cost_per_answer: 0.003364
+dev_quality: 0.8018
 evaluations: 6
-grid_size: 81
-models_config_hash: 7b8f16307d781075
 generated_at: '2026-12-15T06:14:53+00:00'
+grid_size: 81
+min_quality: 0.8
+models_config_hash: 7b8f16307d781075
+search_spend_usd: 0.2521
+steps:
+  analyze:
+    fallbacks: []
+    model: deepseek-v4-flash
+  draft:
+    fallbacks: []
+    model: deepseek-v4-flash
+  extract:
+    fallbacks: []
+    model: deepseek-v4-flash
+  verify:
+    fallbacks: []
+    model: deepseek-v4-flash
+test_quality: null

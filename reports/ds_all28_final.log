@@ -1,0 +1,53 @@
+run 'ds_all28_final' split=all scenarios=28 models={'analyze': 'deepseek-v4-flash', 'extract': 'deepseek-v4-flash', 'draft': 'deepseek-v4-flash', 'verify': 'deepseek-v4-flash'} judge=or-gpt-oss-120b
+  s01  plan          cov=1.00 hall=0.06 $0.0059 41093ms
+  s03  not_allowed   cov=0.43 hall=0.00 $0.0055 40092ms
+  s04  amended       cov=0.60 hall=0.00 $0.0047 29781ms
+  s05  amended       cov=0.83 hall=0.00 $0.0047 37343ms
+  s06  amended       cov=1.00 hall=0.22 $0.0030 22984ms
+  s07  amended       cov=1.00 hall=0.00 $0.0053 32171ms
+  s08  amended       cov=0.83 hall=0.00 $0.0052 30875ms
+  s09  not_allowed   cov=1.00 hall=0.00 $0.0055 42327ms
+  s10  not_allowed   cov=1.00 hall=0.14 $0.0037 32703ms
+  s11  not_allowed   cov=1.00 hall=0.06 $0.0048 40031ms
+  s12  not_allowed   cov=1.00 hall=0.00 $0.0041 35483ms
+  s13  open_question cov=0.00 hall=0.07 $0.0047 25030ms
+  s14  open_question cov=1.00 hall=0.00 $0.0039 30047ms
+  s15  plan          cov=1.00 hall=0.07 $0.0045 29641ms
+  s17  amended       cov=0.50 hall=0.00 $0.0028 24406ms
+  s18  plan          cov=1.00 hall=0.15 $0.0043 28905ms
+  s19  amended       cov=0.40 hall=0.00 $0.0056 28483ms
+  s21  plan          cov=0.60 hall=0.12 $0.0055 38407ms
+  s22  amended       cov=1.00 hall=0.12 $0.0047 97092ms
+  s23  plan          cov=1.00 hall=0.00 $0.0057 63047ms
+  s24  not_allowed   cov=1.00 hall=0.00 $0.0044 28469ms
+  s25  not_allowed   cov=1.00 hall=0.06 $0.0051 45047ms
+  s26  plan          cov=0.67 hall=0.00 $0.0045 68968ms
+  s27  plan          cov=0.67 hall=0.00 $0.0058 46171ms
+  s28  open_question cov=1.00 hall=0.17 $0.0036 23156ms
+  s20  plan          cov=0.00 hall=0.12 $0.0055 38202ms
+  s02  open_question cov=1.00 hall=0.00 $0.0048 48515ms
+  s16  open_question cov=1.00 hall=0.06 $0.0054 40313ms
+
+{
+  "scenarios": 28,
+  "failed": 0,
+  "accuracy": 0.8045918367346939,
+  "hallucination_rate": 0.046798029556650245,
+  "raw_unsupported_rate": 0.11441647597254005,
+  "quality": 0.7622571785124306,
+  "citation_recall": 0.9857142857142858,
+  "currency_ok_rate": 0.9166666666666666,
+  "open_flag_rate": 1.0,
+  "cost_per_answer_usd": 0.0047513214285714285,
+  "cost_p95_usd": 0.005754,
+  "latency_p50_ms": 37343,
+  "latency_p95_ms": 68968,
+  "fallback_answers": 0,
+  "accuracy_by_category": {
+    "plan": 0.7416666666666667,
+    "open_question": 0.8,
+    "not_allowed": 0.9183673469387755,
+    "amended": 0.7708333333333334
+  }
+}
+judge spend: {'total_budget_usd': 5.0, 'spent_usd': 0.002132, 'reserved_usd': 0.0, 'input_tokens': 11545, 'output_tokens': 3034, 'overruns': 0}

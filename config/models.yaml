@@ -98,3 +98,31 @@ models:
     limits: {requests_per_minute: 5, tokens_per_minute: 250000}
     timeout_s: 180
     extra_body: {reasoning_effort: low}
+
+  # OpenRouter (OpenAI-compatible). Prices are OpenRouter's published list prices (checked 2026-12-17 via /api/v1/models).
+  - id: claude-haiku-5.5
+    api: openai
+    base_url: https://openrouter.ai/api/v1
+    api_key_env: OPENROUTER_API_KEY
+    model: anthropic/claude-haiku-5.5
+    price_per_million_tokens: {input: 0.10, output: 0.50}
+    limits: {requests_per_minute: 60, tokens_per_minute: 400000}
+    extra_body: {reasoning: {enabled: false}}   # Haiku 5.5 thinks by default and spends the output cap before answering
+
+  - id: deepseek-v4-flash
+    api: openai
+    base_url: https://openrouter.ai/api/v1
+    api_key_env: OPENROUTER_API_KEY
+    model: deepseek/deepseek-v4-flash-0731
+    price_per_million_tokens: {input: 0.06, output: 0.18}     # OpenRouter list price, checked 2026-12-17
+    limits: {requests_per_minute: 60, tokens_per_minute: 400000}
+    extra_body: {reasoning: {enabled: false}}
+
+  - id: or-gpt-oss-120b
+    api: openai
+    base_url: https://openrouter.ai/api/v1
+    api_key_env: OPENROUTER_API_KEY
+    model: openai/gpt-oss-120b
+    price_per_million_tokens: {input: 0.09, output: 0.36}     # OpenRouter list price, checked 2026-12-17
+    limits: {requests_per_minute: 60, tokens_per_minute: 400000}
+    extra_body: {reasoning: {effort: low}}

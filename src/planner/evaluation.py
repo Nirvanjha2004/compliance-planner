@@ -366,7 +366,7 @@ class Evaluator:
         if claims:
             items = "\n\n".join(f"Item {i}\nClaim: {c['text']}\nQuote(s): " + " | ".join(c["quotes"][:3])
                                 for i, c in enumerate(claims))
-            sup = await self._judge("judge_support", JUDGE_SUPPORT_SYSTEM, items, 900)
+            sup = await self._judge("judge_support", JUDGE_SUPPORT_SYSTEM, items, 3000)
             vd = {v.get("i"): v.get("verdict") for v in sup.get("verdicts", []) if isinstance(v, dict)}
             verdicts = [vd.get(i, "unsupported") if vd.get(i) in ("supported", "partial", "unsupported") else "unsupported"
                         for i in range(len(claims))]
