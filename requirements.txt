@@ -9,3 +9,4 @@ httpx
 fastapi
 uvicorn
 pytest-asyncio
+reportlab

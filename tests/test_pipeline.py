@@ -164,10 +164,11 @@ async def test_partial_verdict_is_kept(make_app):
     assert len(out.plan) == 1
 
 
-async def test_analyze_failure_falls_back_to_searching_the_scenario(make_app):
+async def test_analyze_failure_raises_clean_error_never_silent_drop(make_app):
+    from planner.errors import UpstreamError
     pipe, gw, led, _ = make_app(scripted_fake(analyze_ok=False))
-    out, trace = await pipe.run(SCENARIO, led.open_request())
-    assert out.plan and trace.repairs == 1 and trace.analysis["queries"] == []
+    with pytest.raises(UpstreamError):
+        await pipe.run(SCENARIO, led.open_request())
 
 
 async def test_invalid_json_is_repaired_once(make_app):
@@ -436,10 +437,26 @@ async def test_extract_mode_unknown_fact_id_is_dropped(make_app):
     assert out.plan == [] and out.not_allowed == [] and len(trace.dropped_claims) == 2
 
 
-async def test_extract_mode_failed_extraction_degrades_to_open_questions(make_app):
+async def test_extract_mode_failed_extraction_raises_error_never_returns_answer_with_missing_rules(make_app):
+    """MUST 5: If an extract batch fails across all models, fail cleanly with a typed error instead of returning missing rules."""
+    from planner.errors import UpstreamError
     pipe, gw, led, _ = make_app(scripted_fake(extract="garbage"), mode="extract")
-    out, trace = await pipe.run(SCENARIO, led.open_request())
-    assert trace.facts == [] and out.plan == []
+    with pytest.raises(UpstreamError):
+        await pipe.run(SCENARIO, led.open_request())
+
+
+async def test_extract_mode_25_parallel_requests_never_drop_a_batch_even_when_primary_hangs(make_app):
+    """MUST 5 + SHOULD 8: 25 parallel requests in extract mode when primary hangs all finish with complete rules via backup."""
+    import asyncio
+    fp = scripted_fake()
+    fp.set("big", always="hang")  # primary model hangs forever!
+    models = [make_cfg("big", price=(0.3, 1.2), timeout_s=0.05), make_cfg("small", price=(0.1, 0.4), timeout_s=1.0)]
+    _, _, led, st = make_app(fp, models=models, mode="extract")
+    async with await client(st) as c:
+        rs = await asyncio.gather(*(c.post("/v1/plan", json={"scenario": SCENARIO}) for _ in range(25)))
+    assert all(r.status_code == 200 for r in rs)
+    assert all(len(r.json()["plan"]) >= 1 for r in rs)
+    assert led.reserved == 0
 
 
 async def test_empty_plan_with_facts_is_retried_once(make_app):

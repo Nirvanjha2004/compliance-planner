@@ -22,13 +22,14 @@ from planner.retrieval import Retriever  # noqa: E402
 
 def main() -> None:
     scns = {s["id"]: s for s in load_scenarios(ROOT / "eval" / "scenarios.jsonl")}
-    judge = yaml.safe_load((ROOT / "config" / "app.yaml").read_text(encoding="utf-8"))["eval"]["judge_model"]
+    cfg_judge = (yaml.safe_load((ROOT / "config" / "app.yaml").read_text(encoding="utf-8")).get("eval") or {}).get("judge_model")
     cache = DiskCache("judge")
     ret = Retriever()
     files = {doc_number(fn): fn for fn, _ in ret.page_text}
     page_text = lambda gp: ret.page_text.get((files.get(gp[0]), gp[1]))  # noqa: E731
     for path in sys.argv[1:]:
         rep = json.loads(Path(path).read_text(encoding="utf-8"))
+        judge = rep.get("judge") or cfg_judge
         rows, missing = [], 0
         for r in rep["results"]:
             if not r.get("score"):

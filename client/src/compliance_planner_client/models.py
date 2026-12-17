@@ -1,6 +1,25 @@
 from __future__ import annotations
 
-from pydantic import BaseModel
+from pydantic import BaseModel, Field, field_validator
+
+
+class PlanRequest(BaseModel):
+    scenario: str = Field(..., max_length=4000)
+    max_cost_usd: float | None = Field(default=None)
+
+    @field_validator("scenario")
+    @classmethod
+    def _non_empty(cls, v: str) -> str:
+        if not v.strip():
+            raise ValueError("scenario must not be empty")
+        return v.strip()
+
+    @field_validator("max_cost_usd")
+    @classmethod
+    def _positive(cls, v: float | None) -> float | None:
+        if v is not None and v <= 0:
+            raise ValueError("max_cost_usd must be greater than 0")
+        return v
 
 
 class Citation(BaseModel):

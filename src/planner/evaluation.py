@@ -15,31 +15,63 @@ from __future__ import annotations
 
 import asyncio
 import hashlib
-import re
 import json
+import logging
+import os
+import re
 import statistics
 import time
 from dataclasses import asdict
 from pathlib import Path
 
 from . import prompts as _prompts  # noqa: F401  (imported so its file is part of the signature)
-from .config import ROOT
+from .config import ROOT, ConfigError
 from .cost import Ledger
 from .errors import PlannerError
+from .gateway import Gateway
 from .pipeline import Pipeline, extract_json
 from .parsing import doc_number
 from .schemas import PlanResponse
+
+log = logging.getLogger("planner")
+
+
+def resolve_judge(gateway: Gateway, ev_cfg: dict | None = None,
+                  usable: list[str] | None = None) -> tuple[str, list[str], bool]:
+    """Return `(judge_model_id, judge_chain, auto_selected)`.
+    Priority: `JUDGE_MODEL` env var -> `config/app.yaml` `eval.judge_model` (if present in `gateway.models` and not
+    'auto') -> strongest configured (or usable) model by price. Never crashes when `models.yaml` is replaced."""
+    ev_cfg = ev_cfg or {}
+    env_judge = (os.environ.get("JUDGE_MODEL") or "").strip()
+    if env_judge:
+        if env_judge not in gateway.models:
+            raise ConfigError(f"JUDGE_MODEL {env_judge!r} is not a configured model id")
+        judge, auto = env_judge, False
+    else:
+        cfg_judge = (ev_cfg.get("judge_model") or "").strip()
+        allowed = set(usable) if usable is not None else set(gateway.models)
+        if cfg_judge and cfg_judge != "auto" and cfg_judge in gateway.models and (cfg_judge in allowed or not allowed):
+            judge, auto = cfg_judge, False
+        else:
+            candidates = [gateway.models[m] for m in (usable if usable else list(gateway.models)) if m in gateway.models]
+            if not candidates:
+                candidates = list(gateway.models.values())
+            judge = max(candidates, key=lambda m: m.price_sum).id
+            auto = True
+            if cfg_judge and cfg_judge != "auto" and cfg_judge not in gateway.models:
+                log.warning("eval.judge_model %r is not in models config; auto-selected %r as judge", cfg_judge, judge)
+    fbs = [f for f in ev_cfg.get("judge_fallbacks", []) if f in gateway.models and f != judge]
+    return judge, gateway.chain_for(judge, fbs), auto
 
 CACHE_DIR = ROOT / "data" / "cache"
 
 JUDGE_COVERAGE_SYSTEM = """[step: judge_coverage]
 You grade an answer to a regulatory question against required key points.
-For each key point decide whether the answer states it in substance (same facts, not merely related text).
-Partial or vague = false. For a key point about something the documents do NOT settle, it is covered only if \
-the answer explicitly says the documents do not settle it / lists it as an open question.
-For every covered key point also list the ids of the answer items (P1.. plan steps, N1.. not-allowed items) \
-whose own text states it (at least one when covered). Do not list items that merely sit near it.
-Reply with JSON only: {"results": [{"id": "<key point id>", "covered": true|false, "items": ["P2", "N1"]}]}"""
+For each key point decide:
+1. `covered`: true ONLY if the answer states the key point in substance (same facts, not merely related text, and never contradicting it). Partial or vague = false. For a key point about something the documents do NOT settle, `covered` is true only if the answer explicitly says the documents do not settle it / lists it under OPEN QUESTIONS.
+2. `contradicted`: true if the answer explicitly asserts the OPPOSITE of the key point or applies an outdated rule that contradicts it (for example, saying client-developed Python strategies cannot run on the client's machine / must run on broker servers when the key point states tech-savvy clients host their own algo on their static IP, or saying the broker empanels the algo provider when the exchange does). Merely omitting a key point is `contradicted: false`.
+3. `items`: for every `covered: true` key point, list the ids of the answer items (`P1..` plan steps, `N1..` not-allowed items) whose own text states it (at least one when covered).
+Reply with JSON only: {"results": [{"id": "<key point id>", "covered": true|false, "contradicted": true|false, "items": ["P2", "N1"]}]}"""
 
 JUDGE_SUPPORT_SYSTEM = """[step: judge_support]
 You are a strict fact-checker. For each numbered item decide whether the quoted text, read literally, supports \
@@ -148,11 +180,18 @@ def score(scn: dict, answer: dict, trace: dict, coverage: dict, verdicts: list[s
     pairs = cited_pairs(answer)
     by_item = item_citations(answer)
     all_cites = [c for cs in by_item.values() for c in cs]
-    covered, cite_hits, cite_total, lenient = 0, 0, 0, 0
+    covered, contradictions, cite_hits, cite_total, lenient = 0, 0, 0, 0, 0
     kp_results = {}
     for kp in scn["key_points"]:
         raw = coverage.get(kp["id"], False)
-        judged, items = (bool(raw[0]), raw[1]) if isinstance(raw, (tuple, list)) else (bool(raw), None)
+        if isinstance(raw, (tuple, list)):
+            judged = bool(raw[0])
+            items = raw[1] if len(raw) > 1 else None
+            contradicted = bool(raw[2]) if len(raw) > 2 else False
+        else:
+            judged, items, contradicted = bool(raw), None, False
+        if contradicted:
+            judged = False
         # an open-question key point is "the documents do not settle this": the judge's yes is enough, and any
         # context pages listed in gold_citations are not required to be cited
         gold = (set() if kp["kind"] == "open_question"
@@ -174,14 +213,16 @@ def score(scn: dict, answer: dict, trace: dict, coverage: dict, verdicts: list[s
         else:
             hit = True
         lenient += used_lenient
-        ok = judged and hit
+        ok = judged and hit and not contradicted
         covered += ok
-        kp_results[kp["id"]] = {"judged": judged, "cited_gold": hit, "covered": ok, "lenient": used_lenient}
+        contradictions += contradicted
+        kp_results[kp["id"]] = {"judged": judged, "cited_gold": hit, "covered": ok, "contradicted": contradicted,
+                                "lenient": used_lenient}
     n_claims = len(verdicts)
     unsupported = sum(v == "unsupported" for v in verdicts)
     partial = sum(v == "partial" for v in verdicts)
     dropped = len(trace.get("dropped_claims", []))
-    cov = covered / len(scn["key_points"])
+    cov = max(0.0, covered - 0.5 * contradictions) / len(scn["key_points"])
     halluc = unsupported / n_claims if n_claims else 0.0
     cited_docs = {d for d, _ in pairs}
     stale_cited = sorted(cited_docs & set(scn.get("stale_docs", [])))
@@ -231,9 +272,10 @@ def aggregate(rows: list[dict]) -> dict:
 # ------------------------------------------------------------------ cache and running
 
 def signature(step_models: dict) -> str:
-    """Changes whenever prompts, pipeline code, app.yaml, the registry, the index or the models change."""
-    h = hashlib.sha256(b"strict-chain-v2")
-    for f in ["src/planner/prompts.py", "src/planner/pipeline.py", "config/app.yaml", "config/doc_registry.yaml"]:
+    """Changes whenever prompts, pipeline code, retrieval, app.yaml, the registry, the index or the models change."""
+    h = hashlib.sha256(b"strict-chain-v3")
+    for f in ["src/planner/prompts.py", "src/planner/pipeline.py", "src/planner/retrieval.py",
+              "config/app.yaml", "config/doc_registry.yaml"]:
         h.update((ROOT / f).read_bytes())
     meta = ROOT / "data" / "index" / "meta.json"
     h.update(meta.read_bytes() if meta.exists() else b"")
@@ -305,14 +347,19 @@ class Evaluator:
 
     async def evaluate_one(self, scn: dict, sig: str) -> dict:
         rec = await self.answer(scn, sig)
+        return await self._score_record(scn, rec)
+
+    async def _score_record(self, scn: dict, rec: dict) -> dict:
         base = {"id": scn["id"], "category": scn["category"], "split": scn["split"], "scenario": scn["scenario"], **rec}
         if rec["error"]:
             return {**base, "score": None, "fallback_used": False}
         a = rec["answer"]
         kps = "\n".join(f"- {k['id']}: {k['text']}" for k in scn["key_points"])
         cov = await self._judge("judge_coverage", JUDGE_COVERAGE_SYSTEM,
-                                f"Question: {scn['scenario']}\n\nAnswer:\n{render_answer(a)}\n\nKey points:\n{kps}", 900)
-        coverage = {r.get("id"): (bool(r.get("covered")), r.get("items") if isinstance(r.get("items"), list) else None)
+                                f"Question: {scn['scenario']}\n\nAnswer:\n{render_answer(a)}\n\nKey points:\n{kps}", 1100)
+        coverage = {r.get("id"): (bool(r.get("covered")),
+                                  r.get("items") if isinstance(r.get("items"), list) else None,
+                                  bool(r.get("contradicted", False)))
                     for r in cov.get("results", []) if isinstance(r, dict)}
         claims = claims_of(a)
         verdicts: list[str] = []
@@ -335,11 +382,15 @@ class Evaluator:
 
         async def one(s):
             async with sem:
+                sig_here = sig
+                rec_cost = 0.0
                 try:
-                    r = await self.evaluate_one(s, sig)
-                except PlannerError as e:  # judge failure etc.: record, keep going
+                    rec = await self.answer(s, sig_here)
+                    rec_cost = rec.get("cost_usd", 0.0)
+                    r = await self._score_record(s, rec)
+                except PlannerError as e:  # judge failure etc.: record real spend, keep going
                     r = {"id": s["id"], "category": s["category"], "split": s["split"], "scenario": s["scenario"],
-                         "answer": None, "trace": {}, "cost_usd": 0.0, "latency_ms": 0, "models_used": {},
+                         "answer": None, "trace": {}, "cost_usd": rec_cost, "latency_ms": 0, "models_used": {},
                          "error": {"type": e.type, "message": e.message}, "score": None, "fallback_used": False}
                 results[s["id"]] = r
                 sc = r["score"]

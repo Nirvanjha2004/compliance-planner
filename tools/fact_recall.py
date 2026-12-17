@@ -18,7 +18,7 @@ import yaml  # noqa: E402
 
 from planner.api import build_state  # noqa: E402
 from planner.cost import Ledger  # noqa: E402
-from planner.evaluation import JUDGE_COVERAGE_SYSTEM, DiskCache, Evaluator, load_scenarios  # noqa: E402
+from planner.evaluation import JUDGE_COVERAGE_SYSTEM, DiskCache, Evaluator, load_scenarios, resolve_judge  # noqa: E402
 from planner.pipeline import StepModel  # noqa: E402
 
 
@@ -51,9 +51,9 @@ async def main() -> None:
         p.cfg.max_total_chunks = a.max_chunks
     if a.extract_model:
         p.step_models["extract"] = StepModel(a.extract_model)
-    ev_cfg = yaml.safe_load((ROOT / "config" / "app.yaml").read_text(encoding="utf-8"))["eval"]
-    chain = st.gateway.chain_for(ev_cfg["judge_model"], [])
-    ev = Evaluator(p, chain, Ledger(1.0, 0.5))
+    ev_cfg = yaml.safe_load((ROOT / "config" / "app.yaml").read_text(encoding="utf-8")).get("eval", {}) or {}
+    _, chain, _ = resolve_judge(st.gateway, ev_cfg)
+    ev = Evaluator(p, chain, Ledger(float(ev_cfg.get("judge_budget_usd", 5.0)), 2.0))
     rows = load_scenarios(ROOT / "eval" / "scenarios.jsonl", a.split)
     sem = asyncio.Semaphore(a.concurrency)
     out = []

@@ -63,6 +63,11 @@ class Breaker:
             self.until = self.clock() + self.cool_s
             self.fails = 0
 
+    def trip(self, min_cool_s: float = 0.0) -> None:
+        """Open the breaker immediately (used when a primary model hangs and a fallback exists)."""
+        self.until = self.clock() + max(self.cool_s, min_cool_s)
+        self.fails = 0
+
 
 class Gateway:
     def __init__(self, models: dict[str, ModelCfg], settings: Settings, ledger: Ledger,
@@ -97,20 +102,29 @@ class Gateway:
         usable = [m for m in chain if not self.breakers[m].cooling()] or list(chain)  # all cooling: try anyway
         for pos, model_id in enumerate(usable):
             cfg = self.models[model_id]
+            has_fallback = pos < len(usable) - 1
             try:
                 return await self._call_model(cfg, step, system, user, max_tokens, temperature, request, pos > 0,
-                                              self.settings.rate_fallback_wait_s)
+                                              self.settings.rate_fallback_wait_s, has_fallback=has_fallback)
             except ProviderError as e:
                 errors.append(f"{model_id}: {e.kind}: {e.message}")
                 kinds.append(e.kind)
                 only_busy = only_busy and e.kind == "rate_limit" and e.local
-        if kinds and only_busy:  # nothing is broken, just busy: queue on the first choice instead of failing
-            try:
-                return await self._call_model(self.models[usable[0]], step, system, user, max_tokens, temperature,
-                                              request, False, self.settings.rate_wait_max_s)
-            except ProviderError as e:
-                errors.append(f"{usable[0]} (queued): {e.kind}: {e.message}")
-                kinds.append(e.kind)
+        if kinds and only_busy:  # nothing is broken, just busy: queue across usable models instead of failing
+            est_in = estimate_tokens(system, user)
+            ordered = sorted(range(len(usable)),
+                             key=lambda i: self.limiters[usable[i]]._wait_needed(time.monotonic(), est_in + min(max_tokens, self.models[usable[i]].max_output_tokens or max_tokens)))
+            for idx in ordered:
+                mid = usable[idx]
+                try:
+                    return await self._call_model(self.models[mid], step, system, user, max_tokens, temperature,
+                                                  request, idx > 0, self.settings.rate_wait_max_s,
+                                                  has_fallback=(idx != ordered[-1]))
+                except ProviderError as e:
+                    errors.append(f"{mid} (queued): {e.kind}: {e.message}")
+                    kinds.append(e.kind)
+                    if not (e.kind == "rate_limit" and e.local):
+                        break
         detail = "; ".join(errors)
         if kinds and all(k == "rate_limit" for k in kinds):
             raise RateLimited(f"all models are rate limited for step '{step}': {detail}")
@@ -119,10 +133,13 @@ class Gateway:
         raise UpstreamError(f"all models failed for step '{step}': {detail}")
 
     async def _call_model(self, cfg: ModelCfg, step, system, user, max_tokens, temperature, request, fell_back,
-                          max_wait: float) -> LLMResult:
+                          max_wait: float, *, has_fallback: bool = False) -> LLMResult:
         s = self.settings
-        max_tokens = min(max_tokens, cfg.max_output_tokens)
+        if cfg.max_output_tokens is not None:
+            max_tokens = min(max_tokens, cfg.max_output_tokens)
         est_in = estimate_tokens(system, user, scale=self.input_scale[cfg.id])
+        if est_in + max_tokens > cfg.tpm and cfg.tpm - est_in >= 256:
+            max_tokens = min(max_tokens, cfg.tpm - est_in)
         worst = call_cost_micro(est_in, max_tokens, cfg.price_in, cfg.price_out)
         limiter, breaker = self.limiters[cfg.id], self.breakers[cfg.id]
         last: ProviderError | None = None
@@ -134,22 +151,36 @@ class Gateway:
                 request.release(reservation)
                 raise
             sent = False
+            settled_already = False
             t0 = time.monotonic()
             try:
                 async with self._sem:
                     sent = True
                     raw = await ADAPTERS[cfg.api](self.http, cfg, system, user, max_tokens, temperature)
                 if not raw.text.strip():
+                    # Provider processed the call and consumed tokens even though text is empty: bill real usage!
+                    estimated = raw.input_tokens is None or raw.output_tokens is None
+                    tin = raw.input_tokens if raw.input_tokens is not None else est_in
+                    tout = raw.output_tokens if raw.output_tokens is not None else 0
+                    limiter.settle(slot, tin + tout)
+                    cost = call_cost_micro(tin, tout, cfg.price_in, cfg.price_out)
+                    request.settle(reservation, CallRecord(step, cfg.id, tin, tout, cost, attempt, estimated))
+                    settled_already = True
                     raise ProviderError("server", "empty completion (token limit reached before any answer)")
             except ProviderError as e:
                 last = e
-                limiter.settle(slot, est_in + (max_tokens if e.kind == "timeout" else 0))
-                if e.kind == "timeout" and sent:
-                    # the provider may have processed the prompt: bill the input side, conservatively
-                    cost = call_cost_micro(est_in, 0, cfg.price_in, cfg.price_out)
-                    request.settle(reservation, CallRecord(step, cfg.id, est_in, 0, cost, attempt, True))
-                else:
-                    request.release(reservation)
+                if not settled_already:
+                    limiter.settle(slot, est_in + (max_tokens if e.kind == "timeout" else 0))
+                    if e.kind == "timeout" and sent:
+                        # the provider may have processed the prompt: bill the input side, conservatively
+                        cost = call_cost_micro(est_in, 0, cfg.price_in, cfg.price_out)
+                        request.settle(reservation, CallRecord(step, cfg.id, est_in, 0, cost, attempt, True))
+                    else:
+                        request.release(reservation)
+                if e.kind == "timeout" and has_fallback:
+                    # Do not retry a hanging model 3x when a backup model is ready; cool it so later steps skip it too.
+                    breaker.trip(min_cool_s=120.0)
+                    raise
                 breaker.fail()
                 if not e.retryable or attempt == s.max_attempts:
                     raise
@@ -159,13 +190,23 @@ class Gateway:
                 await self._sleep(delay)
                 continue
             except BaseException:
-                request.release(reservation)
-                limiter.cancel(slot)
+                if sent and not reservation.done:
+                    limiter.settle(slot, est_in)
+                    cost = call_cost_micro(est_in, 0, cfg.price_in, cfg.price_out)
+                    request.settle(reservation, CallRecord(step, cfg.id, est_in, 0, cost, attempt, True))
+                else:
+                    request.release(reservation)
+                    limiter.cancel(slot)
                 raise
             if raw.input_tokens is not None:  # learn from real usage so the next reservation is not low
                 base = max(1.0, (len(system) + len(user)) / CHARS_PER_TOKEN)
                 needed = (raw.input_tokens - OVERHEAD) / base
-                self.input_scale[cfg.id] = max(self.input_scale[cfg.id], needed)
+                if base >= 200 and needed < self.input_scale[cfg.id]:
+                    # A tiny prompt (e.g. preflight "ok") can overestimate per-char scale due to fixed chat overhead;
+                    # let large prompts recalibrate downward toward observed reality (never below SAFETY).
+                    self.input_scale[cfg.id] = max(SAFETY, needed)
+                else:
+                    self.input_scale[cfg.id] = max(self.input_scale[cfg.id], needed)
             estimated = raw.input_tokens is None or raw.output_tokens is None
             tin = raw.input_tokens if raw.input_tokens is not None else est_in
             tout = raw.output_tokens if raw.output_tokens is not None else max(1, math.ceil(len(raw.text) / 3))

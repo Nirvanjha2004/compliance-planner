@@ -138,3 +138,23 @@ def test_open_question_key_point_needs_only_the_judge_even_if_context_pages_are_
            "stale_docs": [], "governing_docs": [], "must_flag_open": True}
     a = {"plan": [], "not_allowed": [], "open_questions": [{"question": "q", "why_unclear": "u"}]}
     assert score(scn, a, {}, {"k1": (True, None)}, [])["coverage"] == 1.0
+
+
+def test_wrong_rule_contradiction_loses_marks_on_s01():
+    """SHOULD 10: If an answer to Example 1 falsely claims client Python strategies must run on broker servers,
+    s01's Doc 12 key points + contradiction penalty pull its score well below 0.80 (down from 0.86 to ~0.61)."""
+    s01 = next(r for r in load_scenarios(SCN) if r["id"] == "s01")
+    kp_ids = [k["id"] for k in s01["key_points"]]
+    assert "k6a" in kp_ids and "k6b" in kp_ids and "12" in s01["governing_docs"]
+    # Simulate the old flawed answer: covers 6 of the first 7 points, misses k4 and k6b, and CONTRADICTS k6a
+    cites = [("01_x.pdf", 3, "q"), ("03_x.pdf", 6, "q"), ("11_x.pdf", 43, "q")]
+    ans = _ans([("P", cites)])
+    cov = {k: (True, ["P1"], False) for k in ("k1", "k2a", "k2b", "k3", "k5a", "k5b")}
+    cov["k4"] = (False, [], False)
+    cov["k6a"] = (False, [], True)   # contradicted!
+    cov["k6b"] = (False, [], False)
+    res = score(s01, ans, {}, cov, ["supported"])
+    assert res["key_points"]["k6a"]["contradicted"] is True
+    assert not res["key_points"]["k6a"]["covered"]
+    assert res["currency_ok"] is False   # Doc 12 not cited!
+    assert res["quality"] < 0.65         # 5.5 / 9 = 0.611 (was 0.857 before hardening!)

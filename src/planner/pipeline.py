@@ -62,21 +62,29 @@ class StepModel:
 
 
 def load_step_models(gateway: Gateway, steps: list[str], path: Path | None = None) -> dict[str, StepModel]:
-    """config/selected.yaml (written by `optimize`), else the baseline: the priciest model on every step."""
-    path = path or ROOT / "config" / "selected.yaml"
+    """config/selected.yaml (written by `optimize`), else the baseline: the priciest model on every step.
+    If `models.yaml` was replaced and `selected.yaml` still names old models not in `gateway.models`, warn and fall back
+    cleanly to `BASELINE_MODEL` or the priciest configured model instead of stopping the service or `optimize`."""
+    import logging
+    import os
+    log = logging.getLogger("planner")
+    path = path or Path(os.environ.get("SELECTED_CONFIG") or (ROOT / "config" / "selected.yaml"))
     if path.exists():
         raw = (yaml.safe_load(path.read_text(encoding="utf-8")) or {}).get("steps", {})
-        out = {}
-        for s in steps:
-            if s not in raw:
-                raise ConfigError(f"{path.name}: no model chosen for step '{s}'")
-            m = raw[s]
-            for mid in [m["model"], *m.get("fallbacks", [])]:
-                if mid not in gateway.models:
-                    raise ConfigError(f"{path.name}: step '{s}' uses unknown model '{mid}'")
-            out[s] = StepModel(m["model"], list(m.get("fallbacks", [])))
-        return out
-    import os
+        missing_steps = [s for s in steps if s not in raw or not isinstance(raw.get(s), dict) or "model" not in raw[s]]
+        missing_models = [raw[s]["model"] for s in steps if s not in missing_steps and raw[s]["model"] not in gateway.models]
+        if not missing_steps and not missing_models:
+            out = {}
+            for s in steps:
+                m = raw[s]
+                primary = m["model"]
+                fbs = [f for f in m.get("fallbacks", []) if f in gateway.models and f != primary]
+                out[s] = StepModel(primary, fbs)
+            return out
+        reason = (f"missing steps {missing_steps}" if missing_steps
+                  else f"unconfigured model(s) {sorted(set(missing_models))}")
+        log.warning("%s references %s; falling back to strongest configured model until optimize is run",
+                    path.name, reason)
     strongest = os.environ.get("BASELINE_MODEL") or max(gateway.models.values(), key=lambda m: m.price_sum).id
     if strongest not in gateway.models:
         raise ConfigError(f"BASELINE_MODEL {strongest!r} is not a configured model id")
@@ -193,6 +201,9 @@ class Pipeline:
         self.gw, self.retriever, self.registry, self.cfg, self.step_models = gateway, retriever, registry, cfg, step_models
         self.reranker = Reranker()  # loads its model on first use, only when cfg.rerank is on
         self.step_cache = None      # set by the optimizer: DiskCache-like (get/put); never used when serving
+        # Bound concurrent in-flight multi-step pipelines so early requests finish draft/verify promptly
+        # instead of all 25 requests piling 200 extract sub-calls ahead of every draft step.
+        self._pipe_sem = asyncio.Semaphore(max(8, gateway.settings.max_concurrency // 2))
 
     # -- one LLM step with JSON output and a single repair attempt
     async def _llm_json(self, step: str, system: str, user: str, req: RequestLedger, trace: Trace) -> dict:
@@ -210,16 +221,16 @@ class Pipeline:
             return hit["out"]
         before, t0, repairs0 = req.cost_usd, time.monotonic(), trace.repairs
         text = user
-        for attempt in (0, 1):
+        for attempt in (0, 1, 2):
             res = await self.gw.complete(step=step, chain=chain, system=system, user=text, max_tokens=tokens,
-                                         temperature=0.0, request=req)
+                                         temperature=0.0 if attempt == 0 else 0.3, request=req)
             trace.steps_model[step] = res.model_id
             try:
                 out = extract_json(res.text)
                 break
             except (ValueError, json.JSONDecodeError):
-                if attempt == 1:
-                    raise UpstreamError(f"step '{step}' returned invalid JSON twice")
+                if attempt == 2:
+                    raise UpstreamError(f"step '{step}' returned invalid JSON 3 times")
                 trace.repairs += 1
                 text = user + prompts.REPAIR_SUFFIX
         cfg_m = self.gw.models[res.model_id]
@@ -240,12 +251,16 @@ class Pipeline:
 
     async def run(self, scenario: str, req: RequestLedger) -> tuple[PlanResponse, Trace]:
         t0 = time.monotonic()
+        async with self._pipe_sem:
+            return await self._run_inner(scenario, req, t0)
+
+    async def _run_inner(self, scenario: str, req: RequestLedger, t0: float) -> tuple[PlanResponse, Trace]:
         trace = Trace()
         subq, queries, hits = await self._analyze_and_retrieve(scenario, req, trace)
 
         if "extract" in self.cfg.steps:
             # 3+4 (extract mode): read every candidate in batches, pull out verified facts, draft from the facts
-            facts = await self._extract(scenario, subq, self._extract_inputs(hits, trace), req, trace)
+            facts = await self._extract(scenario, subq, self._extract_inputs(hits, trace, scenario), req, trace)
             chosen = list({f["chunk"]["chunk_id"]: f["chunk"] for f in facts}.values())
             trace.selected = [c["chunk_id"] for c in chosen]
             draft = await self._llm_json("draft", prompts.DRAFT_FACTS_SYSTEM, self._facts_prompt(scenario, subq, facts),
@@ -280,21 +295,18 @@ class Pipeline:
         return PlanResponse(plan=plan, not_allowed=not_allowed, open_questions=open_q, usage=usage), trace
 
     async def _analyze_and_retrieve(self, scenario: str, req: RequestLedger, trace: Trace):
-        # 1. analyze
-        try:
-            analysis = await self._llm_json("analyze", prompts.ANALYZE_SYSTEM,
-                                            f"<scenario>\n{scenario}\n</scenario>", req, trace)
-        except UpstreamError:
-            analysis = {}  # fall back to searching with the scenario itself
+        # 1. analyze (never swallow rate-limit, timeout, or provider errors silently)
+        analysis = await self._llm_json("analyze", prompts.ANALYZE_SYSTEM,
+                                        f"<scenario>\n{scenario}\n</scenario>", req, trace)
         queries = _str_list(analysis.get("search_queries"), 6)
         subq = _str_list(analysis.get("sub_questions"), 5) or [scenario[:300]]
         trace.analysis = {"actors": _str_list(analysis.get("actors"), 5), "sub_questions": subq, "queries": queries}
 
-        # 2. retrieve (CPU work: keep it off the event loop)
-        hits = await asyncio.to_thread(self.retriever.search, queries + subq + [scenario[:400]],
-                                       self.cfg.candidates)
+        # 2. retrieve (CPU work: keep it off the event loop; weight the user's scenario so sub-queries cannot dilute it)
+        search_inputs = [scenario[:500]] * 3 + subq + queries
+        hits = await asyncio.to_thread(self.retriever.search, search_inputs, self.cfg.candidates)
         if self.cfg.rerank and len(hits) > 1:
-            order = await asyncio.to_thread(self.reranker.rerank, scenario[:400] + " " + " ".join(subq),
+            order = await asyncio.to_thread(self.reranker.rerank, scenario[:500] + " " + " ".join(subq[:3]),
                                             [h.chunk for h in hits])
             rank = {c["chunk_id"]: i for i, c in enumerate(order)}
             hits = sorted(hits, key=lambda h: rank[h.chunk_id])
@@ -305,14 +317,38 @@ class Pipeline:
         """Analyze, retrieve and extract, without drafting: used to measure extraction recall on its own."""
         trace = Trace()
         subq, _, hits = await self._analyze_and_retrieve(scenario, req, trace)
-        return await self._extract(scenario, subq, self._extract_inputs(hits, trace), req, trace), trace
+        return await self._extract(scenario, subq, self._extract_inputs(hits, trace, scenario), req, trace), trace
 
-    def _extract_inputs(self, hits, trace: Trace) -> list[dict]:
-        """Candidates in rank order, then (if expand_neighbours > 0) the chunks next to them in the same document:
-        the fact a question needs is often in the neighbour of a chunk that ranked well (I-023, I-029)."""
+    def _extract_inputs(self, hits, trace: Trace, query_text: str = "") -> list[dict]:
+        """Candidates in rank order, then declarative amendment propagation (`amended_by` / `superseded_by` from
+        doc_registry.yaml), same-page footnote chunks for top hits, and +/-N neighbour chunks up to `max_total_chunks`."""
         chunks = [h.chunk for h in hits]
+        have = {c["chunk_id"] for c in chunks}
         if self.cfg.expand_neighbours > 0:
-            have = {c["chunk_id"] for c in chunks}
+            # 1. Amendment propagation: whenever a partial/superseded doc is retrieved, pull top matching chunks
+            #    from its amending/superseding circulars so updated rules (e.g. Doc 12, Doc 08, Doc 02) are never missed.
+            if query_text and hasattr(self.retriever, "top_in_doc"):
+                newer_docs: list[str] = []
+                for c in chunks[:20]:
+                    meta = self.registry.get(c["document"])
+                    for nd in [*(meta.amended_by or []), *(meta.superseded_by or [])]:
+                        if nd not in newer_docs:
+                            newer_docs.append(nd)
+                for nd in newer_docs:
+                    for ac in self.retriever.top_in_doc(query_text, nd, k=3):
+                        if ac["chunk_id"] not in have and len(chunks) < self.cfg.max_total_chunks:
+                            have.add(ac["chunk_id"])
+                            chunks.append(ac)
+                            trace.expanded.append(ac["chunk_id"])
+            # 2. Same-page chunks for top 8 hits (captures page-bottom amendment/insertion footnotes)
+            if hasattr(self.retriever, "same_page"):
+                for c in list(chunks[:8]):
+                    for sp in self.retriever.same_page(c["document"], c["page"]):
+                        if sp["chunk_id"] not in have and len(chunks) < self.cfg.max_total_chunks:
+                            have.add(sp["chunk_id"])
+                            chunks.append(sp)
+                            trace.expanded.append(sp["chunk_id"])
+            # 3. Adjacent neighbour chunks (+/- N) in reading order
             for c in list(chunks):
                 for nb in self.retriever.neighbours(c["chunk_id"], self.cfg.expand_neighbours):
                     if nb["chunk_id"] not in have and len(chunks) < self.cfg.max_total_chunks:
@@ -333,14 +369,11 @@ class Pipeline:
                 f"\n\nCandidate chunks:\n" + "\n".join(lines))
         system = prompts.SELECT_SYSTEM.format(max_chunks=self.cfg.max_selected)
         ids: list[str] = []
-        try:
-            out = await self._llm_json("select", system, user, req, trace)
-            for s in out.get("selected", []) if isinstance(out.get("selected"), list) else []:
-                cid = norm_chunk_id(s.get("id") if isinstance(s, dict) else s)
-                if cid and cid in {c["chunk_id"] for c in top} and cid not in ids:
-                    ids.append(cid)
-        except UpstreamError:
-            pass
+        out = await self._llm_json("select", system, user, req, trace)
+        for s in out.get("selected", []) if isinstance(out.get("selected"), list) else []:
+            cid = norm_chunk_id(s.get("id") if isinstance(s, dict) else s)
+            if cid and cid in {c["chunk_id"] for c in top} and cid not in ids:
+                ids.append(cid)
         # Select only ADDS to the best search results: measured on dev, the gold page was in the top 10 search hits
         # for 42 of 47 key points but in only 28 after a lite model chose, so it must not be able to remove them.
         ids = list(dict.fromkeys([c["chunk_id"] for c in top[:self.cfg.always_top]] + ids))
@@ -352,7 +385,8 @@ class Pipeline:
     # -- extract mode
     async def _extract(self, scenario, subq, chunks: list[dict], req: RequestLedger, trace: Trace) -> list[dict]:
         """One call per batch of candidate chunks; each fact's quote is checked verbatim against its page at once,
-        so the draft only ever sees facts that can be cited. A failed batch loses its facts, not the request."""
+        so the draft only ever sees facts that can be cited. Every batch MUST succeed (via gateway retries and
+        fallbacks); if any batch fails across all models, raise the error rather than returning an answer with rules missing."""
         asked = "\n".join(f"- {q}" for q in subq)
         b = max(1, self.cfg.extract_batch)
         batches = [chunks[i:i + b] for i in range(0, len(chunks), b)]
@@ -361,12 +395,7 @@ class Pipeline:
             blocks = [f"[CHUNK {c['chunk_id']}] document {self._label(c['document'])}, page {c['page']}, "
                       f"status {c['status']}\n{c['text'][:self.cfg.chunk_chars]}" for c in batch]
             user = f"<scenario>\n{scenario}\n</scenario>\n\nQuestions:\n{asked}\n\nChunks:\n\n" + "\n\n".join(blocks)
-            try:
-                out = await self._llm_json("extract", prompts.EXTRACT_SYSTEM, user, req, trace)
-            except BudgetExceeded:
-                raise
-            except PlannerError:
-                return []
+            out = await self._llm_json("extract", prompts.EXTRACT_SYSTEM, user, req, trace)
             by_id = {c["chunk_id"]: c for c in batch}
             got = []
             for f in out.get("facts", []) if isinstance(out.get("facts"), list) else []:
@@ -382,13 +411,22 @@ class Pipeline:
             return got
 
         results = await asyncio.gather(*[one(x) for x in batches])
-        facts, seen = [], set()
+        deduped, seen = [], set()
         for f in [f for r in results for f in r]:      # batches are in rank order, so better chunks come first
             key = f["quote"].lower()
             if key not in seen:
                 seen.add(key)
-                facts.append(f)
-        facts = facts[:self.cfg.max_facts]
+                deduped.append(f)
+        if len(deduped) > self.cfg.max_facts:
+            # First pass keeps up to 3 facts per chunk so one verbose chunk never crowds out amending-doc chunks
+            primary, overflow, per_chunk = [], [], {}
+            for f in deduped:
+                cid = f["chunk"]["chunk_id"]
+                per_chunk[cid] = per_chunk.get(cid, 0) + 1
+                (primary if per_chunk[cid] <= 3 else overflow).append(f)
+            facts = (primary + overflow)[:self.cfg.max_facts]
+        else:
+            facts = deduped
         for i, f in enumerate(facts, 1):
             f["id"] = f"F{i}"
         trace.facts = [{"id": f["id"], "chunk_id": f["chunk"]["chunk_id"], "fact": f["fact"]} for f in facts]
@@ -412,7 +450,7 @@ class Pipeline:
         lines = [f"{f['id']} [{self._label(f['chunk']['document'])}, p.{f['chunk']['page']}, {f['chunk']['status']}] "
                  f"{f['fact']}\n    source: \"{f['quote']}\"" for f in facts]
         asked = "\n".join(f"- {q}" for q in subq)
-        return (f"<scenario>\n{scenario}\n</scenario>\n\nQuestions to answer:\n{asked}\n\nDocument status:\n"
+        return (f"<scenario>\n{scenario}\n</scenario>\n\nSearch sub-topics explored (for coverage context only; do NOT add open_questions for sub-topics the <scenario> itself did not ask):\n{asked}\n\nDocument status:\n"
                 + "\n".join(status_lines) + "\n\nFacts:\n" + ("\n".join(lines) if lines else "(none found)"))
 
     @staticmethod
@@ -553,17 +591,12 @@ class Pipeline:
         if live:  # LLM check: does the quote actually support the claim?
             user = "\n\n".join(f"Item {i}\nClaim: {c['text']}\nQuote(s): " + " | ".join(q for _, q in c["kept"][:3])
                                for i, c in enumerate(live))
-            try:
-                out = await self._llm_json("verify", prompts.VERIFY_SYSTEM, user, req, trace)
-                verdicts = {v.get("i"): v.get("verdict") for v in out.get("verdicts", []) if isinstance(v, dict)}
-                for i, c in enumerate(live):
-                    if verdicts.get(i) == "unsupported":
-                        trace.dropped_claims.append({"kind": c["kind"], "text": c["text"], "reason": "judged unsupported"})
-                        c["kept"] = []
-            except BudgetExceeded:
-                raise
-            except PlannerError:
-                trace.verify_skipped = True
+            out = await self._llm_json("verify", prompts.VERIFY_SYSTEM, user, req, trace)
+            verdicts = {v.get("i"): v.get("verdict") for v in out.get("verdicts", []) if isinstance(v, dict)}
+            for i, c in enumerate(live):
+                if verdicts.get(i) == "unsupported":
+                    trace.dropped_claims.append({"kind": c["kind"], "text": c["text"], "reason": "judged unsupported"})
+                    c["kept"] = []
 
         plan, not_allowed, open_q = [], [], []
         for c in claims:

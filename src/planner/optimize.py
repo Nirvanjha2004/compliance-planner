@@ -154,8 +154,12 @@ class Searcher:
     def _combo_id(self, a: dict) -> str:
         return hashlib.sha1(json.dumps([a[s] for s in self.steps]).encode()).hexdigest()[:8]
 
-    def _affordable(self, n_scenarios: int) -> bool:
+    def _affordable(self, n_scenarios: int, a: dict | None = None) -> bool:
         per = self.spent() / self.scenarios_run if self.scenarios_run else 0.02
+        if a is not None:
+            screen_key = (tuple(a[s] for s in self.steps), "screen", False)
+            if (so := self.seen.get(screen_key)) is not None and so.n > 0 and so.spend_usd > 0:
+                per = so.spend_usd / so.n
         need = max(per, 0.0005) * n_scenarios * BUDGET_SAFETY
         return self.spent() + need <= self.budget
 
@@ -164,7 +168,7 @@ class Searcher:
         self.last_row = None
         if key in self.seen:
             return self.seen[key]
-        if not self._affordable(len(rows)):
+        if not self._affordable(len(rows), a):
             self.exhausted = True
             self.rows.append(self._row(a, stage, len(rows), None, "skipped_budget"))
             self.log(f"  [budget] not starting {stage} evaluation of {self._combo_id(a)}: {self.spent():.4f} of {self.budget} spent")
@@ -390,6 +394,8 @@ class RealEvaluate:
         self.step_cache, self.concurrency = step_cache, concurrency
 
     def spent(self) -> float:
+        if self.answer_ledger is self.judge_ledger:
+            return self.answer_ledger.spent / 1_000_000
         return (self.answer_ledger.spent + self.judge_ledger.spent) / 1_000_000
 
     async def __call__(self, assignment: dict, rows: list[dict], stage: str, fresh: bool = False) -> Outcome:
@@ -428,9 +434,11 @@ class RealEvaluate:
 async def amain(a: argparse.Namespace) -> int:
     from .api import build_state
     from .cost import Ledger
-    from .evaluation import DiskCache, load_scenarios, validate_scenarios
+    from .evaluation import DiskCache, load_scenarios, resolve_judge, validate_scenarios
 
     scen_path = Path(a.eval)
+    if not scen_path.exists() and (ROOT / a.eval).exists():
+        scen_path = ROOT / a.eval
     all_rows = load_scenarios(scen_path)
     problems = validate_scenarios(all_rows, ROOT / "data" / "documents")
     if problems:
@@ -444,32 +452,42 @@ async def amain(a: argparse.Namespace) -> int:
     gw = st.gateway
     gw.settings.rate_fallback_wait_s = gw.settings.rate_wait_max_s = 150
     gw.strict_chain = True      # measure the assigned model, never a stand-in
-    answer_ledger = Ledger(a.budget_usd * 0.8, 0.5)
-    judge_ledger = Ledger(a.budget_usd * 0.2, 0.5)
-    gw.ledger = answer_ledger
+    per_req_cap = max(st.settings.max_cost_per_request_usd, a.budget_usd)
+    search_ledger = Ledger(a.budget_usd, per_req_cap)
+    gw.ledger = search_ledger
     cfg = st.pipeline.cfg
-    ev_cfg = yaml.safe_load((ROOT / "config" / "app.yaml").read_text(encoding="utf-8")).get("eval", {})
-    judge_chain = gw.chain_for(ev_cfg["judge_model"], ev_cfg.get("judge_fallbacks", []))
+    ev_cfg = yaml.safe_load((ROOT / "config" / "app.yaml").read_text(encoding="utf-8")).get("eval", {}) or {}
 
     print(f"optimize: {len(cfg.steps)} steps {cfg.steps}; bar {a.min_quality}; budget ${a.budget_usd}; "
           f"dev {len(dev)} scenarios, test {len(test)}")
     print("preflight:")
     min_calls = len(cfg.steps) * SCREEN_N
-    pool = [m for m in gw.models if (not a.models or m in a.models) and m not in a.exclude_models]
-    if ev_cfg["judge_model"] in pool and not a.allow_judge_model:
-        pool.remove(ev_cfg["judge_model"])      # it shares a daily quota with the judge and would grade its own work
-        print(f"  not a candidate: {ev_cfg['judge_model']} (it is the judge; --allow-judge-model to override)")
     unknown = [m for m in [*a.models, *a.exclude_models] if m not in gw.models]
     if unknown:
         print(f"unknown model ids: {unknown}")
         return 1
+    pool = [m for m in gw.models if (not a.models or m in a.models) and m not in a.exclude_models]
+    cfg_judge = (os.environ.get("JUDGE_MODEL") or ev_cfg.get("judge_model") or "").strip()
+    # Exclude a dedicated daily-capped judge from candidates only when >2 models exist and the user didn't replace models.yaml
+    separate_judge = (cfg_judge and cfg_judge != "auto" and cfg_judge in pool
+                      and gw.models[cfg_judge].rpd is not None and len(pool) > 2 and not a.allow_judge_model)
+    if separate_judge:
+        pool.remove(cfg_judge)
+        print(f"  not a candidate: {cfg_judge} (daily-capped judge; --allow-judge-model to override)")
     usable, _ = await preflight(gw, pool, min_calls)
     if not usable:
         print("no usable model")
+        await gw.aclose()
         return 1
-    print(f"  usable: {usable}")
+    # Verify configured judge if it wasn't already checked in pool; fall back to strongest usable model if unreachable
+    judge_pool = list(usable)
+    if cfg_judge and cfg_judge != "auto" and cfg_judge in gw.models and cfg_judge not in usable:
+        j_ok, _ = await preflight(gw, [cfg_judge], min_calls)
+        judge_pool = j_ok + usable
+    judge_id, judge_chain, auto_j = resolve_judge(gw, ev_cfg, judge_pool)
+    print(f"  usable: {usable}; judge: {judge_id}" + (" (auto-selected)" if auto_j else ""))
 
-    real = RealEvaluate(st.pipeline, judge_chain, answer_ledger, judge_ledger, DiskCache("steps"), a.concurrency)
+    real = RealEvaluate(st.pipeline, judge_chain, search_ledger, search_ledger, DiskCache("steps"), a.concurrency)
     prices = {m: float(gw.models[m].price_sum) for m in usable}
     s = Searcher(steps=cfg.steps, prices=prices, evaluate=real, dev=dev, test=test, min_quality=a.min_quality,
                  budget_usd=a.budget_usd, spent=real.spent, max_passes=a.max_passes, validate_test=not a.skip_test)
@@ -502,7 +520,7 @@ async def amain(a: argparse.Namespace) -> int:
 
 
 def main(argv: list[str] | None = None) -> None:
-    ap = argparse.ArgumentParser(prog="planner.optimize", description=__doc__.split("\n\n")[0])
+    ap = argparse.ArgumentParser(prog="optimize", description=__doc__.split("\n\n")[0])
     ap.add_argument("--eval", default=str(ROOT / "eval" / "scenarios.jsonl"))
     ap.add_argument("--min-quality", type=float, default=0.8)
     ap.add_argument("--budget-usd", type=float, default=5.0)

@@ -4,6 +4,7 @@ from __future__ import annotations
 import asyncio
 import os
 from dataclasses import dataclass
+from urllib.parse import urlsplit
 
 import httpx
 
@@ -30,7 +31,7 @@ def _map_status(resp: httpx.Response) -> ProviderError | None:
     code = resp.status_code
     if code < 400:
         return None
-    detail = resp.text[:200].replace("\n", " ")
+    detail = resp.text[:500].replace("\n", " ")
     if code == 429:
         return ProviderError("rate_limit", f"HTTP 429: {detail}", code, _retry_after(resp))
     if code in (408, 409) or code >= 500:
@@ -43,6 +44,51 @@ def _key(cfg: ModelCfg) -> str:
     if not key:
         raise ProviderError("client", f"environment variable {cfg.api_key_env} is not set (model {cfg.id})")
     return key
+
+
+def openai_url(base_url: str) -> str:
+    """Resolve OpenAI Chat Completions URL whether base_url has `/v1`, a custom path, or bare host."""
+    base = base_url.rstrip("/")
+    if base.endswith("/chat/completions"):
+        return base
+    if urlsplit(base).path in ("", "/"):
+        return f"{base}/v1/chat/completions"
+    return f"{base}/chat/completions"
+
+
+def anthropic_url(base_url: str) -> str:
+    """Resolve Anthropic Messages URL whether base_url ends with `/v1` (section 4.1 format) or bare host."""
+    base = base_url.rstrip("/")
+    if base.endswith("/messages"):
+        return base
+    if base.endswith("/v1"):
+        return f"{base}/messages"
+    return f"{base}/v1/messages"
+
+
+def _adapt_param_rejection(cfg: ModelCfg, err: ProviderError) -> bool:
+    """If a provider rejects `max_tokens` / `max_completion_tokens` or `temperature` with HTTP 400, update `cfg`
+    in memory and return True so the caller immediately retries with the accepted parameter shape."""
+    if err.status != 400:
+        return False
+    msg = err.message.lower()
+    changed = False
+    bad_words = ("unsupported", "not supported", "does not support", "unknown", "unrecognized",
+                 "extra inputs", "not permitted", "only the default", "invalid", "instead")
+    if "max_completion_tokens" in msg and cfg.max_tokens_param != "max_completion_tokens":
+        cfg.max_tokens_param = "max_completion_tokens"
+        changed = True
+    elif "max_tokens" in msg and cfg.max_tokens_param == "max_tokens" and any(w in msg for w in bad_words):
+        cfg.max_tokens_param = "max_completion_tokens"
+        changed = True
+    elif ("max_completion_tokens" in msg and cfg.max_tokens_param == "max_completion_tokens"
+          and any(w in msg for w in bad_words)):
+        cfg.max_tokens_param = "max_tokens"
+        changed = True
+    if "temperature" in msg and cfg.supports_temperature and any(w in msg for w in bad_words):
+        cfg.supports_temperature = False
+        changed = True
+    return changed
 
 
 def parse_openai_usage(usage: dict) -> tuple[int | None, int | None]:
@@ -71,15 +117,28 @@ async def _post(http: httpx.AsyncClient, url: str, headers: dict, body: dict, ti
 
 
 async def call_openai(http, cfg: ModelCfg, system: str, user: str, max_tokens: int, temperature: float) -> RawResult:
-    body = {"model": cfg.model, "max_tokens": max_tokens,
-            "messages": [{"role": "system", "content": system}, {"role": "user", "content": user}]}
-    if cfg.supports_temperature:
-        body["temperature"] = temperature
-    body.update(cfg.extra_body)
-    data = await _post(http, f"{cfg.base_url}/chat/completions",
-                       {"Authorization": f"Bearer {_key(cfg)}", "Content-Type": "application/json"}, body, cfg.timeout_s)
+    headers = {"Authorization": f"Bearer {_key(cfg)}", "Content-Type": "application/json"}
+    url = openai_url(cfg.base_url)
+    for _ in range(3):
+        token_key = cfg.max_tokens_param or "max_tokens"
+        body: dict = {"model": cfg.model, token_key: max_tokens,
+                      "messages": [{"role": "system", "content": system}, {"role": "user", "content": user}]}
+        if cfg.supports_temperature:
+            body["temperature"] = temperature
+        body.update(cfg.extra_body)
+        try:
+            data = await _post(http, url, headers, body, cfg.timeout_s)
+            break
+        except ProviderError as err:
+            if cfg.api == "openai" and _adapt_param_rejection(cfg, err):
+                continue
+            raise
     try:
-        text = data["choices"][0]["message"].get("content") or ""
+        content = data["choices"][0]["message"].get("content")
+        if isinstance(content, list):
+            text = "".join(p.get("text", "") for p in content if isinstance(p, dict))
+        else:
+            text = content or ""
         usage = data.get("usage") or {}
         tin, tout = parse_openai_usage(usage)
         return RawResult(text, tin, tout)
@@ -88,16 +147,23 @@ async def call_openai(http, cfg: ModelCfg, system: str, user: str, max_tokens: i
 
 
 async def call_anthropic(http, cfg: ModelCfg, system: str, user: str, max_tokens: int, temperature: float) -> RawResult:
-    body = {"model": cfg.model, "max_tokens": max_tokens, "system": system,
-            "messages": [{"role": "user", "content": user}]}
-    if cfg.supports_temperature:
-        body["temperature"] = temperature
-    body.update(cfg.extra_body)
-    data = await _post(http, f"{cfg.base_url}/v1/messages",
-                       {"x-api-key": _key(cfg), "anthropic-version": "2023-06-01", "Content-Type": "application/json"},
-                       body, cfg.timeout_s)
+    headers = {"x-api-key": _key(cfg), "anthropic-version": "2023-06-01", "Content-Type": "application/json"}
+    url = anthropic_url(cfg.base_url)
+    for _ in range(2):
+        body: dict = {"model": cfg.model, "max_tokens": max_tokens, "system": system,
+                      "messages": [{"role": "user", "content": user}]}
+        if cfg.supports_temperature:
+            body["temperature"] = temperature
+        body.update(cfg.extra_body)
+        try:
+            data = await _post(http, url, headers, body, cfg.timeout_s)
+            break
+        except ProviderError as err:
+            if _adapt_param_rejection(cfg, err):
+                continue
+            raise
     try:
-        text = "".join(b.get("text", "") for b in data["content"] if b.get("type") == "text")
+        text = "".join(b.get("text", "") for b in data["content"] if isinstance(b, dict) and b.get("type") == "text")
         usage = data.get("usage") or {}
         return RawResult(text, usage.get("input_tokens"), usage.get("output_tokens"))
     except (KeyError, TypeError, AttributeError) as e:

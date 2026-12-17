@@ -20,7 +20,7 @@ import yaml  # noqa: E402
 
 from planner.api import build_state  # noqa: E402
 from planner.cost import Ledger  # noqa: E402
-from planner.evaluation import Evaluator, aggregate, load_scenarios, validate_scenarios  # noqa: E402
+from planner.evaluation import Evaluator, aggregate, load_scenarios, resolve_judge, validate_scenarios  # noqa: E402
 
 
 def _i(x):
@@ -54,10 +54,10 @@ async def main() -> None:
     # Evaluation must measure the assigned models, so a busy model is waited for rather than swapped out.
     st.gateway.settings.rate_fallback_wait_s = st.gateway.settings.rate_wait_max_s = 150
     st.gateway.strict_chain = True  # measure the assigned models, not whichever one was free
-    ev_cfg = yaml.safe_load((ROOT / "config" / "app.yaml").read_text(encoding="utf-8")).get("eval", {})
-    judge = ev_cfg["judge_model"]
-    chain = st.gateway.chain_for(judge, ev_cfg.get("judge_fallbacks", []))
-    judge_ledger = Ledger(float(ev_cfg.get("judge_budget_usd", 1.0)), 0.5)
+    ev_cfg = yaml.safe_load((ROOT / "config" / "app.yaml").read_text(encoding="utf-8")).get("eval", {}) or {}
+    judge, chain, _ = resolve_judge(st.gateway, ev_cfg)
+    j_budget = float(ev_cfg.get("judge_budget_usd", 5.0))
+    judge_ledger = Ledger(j_budget, max(2.0, st.settings.max_cost_per_request_usd))
     if a.step_cache:
         from planner.evaluation import DiskCache
         st.pipeline.step_cache = DiskCache("steps")

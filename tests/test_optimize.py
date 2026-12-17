@@ -213,3 +213,126 @@ async def test_pass_two_does_not_repeat_evaluations_already_done_against_the_sam
     await searcher(syn, max_passes=3).search()
     screens = [(tuple(sorted(a.items())), stage) for a, stage, _ in syn.calls if stage == "screen"]
     assert len(screens) == len(set(screens))
+
+
+def test_replacing_models_yaml_falls_back_cleanly_for_both_service_and_judge(tmp_path, build):
+    """MUST 1: When models.yaml is replaced with brand-new models, neither stale selected.yaml nor app.yaml judge_model stops startup."""
+    from planner.evaluation import resolve_judge
+    from planner.pipeline import load_step_models
+
+    stale_sel = tmp_path / "selected.yaml"
+    stale_sel.write_text(yaml.safe_dump({
+        "steps": {s: {"model": "gemini-3.5-lite", "fallbacks": ["gemini-3.1-lite"]} for s in STEPS}
+    }))
+    gw, _ = build([make_cfg("nubra-small", price=(0.15, 0.60)), make_cfg("nubra-strong", price=(3.0, 15.0))])
+    step_models = load_step_models(gw, STEPS, stale_sel)
+    assert all(sm.model == "nubra-strong" for sm in step_models.values())
+
+    judge_id, chain, auto = resolve_judge(gw, {"judge_model": "gpt-oss-120b", "judge_fallbacks": ["gemini-3.5-lite"]})
+    assert judge_id == "nubra-strong" and auto is True and chain[0] == "nubra-strong"
+
+
+async def test_amain_runs_end_to_end_when_models_yaml_is_replaced_with_section_4_1_models(tmp_path, monkeypatch):
+    """MUST 1 + MUST 2: Replacing models.yaml with Section 4.1 OpenAI + Anthropic models lets optimize finish cleanly."""
+    import argparse
+    import json
+    import re
+    from pathlib import Path
+    import httpx as hx
+    import planner.api as api_mod
+    import planner.evaluation as eval_mod
+    import planner.optimize as opt_mod
+    from planner.fake_provider import FakeProvider
+
+    new_models = tmp_path / "nubra_models.yaml"
+    new_models.write_text("""
+models:
+  - id: small-fast
+    api: openai
+    base_url: http://fake/v1
+    api_key_env: SMALL_FAST_KEY
+    model: o4-mini
+    price_per_million_tokens: {input: 0.15, output: 0.60}
+    limits: {requests_per_minute: 600, tokens_per_minute: 2000000}
+  - id: claude-strong
+    api: anthropic
+    base_url: http://fake/v1
+    api_key_env: CLAUDE_KEY
+    model: claude-sonnet-4-20250514
+    price_per_million_tokens: {input: 3.00, output: 15.00}
+    limits: {requests_per_minute: 600, tokens_per_minute: 2000000}
+""")
+    monkeypatch.setenv("MODELS_CONFIG", str(new_models))
+    monkeypatch.setenv("SMALL_FAST_KEY", "k1")
+    monkeypatch.setenv("CLAUDE_KEY", "k2")
+
+    fp = FakeProvider()
+
+    def reply_fn(body):
+        if "system" in body:
+            sys_txt, usr_txt = body["system"], body["messages"][0]["content"]
+        else:
+            sys_txt, usr_txt = body["messages"][0]["content"], body["messages"][1]["content"]
+        if "[step: analyze]" in sys_txt:
+            return json.dumps({"actors": ["broker"], "activities": ["api"], "sub_questions": ["q"], "search_queries": ["API"]})
+        if "[step: extract]" in sys_txt:
+            chunks = re.findall(r"\[CHUNK (\S+?)\][^\n]*\n(.*?)(?=\n\n\[CHUNK|\Z)", usr_txt, re.S)
+            return json.dumps({"facts": [{"chunk_id": cid, "fact": "Rule", "quote": " ".join(t.split()[:14])} for cid, t in chunks[:2]]})
+        if "[step: draft]" in sys_txt:
+            fids = re.findall(r"^(F\d+) ", usr_txt, re.M)[:2]
+            return json.dumps({"plan": [{"step": "Do X", "why": "Doc rule", "facts": fids}],
+                               "not_allowed": [], "open_questions": [{"question": "Open?", "why_unclear": "Not settled"}]})
+        if "[step: verify]" in sys_txt or "[step: judge_support]" in sys_txt:
+            n = len(re.findall(r"^Item \d+", usr_txt, re.M))
+            return json.dumps({"verdicts": [{"i": i, "verdict": "supported"} for i in range(n)]})
+        if "[step: judge_coverage]" in sys_txt:
+            kids = re.findall(r"^- (\S+?):", usr_txt, re.M)
+            return json.dumps({"results": [{"id": k, "covered": True, "items": ["P1"]} for k in kids]})
+        return "ok"
+
+    for mid in ("o4-mini", "claude-sonnet-4-20250514"):
+        fp.set(mid, reply_fn=reply_fn, in_tokens=120, out_tokens=60)
+
+    real_build = api_mod.build_state
+
+    def patched_build():
+        st = real_build()
+        st.gateway.http = hx.AsyncClient(transport=hx.ASGITransport(app=fp.app))
+        st.pipeline.cfg.rerank = False
+        return st
+
+    monkeypatch.setattr(api_mod, "build_state", patched_build)
+    monkeypatch.setattr(opt_mod, "ROOT", tmp_path)
+    (tmp_path / "config").mkdir()
+    (tmp_path / "reports").mkdir()
+    (tmp_path / "data").mkdir()
+    (tmp_path / "config" / "app.yaml").write_text((opt_mod.__file__ and Path(__file__).resolve().parent.parent / "config" / "app.yaml").read_text(encoding="utf-8"))
+    # Symlink/copy minimal scenarios & documents ref via real ROOT
+    real_root = Path(__file__).resolve().parent.parent
+    scn_lines = (real_root / "eval" / "scenarios.jsonl").read_text(encoding="utf-8").splitlines()
+    # Pick 4 dev (1 per category) + 2 test scenarios for a fast end-to-end check
+    seen_cats, sub = set(), []
+    for line in scn_lines:
+        r = json.loads(line)
+        if r["split"] == "dev" and r["category"] not in seen_cats:
+            seen_cats.add(r["category"])
+            sub.append(line)
+    for line in scn_lines:
+        r = json.loads(line)
+        if r["split"] == "test" and len(sub) < 6:
+            sub.append(line)
+    scn_file = tmp_path / "scenarios.jsonl"
+    scn_file.write_text("\n".join(sub), encoding="utf-8")
+    monkeypatch.setattr("planner.evaluation.CACHE_DIR", tmp_path / "cache")
+    real_validate = eval_mod.validate_scenarios
+    monkeypatch.setattr(eval_mod, "validate_scenarios", lambda rows, _: real_validate(rows, real_root / "data" / "documents"))
+
+    args = argparse.Namespace(eval=str(scn_file), min_quality=0.0, budget_usd=5.0, max_passes=1, concurrency=2,
+                              limit=0, models=[], exclude_models=[], allow_judge_model=False, skip_test=False)
+    code = await opt_mod.amain(args)
+    assert code == 0
+    sel = yaml.safe_load((tmp_path / "config" / "selected.yaml").read_text(encoding="utf-8"))
+    assert set(sel["steps"]) == {"analyze", "extract", "draft", "verify"}
+    assert all(sel["steps"][s]["model"] in ("small-fast", "claude-strong") for s in sel["steps"])
+    csv_rows = list(csv.DictReader((tmp_path / "reports" / "optimize.csv").open(encoding="utf-8")))
+    assert len(csv_rows) >= 2 and any(r["decision"] == "best" for r in csv_rows)

@@ -1,0 +1,29 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "compliance-planner"
+version = "0.2.0"
+description = "SEBI/NSE algorithmic-trading compliance planner RAG service and model optimizer"
+requires-python = ">=3.10"
+dependencies = [
+    "pymupdf",
+    "python-docx",
+    "pyyaml",
+    "numpy",
+    "fastembed",
+    "pydantic",
+    "pytest",
+    "httpx",
+    "fastapi",
+    "uvicorn",
+    "pytest-asyncio",
+    "reportlab",
+]
+
+[project.scripts]
+optimize = "planner.optimize:main"
+
+[tool.setuptools.packages.find]
+where = ["src"]

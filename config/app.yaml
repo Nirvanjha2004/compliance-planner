@@ -2,13 +2,13 @@
 # Prompts are sized for free-tier limits of 8,000 tokens/minute per model.
 steps: [analyze, extract, draft, verify]   # extract mode (I-029); the select mode is [analyze, select, draft, verify]. Add "complete" before "verify" for the second pass (select mode only; I-020: no gain)
 
-step_params:            # max output tokens per step (gpt-oss reasoning tokens count against this)
-  analyze: 600
-  select: 600
-  extract: 1500
-  draft: 4000
-  complete: 1800
-  verify: 700
+step_params:            # max output tokens per step (reasoning tokens count against this)
+  analyze: 1200
+  select: 1000
+  extract: 2200
+  draft: 4500
+  complete: 2000
+  verify: 1200
 
 retrieval:
   candidates: 32         # chunks shown to the select step, or read in full by extract
@@ -18,13 +18,13 @@ retrieval:
   max_selected: 12       # chunks given to the draft step in full
   expand_neighbours: 1   # extract mode: also read the chunk before/after each candidate (I-030: fact recall 0.79 -> 0.84). Select mode: neighbours of selected chunks go to draft (I-024: no gain there)
   max_total_chunks: 64   # cap on chunks after expansion (extract reads them 8 per call)
-  chunk_chars: 1400      # cap on each full chunk
+  chunk_chars: 2500      # cap on each full chunk (max chunk in index is 2321 chars, so nothing is cut mid-sentence)
   extract_batch: 8       # extract mode: chunks per extract call (calls run in parallel)
-  max_facts: 40          # extract mode: verified facts passed to draft
+  max_facts: 64          # extract mode: verified facts passed to draft
 
 request_timeout_s: 300   # whole-request wall-clock limit
 
 eval:
-  judge_model: gpt-oss-120b      # strongest model that can run the whole eval on the free tier; a different provider from the Gemini drafters
+  judge_model: gpt-oss-120b      # if models.yaml is replaced and this id is absent (or set to "auto"), the strongest configured model is used automatically; override with JUDGE_MODEL env var
   judge_fallbacks: []
-  judge_budget_usd: 1.0          # judge calls are billed to a separate ledger, not to answer cost
+  judge_budget_usd: 5.0          # judge calls are billed to a separate ledger in run_eval, not to answer cost

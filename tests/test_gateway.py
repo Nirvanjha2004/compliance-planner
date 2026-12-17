@@ -71,11 +71,36 @@ async def test_bad_key_is_not_retried_and_falls_back(fake, build):
     assert sum(1 for _ in fake.log) == 1  # model a never produced an accepted request, b answered once
 
 
-async def test_non_json_body_and_empty_completion_are_retried(fake, build):
-    fake.set("a", faults=["bad_json", "empty"], reply="finally")
-    gw, led = build([make_cfg("a")])
-    res, _ = await run(gw, led, ["a"])
+async def test_non_json_body_and_empty_completion_are_retried_and_empty_cost_is_counted(fake, build):
+    fake.set("a", faults=["bad_json", "empty"], reply="finally", in_tokens=50, out_tokens=20)
+    gw, led = build([make_cfg("a", price=(1.0, 2.0))])
+    res, req = await run(gw, led, ["a"])
     assert res.text == "finally" and res.attempts == 3
+    # Attempt 1 ("bad_json") had no usage; Attempt 2 ("empty") AND Attempt 3 ("finally") both consumed tokens and MUST be billed
+    assert len(req.calls) == 2
+    assert req.spent == led.spent == 2 * (50 * 1 + 20 * 2)
+    assert led.input_tokens == 100 and led.output_tokens == 40
+    assert led.reserved == 0
+
+
+async def test_hanging_primary_fails_over_on_first_timeout_and_cools_for_later_steps(fake, build):
+    """SHOULD 8: When primary hangs and a backup exists, fail over after 1 timeout and skip primary on later steps."""
+    fake.set("a", always="hang")
+    fake.set("b", reply="from backup", in_tokens=20, out_tokens=10)
+    gw, led = build([make_cfg("a", timeout_s=0.08), make_cfg("b")], max_attempts=3, breaker_threshold=3)
+    req = led.open_request()
+    import time as _t
+    t0 = _t.monotonic()
+    for step in ("analyze", "extract", "draft", "verify"):
+        res = await gw.complete(step=step, chain=["a", "b"], system=SYS, user=USER, max_tokens=30,
+                                temperature=0.0, request=req)
+        assert res.model_id == "b"
+    elapsed = _t.monotonic() - t0
+    # Only step 1 waited 0.08s on 'a' once; steps 2..4 skipped 'a' via tripped breaker (< 0.25s total, not 12 x 0.08s = 0.96s)
+    assert elapsed < 0.25
+    assert [c.model for c in req.calls] == ["a", "b", "b", "b", "b"]
+    assert gw.breakers["a"].cooling()
+    assert led.reserved == 0
 
 
 async def test_all_models_failing_gives_a_clean_typed_error(fake, build):
@@ -281,3 +306,106 @@ def test_hidden_thinking_tokens_are_billed_as_output():
     assert parse_openai_usage({"prompt_tokens": 8, "completion_tokens": 1, "total_tokens": 82}) == (8, 74)
     assert parse_openai_usage({"prompt_tokens": 8, "completion_tokens": 5, "total_tokens": 13}) == (8, 5)
     assert parse_openai_usage({}) == (None, None)
+
+
+async def test_anthropic_section_4_1_v1_base_url_resolves_to_v1_messages(fake, build, tmp_path):
+    """Section 4.1 specifies `base_url: https://.../v1` for all models; Anthropic must NOT hit /v1/v1/messages."""
+    p = tmp_path / "models.yaml"
+    p.write_text("""
+models:
+  - id: claude-paid
+    api: anthropic
+    base_url: http://fake/v1
+    api_key_env: FAKE_KEY
+    model: claude-sonnet-4-20250514
+    price_per_million_tokens: {input: 3.0, output: 15.0}
+    limits: {requests_per_minute: 60, tokens_per_minute: 100000}
+""")
+    cfg = load_models(p)["claude-paid"]
+    assert cfg.max_output_tokens is None
+    fake.set("claude-sonnet-4-20250514", reply="claude ok", in_tokens=100, out_tokens=50)
+    gw, led = build([cfg])
+    res, _ = await run(gw, led, ["claude-paid"], max_tokens=4500)
+    assert res.text == "claude ok"
+
+
+async def test_openai_reasoning_and_400_param_adaptation_with_section_4_1_fields_only(tmp_path):
+    """New OpenAI models added with only section 4.1 fields work even when rejecting max_tokens and temperature."""
+    import httpx as hx
+    from planner.config import Settings
+    from planner.cost import Ledger
+    from planner.gateway import Gateway
+
+    p = tmp_path / "models.yaml"
+    p.write_text("""
+models:
+  - id: o4
+    api: openai
+    base_url: http://custom-proxy/v1
+    api_key_env: FAKE_KEY
+    model: o4-mini
+    price_per_million_tokens: {input: 1.10, output: 4.40}
+    limits: {requests_per_minute: 60, tokens_per_minute: 100000}
+  - id: custom-new
+    api: openai
+    base_url: http://custom-proxy/v1
+    api_key_env: FAKE_KEY
+    model: nubra-proprietary-reasoner
+    price_per_million_tokens: {input: 2.00, output: 8.00}
+    limits: {requests_per_minute: 60, tokens_per_minute: 100000}
+""")
+    models = load_models(p)
+    assert models["o4"].max_tokens_param == "max_completion_tokens" and models["o4"].supports_temperature is False
+
+    seen_bodies = []
+
+    def handler(request: hx.Request) -> hx.Response:
+        import json as _json
+        body = _json.loads(request.content)
+        seen_bodies.append(body)
+        if "max_tokens" in body:
+            return hx.Response(400, json={"error": {"message": "Unsupported parameter: 'max_tokens' is not supported with this model. Use 'max_completion_tokens' instead."}})
+        if "temperature" in body:
+            return hx.Response(400, json={"error": {"message": "Unsupported value: 'temperature' does not support 0.0 with this model. Only the default (1) value is supported."}})
+        assert body["max_completion_tokens"] == 4500  # not silently clamped to 2048
+        return hx.Response(200, json={"choices": [{"message": {"content": "adapted ok"}}],
+                                      "usage": {"prompt_tokens": 50, "completion_tokens": 25}})
+
+    s = Settings.from_env()
+    assert s.max_cost_per_request_usd >= 0.50  # default allows normal paid models (~$0.30/answer)
+    led = Ledger(s.total_budget_usd, s.max_cost_per_request_usd)
+    gw = Gateway(models, s, led, hx.AsyncClient(transport=hx.MockTransport(handler)))
+    res1, _ = await run(gw, led, ["o4"], max_tokens=4500)
+    assert res1.text == "adapted ok" and len(seen_bodies) == 1  # proactive for o4-mini: 0 wasted 400s
+    res2, _ = await run(gw, led, ["custom-new"], max_tokens=4500)
+    assert res2.text == "adapted ok"
+    assert models["custom-new"].max_tokens_param == "max_completion_tokens"
+    assert models["custom-new"].supports_temperature is False
+    before = len(seen_bodies)
+    await run(gw, led, ["custom-new"], max_tokens=4500)
+    assert len(seen_bodies) == before + 1  # cached adaptation: next call succeeds in 1 request
+
+
+async def test_default_budget_allows_normal_paid_model_request(fake):
+    """A ~$0.30 paid-model pipeline request (8 parallel extract calls + draft + verify) fits in default Settings."""
+    import httpx as hx
+    from planner.config import Settings
+    from planner.cost import Ledger
+    from planner.gateway import Gateway
+
+    paid = make_cfg("sonnet", api="anthropic", price=(3.0, 15.0), rpm=60, tpm=200_000)
+    paid.base_url = "http://fake/v1"
+    paid.max_output_tokens = None
+    fake.set("sonnet", reply="ok", overhead_tokens=80, out_tokens=800)
+    s = Settings()
+    led = Ledger(s.total_budget_usd, s.max_cost_per_request_usd)
+    gw = Gateway({"sonnet": paid}, s, led, hx.AsyncClient(transport=hx.ASGITransport(app=fake.app)))
+    req = led.open_request()
+    prompt = "x" * 11_000
+    await gw.complete(step="analyze", chain=["sonnet"], system=SYS, user="q" * 400, max_tokens=1200, temperature=0.0, request=req)
+    await asyncio.gather(*(gw.complete(step="extract", chain=["sonnet"], system=SYS, user=prompt,
+                                       max_tokens=2200, temperature=0.0, request=req) for _ in range(8)))
+    await gw.complete(step="draft", chain=["sonnet"], system=SYS, user=prompt, max_tokens=4500, temperature=0.0, request=req)
+    await gw.complete(step="verify", chain=["sonnet"], system=SYS, user="v" * 1200, max_tokens=1200, temperature=0.0, request=req)
+    assert 0.15 <= req.cost_usd <= s.max_cost_per_request_usd
+    assert led.reserved == 0

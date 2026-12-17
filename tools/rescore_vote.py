@@ -16,11 +16,13 @@ import yaml  # noqa: E402
 from planner.api import build_state  # noqa: E402
 from planner.cost import Ledger  # noqa: E402
 from planner.evaluation import (JUDGE_COVERAGE_SYSTEM, DiskCache, Evaluator, aggregate, load_scenarios,  # noqa: E402
-                                render_answer, score)
+                                render_answer, resolve_judge, score)
 
 
 def cov_map(out: dict) -> dict:
-    return {x.get("id"): (bool(x.get("covered")), x.get("items") if isinstance(x.get("items"), list) else None)
+    return {x.get("id"): (bool(x.get("covered")),
+                          x.get("items") if isinstance(x.get("items"), list) else None,
+                          bool(x.get("contradicted", False)))
             for x in out.get("results", []) if isinstance(x, dict)}
 
 
@@ -29,9 +31,9 @@ async def main() -> None:
     st = build_state()
     st.gateway.strict_chain = True
     st.gateway.settings.rate_fallback_wait_s = st.gateway.settings.rate_wait_max_s = 150  # wait out the per-minute cap
-    cfg = yaml.safe_load((ROOT / "config" / "app.yaml").read_text(encoding="utf-8"))["eval"]
-    chain = st.gateway.chain_for(cfg["judge_model"], cfg.get("judge_fallbacks", []))
-    ev = Evaluator(st.pipeline, chain, Ledger(1.0, 0.5), use_cache=True)  # judge cache on: repeat runs cost nothing
+    cfg = yaml.safe_load((ROOT / "config" / "app.yaml").read_text(encoding="utf-8")).get("eval", {}) or {}
+    _, chain, _ = resolve_judge(st.gateway, cfg)
+    ev = Evaluator(st.pipeline, chain, Ledger(float(cfg.get("judge_budget_usd", 5.0)), 2.0), use_cache=True)
     for path in sys.argv[1:]:
         rep = json.loads(Path(path).read_text(encoding="utf-8"))
         rows = []
@@ -51,9 +53,10 @@ async def main() -> None:
             vote = {}
             for k in kps:
                 yes = [m[k["id"]] for m in maps if k["id"] in m and m[k["id"]][0]]
-                covered = len(yes) >= 2
-                items = next((i for c, i in yes if i), None) if covered else None
-                vote[k["id"]] = (covered, items)
+                contra = sum(1 for m in maps if k["id"] in m and len(m[k["id"]]) > 2 and m[k["id"]][2]) >= 2
+                covered = len(yes) >= 2 and not contra
+                items = next((r[1] for r in yes if r[1]), None) if covered else None
+                vote[k["id"]] = (covered, items, contra)
             rows.append({**r, "score": score(s, r["answer"], r["trace"], vote, r["claim_verdicts"], ev._page_text)})
         agg = aggregate(rows)
         print(f"{rep['label']:24} single-judge {rep['aggregate']['quality']:.3f} -> 3-vote {agg['quality']:.3f}  "

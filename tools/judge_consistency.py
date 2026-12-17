@@ -14,7 +14,7 @@ sys.path.insert(0, str(ROOT / "src"))
 import yaml  # noqa: E402
 
 from planner.api import build_state  # noqa: E402
-from planner.evaluation import JUDGE_COVERAGE_SYSTEM, Evaluator, load_scenarios, render_answer  # noqa: E402
+from planner.evaluation import JUDGE_COVERAGE_SYSTEM, Evaluator, load_scenarios, render_answer, resolve_judge  # noqa: E402
 from planner.cost import Ledger  # noqa: E402
 
 
@@ -24,9 +24,9 @@ async def main() -> None:
     st = build_state()
     st.gateway.strict_chain = True
     st.gateway.settings.rate_fallback_wait_s = st.gateway.settings.rate_wait_max_s = 150  # wait out the per-minute cap
-    cfg = yaml.safe_load((ROOT / "config" / "app.yaml").read_text(encoding="utf-8"))["eval"]
-    chain = st.gateway.chain_for(cfg["judge_model"], cfg.get("judge_fallbacks", []))
-    ev = Evaluator(st.pipeline, chain, Ledger(1.0, 0.5), use_cache=False)
+    cfg = yaml.safe_load((ROOT / "config" / "app.yaml").read_text(encoding="utf-8")).get("eval", {}) or {}
+    _, chain, _ = resolve_judge(st.gateway, cfg)
+    ev = Evaluator(st.pipeline, chain, Ledger(float(cfg.get("judge_budget_usd", 5.0)), 2.0), use_cache=False)
     flips, total, rows = 0, 0, []
     for r in rep["results"]:
         if not r.get("score"):

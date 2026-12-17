@@ -1,0 +1,55 @@
+run 'task6_all28_b' split=all scenarios=28 models={'analyze': 'gemini-3.5-lite', 'extract': 'gemini-3.5-lite', 'draft': 'gemini-3.5-lite', 'verify': 'gemini-3.5-lite'} judge=gpt-oss-120b
+  s02  open_question cov=0.83 hall=0.00 $0.0063 132968ms
+  s03  not_allowed   cov=0.64 hall=0.00 $0.0052 135811ms
+  s04  amended       cov=0.80 hall=0.00 $0.0040 136077ms
+  s01  plan          cov=1.00 hall=0.00 $0.0092 190202ms
+  s05  amended       cov=1.00 hall=0.00 $0.0038 63218ms
+  s06  amended       cov=0.67 hall=0.00 $0.0027 62765ms
+  s07  amended       cov=0.50 hall=0.00 $0.0056 61704ms
+  s08  amended       cov=0.33 hall=0.00 $0.0044 71375ms
+  s09  not_allowed   cov=1.00 hall=0.00 $0.0056 126983ms
+  s10  not_allowed   cov=1.00 hall=0.00 $0.0028 123875ms
+  s11  not_allowed   cov=0.75 hall=0.00 $0.0035 190343ms
+  s12  not_allowed   cov=1.00 hall=0.00 $0.0029 134875ms
+  s13  open_question cov=0.00 hall=0.00 $0.0045 185718ms
+  s14  open_question cov=0.67 hall=0.00 $0.0028 199936ms
+  s15  plan          cov=1.00 hall=0.00 $0.0029 190875ms
+  s16  open_question cov=1.00 hall=0.00 $0.0031 232391ms
+  s17  amended       ERROR rate_limited: all models are rate limited for step 'draft': gemini-3.5-lite: rate_limit: HTTP 
+  s19  amended       ERROR rate_limited: all models are rate limited for step 'analyze': gemini-3.5-lite: rate_limit: HTT
+  s18  plan          ERROR rate_limited: all models are rate limited for step 'extract': gemini-3.5-lite: rate_limit: HTT
+  s20  plan          ERROR rate_limited: all models are rate limited for step 'analyze': gemini-3.5-lite: rate_limit: HTT
+  s21  plan          ERROR rate_limited: all models are rate limited for step 'analyze': gemini-3.5-lite: rate_limit: HTT
+  s22  amended       ERROR rate_limited: all models are rate limited for step 'analyze': gemini-3.5-lite: rate_limit: HTT
+  s23  plan          ERROR rate_limited: all models are rate limited for step 'analyze': gemini-3.5-lite: rate_limit: HTT
+  s24  not_allowed   ERROR rate_limited: all models are rate limited for step 'analyze': gemini-3.5-lite: rate_limit: HTT
+  s25  not_allowed   ERROR rate_limited: all models are rate limited for step 'analyze': gemini-3.5-lite: rate_limit: HTT
+  s26  plan          ERROR rate_limited: all models are rate limited for step 'analyze': gemini-3.5-lite: rate_limit: HTT
+  s28  open_question ERROR rate_limited: all models are rate limited for step 'analyze': gemini-3.5-lite: rate_limit: HTT
+  s27  plan          ERROR rate_limited: all models are rate limited for step 'analyze': gemini-3.5-lite: rate_limit: HTT
+
+*** INVALID RUN: 12 of 28 scenarios failed (quota or provider errors). Accuracy below counts them as 0 and must NOT be compared with other runs. ***
+
+{
+  "scenarios": 28,
+  "failed": 12,
+  "accuracy": 0.43545918367346936,
+  "hallucination_rate": 0.0,
+  "raw_unsupported_rate": 0.0,
+  "quality": 0.43545918367346936,
+  "citation_recall": 0.9739583333333334,
+  "currency_ok_rate": 0.875,
+  "open_flag_rate": 0.5,
+  "cost_per_answer_usd": 0.0043466875,
+  "cost_p95_usd": 0.009164,
+  "latency_p50_ms": 135811,
+  "latency_p95_ms": 232391,
+  "fallback_answers": 0,
+  "accuracy_by_category": {
+    "plan": 0.25,
+    "open_question": 0.5,
+    "not_allowed": 0.6275510204081632,
+    "amended": 0.4125
+  }
+}
+judge spend: {'total_budget_usd': 5.0, 'spent_usd': 0.010451, 'reserved_usd': 0.0, 'input_tokens': 31675, 'output_tokens': 9477, 'overruns': 0}

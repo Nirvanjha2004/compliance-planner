@@ -36,10 +36,11 @@ class ServerError(PlannerClientError):
 
 
 class ConnectionFailed(PlannerClientError):
-    type = "connection_failed"        # network error or client-side timeout
+    type = "connection_failed"        # network connect error before request is accepted
 
 
 ERRORS: dict[str, type[PlannerClientError]] = {
     c.type: c for c in (InvalidRequestError, BudgetExceededError, RateLimitedError, UpstreamTimeoutError,
                         UpstreamError, ServerError)}
-RETRYABLE = (RateLimitedError, UpstreamTimeoutError, UpstreamError, ConnectionFailed)
+# Timeouts (UpstreamTimeoutError / client read timeout) are NOT retried: the server already ran LLM calls, so retrying would pay twice.
+RETRYABLE = (RateLimitedError, UpstreamError, ConnectionFailed)

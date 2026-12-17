@@ -2,13 +2,14 @@ services:
   planner:
     build: .
     ports: ["8000:8000"]
-    env_file: [.env]            # copy .env.example to .env and set GROQ_API_KEY
+    env_file: [.env]            # copy .env.example to .env and set GEMINI_API_KEY and GROQ_API_KEY (or your models' keys)
     volumes:
       - ./data:/app/data        # documents live in data/documents; index and cache are written here
-      - ./config:/app/config    # edit models.yaml / selected.yaml without rebuilding
+      - ./config:/app/config    # edit models.yaml; optimize writes selected.yaml here on the host
+      - ./reports:/app/reports  # optimize writes optimize.csv and eval reports here on the host
     healthcheck:
       test: ["CMD", "python", "-c", "import urllib.request as u; u.urlopen('http://localhost:8000/healthz')"]
       interval: 15s
       timeout: 5s
-      start_period: 1800s       # first start builds the index (measured 13 minutes on a laptop CPU)
+      start_period: 1800s       # first start builds the index (~13 minutes on a laptop CPU)
       retries: 5

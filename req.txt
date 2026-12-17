@@ -1,0 +1,15 @@
+We do not tell you which model to use for which step. You design the steps of your pipeline. Your system
+then tests combinations of the configured models across those steps against your evaluation set
+and picks the cheapest combination that meets a quality bar. Testing every combination quickly
+becomes too expensive, so how you search, and how you cap the money the search spends, is part of
+the problem.
+
+optimize -- eval eval/scenarios.jsonl -- min-quality 0.8 -- budget-usd 5
+(the chosen model for each step)
+(every combination tried: quality, hallucination rate,
+cost per answer, p50/p95 latency)
+
+When we give it a different set of models, re-running optimize must adapt without code changes.
+
+-> writes config/selected.yaml
+-> writes reports/optimize.csv

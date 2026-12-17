@@ -1,0 +1,55 @@
+run 'task6_all28' split=all scenarios=28 models={'analyze': 'gemini-3.5-lite', 'extract': 'gemini-3.5-lite', 'draft': 'gemini-3.5-lite', 'verify': 'gemini-3.5-lite'} judge=gpt-oss-120b
+  s04  amended       ERROR upstream_error: step 'extract' returned invalid JSON twice
+  s03  not_allowed   cov=0.86 hall=0.00 $0.0060 137485ms
+  s01  plan          cov=1.00 hall=0.00 $0.0082 139858ms
+  s05  amended       cov=1.00 hall=0.00 $0.0044 124155ms
+  s06  amended       cov=1.00 hall=0.00 $0.0028 120827ms
+  s02  open_question cov=0.67 hall=0.00 $0.0098 260032ms
+  s07  amended       cov=1.00 hall=0.00 $0.0047 74063ms
+  s08  amended       cov=0.33 hall=0.00 $0.0039 110483ms
+  s10  not_allowed   cov=1.00 hall=0.00 $0.0029 188717ms
+  s09  not_allowed   cov=1.00 hall=0.00 $0.0051 191952ms
+  s12  not_allowed   cov=1.00 hall=0.00 $0.0030 138108ms
+  s11  not_allowed   cov=1.00 hall=0.00 $0.0040 172781ms
+  s13  open_question cov=0.50 hall=0.00 $0.0030 135922ms
+  s15  plan          cov=0.50 hall=0.00 $0.0027 179342ms
+  s14  open_question cov=1.00 hall=0.00 $0.0027 191483ms
+  s16  open_question cov=1.00 hall=0.00 $0.0030 133438ms
+  s17  amended       cov=0.50 hall=0.00 $0.0023 231968ms
+  s18  plan          cov=0.50 hall=0.00 $0.0036 182233ms
+  s19  amended       cov=0.80 hall=0.33 $0.0038 188092ms
+  s20  plan          cov=0.38 hall=0.00 $0.0066 184765ms
+  s22  amended       cov=0.67 hall=0.00 $0.0029 133233ms
+  s23  plan          cov=1.00 hall=0.00 $0.0031 128156ms
+  s21  plan          cov=0.80 hall=0.00 $0.0060 180282ms
+  s24  not_allowed   cov=0.50 hall=0.00 $0.0036 131234ms
+  s25  not_allowed   cov=0.67 hall=0.00 $0.0028 184079ms
+  s26  plan          cov=1.00 hall=0.00 $0.0038 229843ms
+  s27  plan          cov=1.00 hall=0.00 $0.0058 178375ms
+  s28  open_question cov=1.00 hall=0.00 $0.0034 184375ms
+
+*** INVALID RUN: 1 of 28 scenarios failed (quota or provider errors). Accuracy below counts them as 0 and must NOT be compared with other runs. ***
+
+{
+  "scenarios": 28,
+  "failed": 1,
+  "accuracy": 0.773767006802721,
+  "hallucination_rate": 0.009615384615384616,
+  "raw_unsupported_rate": 0.01904761904761905,
+  "quality": 0.7642431972789115,
+  "citation_recall": 0.9740740740740741,
+  "currency_ok_rate": 1.0,
+  "open_flag_rate": 1.0,
+  "cost_per_answer_usd": 0.0042227407407407404,
+  "cost_p95_usd": 0.008249,
+  "latency_p50_ms": 178375,
+  "latency_p95_ms": 231968,
+  "fallback_answers": 0,
+  "accuracy_by_category": {
+    "plan": 0.771875,
+    "open_question": 0.8333333333333334,
+    "not_allowed": 0.8605442176870748,
+    "amended": 0.6625
+  }
+}
+judge spend: {'total_budget_usd': 5.0, 'spent_usd': 0.01586, 'reserved_usd': 0.0, 'input_tokens': 49971, 'output_tokens': 13902, 'overruns': 0}

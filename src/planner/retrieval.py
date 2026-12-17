@@ -48,6 +48,11 @@ class Retriever:
             pages.setdefault((c["document"], c["page"]), []).append(c["text"])
         self.page_text = {k: "\n".join(v) for k, v in pages.items()}  # quote verification target
         self._pos = {c["chunk_id"]: i for i, c in enumerate(self.chunks)}  # chunks.jsonl is in reading order
+        self._doc_indices: dict[str, list[int]] = {}
+        self._page_chunks: dict[tuple[str, int], list[dict]] = {}
+        for idx, c in enumerate(self.chunks):
+            self._doc_indices.setdefault(c["document"], []).append(idx)
+            self._page_chunks.setdefault((c["document"], c["page"]), []).append(c)
         self.vectors = np.load(index_dir / "vectors.npy")
         self.db = sqlite3.connect(index_dir / "fts.sqlite", check_same_thread=False)
         self._embedder = None
@@ -61,6 +66,29 @@ class Retriever:
         doc = self.chunks[i]["document"]
         return [self.chunks[j] for j in range(max(0, i - n), min(len(self.chunks), i + n + 1))
                 if j != i and self.chunks[j]["document"] == doc]
+
+    def same_page(self, document: str, page: int) -> list[dict]:
+        """All chunks on `(document, page)` in reading order (captures page-bottom amendment footnotes)."""
+        return list(self._page_chunks.get((document, page), []))
+
+    def top_in_doc(self, query: str, document: str, k: int = 3) -> list[dict]:
+        """Top `k` chunks inside a specific amending/superseding document matching `query`."""
+        idxs = self._doc_indices.get(document)
+        if not idxs:
+            return []
+        with self._lock:
+            v = self._embed_query(query)
+        sims = self.vectors[idxs] @ v
+        q_toks = {t for t in re.findall(r"[a-z0-9]+", query.lower()) if t not in _STOP and len(t) > 2}
+        scored = []
+        for pos, idx in enumerate(idxs):
+            lex = 0.0
+            if q_toks:
+                c_toks = set(re.findall(r"[a-z0-9]+", self.chunks[idx]["text"].lower()))
+                lex = 0.15 * (len(q_toks & c_toks) / len(q_toks))
+            scored.append((float(sims[pos]) + lex, idx))
+        scored.sort(key=lambda x: -x[0])
+        return [self.chunks[idx] for _, idx in scored[:k]]
 
     def _embed_query(self, q: str) -> np.ndarray:
         if self._embedder is None:

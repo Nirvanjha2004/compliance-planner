@@ -21,3 +21,9 @@ not the "no interlink" half). No usable non-gold quote: s07 k3, s11 k3, s16 k2a,
 
 Effect (re-scored): measure_v2 0.712 -> 0.724, step5_complete 0.689 -> 0.731, expand1 0.675 -> 0.684,
 extract_d3flash 0.724 -> 0.751, final_test 0.567 -> 0.567.
+
+## 2026-12-17: Hardening example scenarios (s01, s02, s03) so wrong rules lose marks (SHOULD 10 / MUST 4)
+- **s01**: Added `k6a` (tech-savvy retail clients writing their own Python algos host/run the algo at their own end using a whitelisted static IP instead of the broker's cloud server, and static IP is prohibited for non-tech-savvy clients — Doc 12 p.1–2, Doc 09 p.2–3), `k6b` (mandatory tech-savvy static-IP undertaking including waiver of Exchange investor grievance recourse for algo-logic losses — Doc 12 p.2), and `governing_docs: ["12"]`; added equivalent in-force tagging pages `03 p.4`, `05 p.10`, `11 p.43, 45` to `k4`. Previously an answer falsely claiming client Python strategies must run on the broker's server still scored `0.86`; now it loses `k6a`, `k6b`, `currency_ok`, and incurs a `-0.5` contradiction penalty (`0.61`).
+- **s02**: Added equivalent in-force consolidated-circular pages `11 p.52` (`k1a`, `k1b`, `k3`, `k4`), `11 p.47, 64` (`k2`), and `12 p.1` (`k3`).
+- **s03**: Clarified `k4b` (empanelled directly by the Stock Exchanges, not by the broker, with unique vendor code — `01 p.3`, `03 p.4`, `05 p.4–5`, `11 p.64`) and added `k5` (fintech's strategies run on the broker's server using broker/vendor whitelisted IP, while non-tech-savvy retail end-users must not be given client static IPs — `03 p.6`, `05 p.15`, `09 p.2–3`, `12 p.1–2`) and `governing_docs: ["12"]`.
+- **Contradiction penalty (`src/planner/evaluation.py`)**: `JUDGE_COVERAGE_SYSTEM` and `score()` now mark `contradicted: true` whenever an answer states the opposite of an expected key point, deducting `0.5` key points in addition to zeroing that key point.
