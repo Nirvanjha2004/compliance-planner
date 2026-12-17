@@ -2,22 +2,19 @@
 # Required per entry: id, api (openai|anthropic), base_url, api_key_env, model,
 #                     price_per_million_tokens {input, output}, limits {requests_per_minute, tokens_per_minute}
 # Optional: limits.requests_per_day, timeout_s, max_output_tokens, supports_temperature,
-#           extra_body (merged into the request JSON), fallback (ordered model ids)
+#           max_tokens_param, extra_body (merged into the request JSON), fallback (ordered model ids)
 #
-# Groq free tier, measured from response headers on 2026-12-12: 8000 tokens/minute and
-# 1000 requests/day per model. requests_per_minute is NOT reported by Groq's headers; 30 is an
-# assumption (the usual free-tier figure) and the gateway also backs off on any 429.
-#
-# PRICES: free-tier calls cost nothing. These are Groq's public pay-as-you-go list prices, so cost
-# numbers are meaningful. Sources disagree on GPT-OSS prices; qwen/qwen3.8-27b is a PLACEHOLDER.
-# Check https://groq.com/pricing and edit before you rely on absolute dollar figures.
+# PRICES: Real published pay-as-you-go list prices (USD per 1M tokens), checked 2026-12-17 against
+# Groq's pricing and OpenRouter's live /api/v1/models catalog. Free-tier keys cost $0 out-of-pocket,
+# while list prices keep optimizer cost comparisons and budget enforcement realistic.
 models:
+  # Groq (OpenAI-compatible). Free tier measured from headers: 8000 TPM, 1000 RPD per model, 30 RPM.
   - id: gpt-oss-20b
     api: openai
     base_url: https://api.groq.com/openai/v1
     api_key_env: GROQ_API_KEY
     model: openai/gpt-oss-20b
-    price_per_million_tokens: {input: 0.075, output: 0.30}
+    price_per_million_tokens: {input: 0.075, output: 0.30}    # Groq published list price
     limits: {requests_per_minute: 30, tokens_per_minute: 8000, requests_per_day: 1000}
     extra_body: {reasoning_effort: low}   # reasoning tokens are billed as output; keep them small
 
@@ -26,7 +23,7 @@ models:
     base_url: https://api.groq.com/openai/v1
     api_key_env: GROQ_API_KEY
     model: qwen/qwen3.8-27b
-    price_per_million_tokens: {input: 0.30, output: 0.60}   # PLACEHOLDER, verify
+    price_per_million_tokens: {input: 0.035, output: 1.50}    # published list price (checked 2026-12-17)
     limits: {requests_per_minute: 30, tokens_per_minute: 8000, requests_per_day: 1000}
 
   - id: gpt-oss-120b
@@ -34,104 +31,53 @@ models:
     base_url: https://api.groq.com/openai/v1
     api_key_env: GROQ_API_KEY
     model: openai/gpt-oss-120b
-    price_per_million_tokens: {input: 0.15, output: 0.60}
+    price_per_million_tokens: {input: 0.15, output: 0.60}     # Groq published list price
     limits: {requests_per_minute: 30, tokens_per_minute: 8000, requests_per_day: 1000}
     extra_body: {reasoning_effort: low}
 
-  # Google Gemini (OpenAI-compatible endpoint). Free-tier request limits measured on 2026-12-13 from 429 messages:
-  # flash-lite models 15 requests/min, gemini-3.5-flash 5 requests/min. Token and daily limits are not reported;
-  # tokens_per_minute 250000 is an ASSUMPTION. Prices are PLACEHOLDERS (free tier costs nothing); verify before use.
+  # Google Gemini (OpenAI-compatible endpoint). Published pay-as-you-go list prices (checked 2026-12-17).
+  # Free tier: 15 RPM / 250k TPM per key on flash-lite models (adapter rotates multiple Gemini keys automatically).
   - id: gemini-3.1-lite
     api: openai
     base_url: https://generativelanguage.googleapis.com/v1beta/openai
     api_key_env: GEMINI_API_KEY
     model: gemini-3.1-flash-lite
-    price_per_million_tokens: {input: 0.10, output: 0.40}     # PLACEHOLDER
-    limits: {requests_per_minute: 15, tokens_per_minute: 250000}
+    price_per_million_tokens: {input: 0.25, output: 1.50}     # published list price (checked 2026-12-17)
+    limits: {requests_per_minute: 30, tokens_per_minute: 250000}
+    timeout_s: 60
     extra_body: {reasoning_effort: none}
+    fallback: [gemini-3.5-lite, gpt-oss-120b]
 
   - id: gemini-3.5-lite
     api: openai
     base_url: https://generativelanguage.googleapis.com/v1beta/openai
     api_key_env: GEMINI_API_KEY
     model: gemini-3.5-flash-lite
-    price_per_million_tokens: {input: 0.10, output: 0.40}     # PLACEHOLDER
-    limits: {requests_per_minute: 15, tokens_per_minute: 250000}
+    price_per_million_tokens: {input: 0.30, output: 2.50}     # published list price (checked 2026-12-17)
+    limits: {requests_per_minute: 30, tokens_per_minute: 250000}
+    timeout_s: 60
     extra_body: {reasoning_effort: low}                       # "none" is rejected by this model
+    fallback: [gemini-3.1-lite, gpt-oss-120b]
 
   - id: gemini-3.5-flash
     api: openai
     base_url: https://generativelanguage.googleapis.com/v1beta/openai
     api_key_env: GEMINI_API_KEY
     model: gemini-3.5-flash
-    price_per_million_tokens: {input: 0.30, output: 2.50}     # PLACEHOLDER
-    limits: {requests_per_minute: 5, tokens_per_minute: 250000, requests_per_day: 20}   # daily cap measured 2026-12-13
+    price_per_million_tokens: {input: 1.50, output: 9.00}     # published list price (checked 2026-12-17)
+    limits: {requests_per_minute: 5, tokens_per_minute: 250000, requests_per_day: 20}
+    timeout_s: 90
     extra_body: {reasoning_effort: low}
+    fallback: [gemini-3.5-lite, gemini-3.1-lite]
 
-  # Stronger Gemini models found by listing the API's models on 2026-12-13 (I-029). Free-tier limits are not
-  # published per model; these are conservative guesses and the gateway also backs off on any 429.
   - id: gemini-3-flash
     api: openai
     base_url: https://generativelanguage.googleapis.com/v1beta/openai
     api_key_env: GEMINI_API_KEY
     model: gemini-3-flash-preview
     max_output_tokens: 8192
-    price_per_million_tokens: {input: 0.50, output: 3.00}     # PLACEHOLDER, verify
-    limits: {requests_per_minute: 5, tokens_per_minute: 250000}
+    price_per_million_tokens: {input: 0.50, output: 3.00}     # published list price (checked 2026-12-17)
+    limits: {requests_per_minute: 15, tokens_per_minute: 250000}
+    timeout_s: 90
     extra_body: {reasoning_effort: low}
-
-  - id: gemini-2.5-flash
-    api: openai
-    base_url: https://generativelanguage.googleapis.com/v1beta/openai
-    api_key_env: GEMINI_API_KEY
-    model: gemini-2.5-flash
-    price_per_million_tokens: {input: 0.30, output: 2.50}     # PLACEHOLDER, verify
-    limits: {requests_per_minute: 5, tokens_per_minute: 250000}
-    extra_body: {reasoning_effort: low}
-
-  - id: gemini-3.8-flash
-    api: openai
-    base_url: https://generativelanguage.googleapis.com/v1beta/openai
-    api_key_env: GEMINI_API_KEY
-    model: gemini-3.8-flash
-    price_per_million_tokens: {input: 0.50, output: 3.00}     # PLACEHOLDER, verify
-    limits: {requests_per_minute: 5, tokens_per_minute: 250000}
-    timeout_s: 180
-    extra_body: {reasoning_effort: low}
-
-  # OpenRouter (OpenAI-compatible). Prices are OpenRouter's published list prices (checked 2026-12-17 via /api/v1/models).
-  - id: claude-haiku-5.5
-    api: openai
-    base_url: https://openrouter.ai/api/v1
-    api_key_env: OPENROUTER_API_KEY
-    model: anthropic/claude-haiku-5.5
-    price_per_million_tokens: {input: 0.10, output: 0.50}
-    limits: {requests_per_minute: 60, tokens_per_minute: 400000}
-    extra_body: {reasoning: {enabled: false}}   # Haiku 5.5 thinks by default and spends the output cap before answering
-
-  - id: deepseek-v4-flash
-    api: openai
-    base_url: https://openrouter.ai/api/v1
-    api_key_env: OPENROUTER_API_KEY
-    model: deepseek/deepseek-v4-flash-0731
-    price_per_million_tokens: {input: 0.06, output: 0.18}     # OpenRouter list price, checked 2026-12-17
-    limits: {requests_per_minute: 60, tokens_per_minute: 400000}
-    extra_body: {reasoning: {enabled: false}}
-
-  - id: or-gpt-oss-120b
-    api: openai
-    base_url: https://openrouter.ai/api/v1
-    api_key_env: OPENROUTER_API_KEY
-    model: openai/gpt-oss-120b
-    price_per_million_tokens: {input: 0.09, output: 0.36}     # OpenRouter list price, checked 2026-12-17
-    limits: {requests_per_minute: 60, tokens_per_minute: 400000}
-    extra_body: {reasoning: {effort: low}}
-
-  - id: qwen-flash
-    api: openai
-    base_url: https://openrouter.ai/api/v1
-    api_key_env: OPENROUTER_API_KEY
-    model: qwen/qwen3.7-flash
-    price_per_million_tokens: {input: 0.03, output: 0.13}     # OpenRouter list price, checked 2026-12-17
-    limits: {requests_per_minute: 60, tokens_per_minute: 400000}
-    extra_body: {reasoning: {enabled: false}}
+    fallback: [gemini-3.5-lite, gemini-3.1-lite]

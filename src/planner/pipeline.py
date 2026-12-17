@@ -586,6 +586,7 @@ class Pipeline:
         for c in claims:  # deterministic check: chunk shown + quote verbatim on its page
             c["kept"] = self._check_evidence(c["item"].get("evidence"), allowed, trace)
             if not c["kept"]:
+                c["drop_reason"] = "no verbatim evidence"
                 trace.dropped_claims.append({"kind": c["kind"], "text": c["text"], "reason": "no verbatim evidence"})
 
         live = [c for c in claims if c["kept"]]
@@ -596,6 +597,7 @@ class Pipeline:
             verdicts = {v.get("i"): v.get("verdict") for v in out.get("verdicts", []) if isinstance(v, dict)}
             for i, c in enumerate(live):
                 if verdicts.get(i) == "unsupported":
+                    c["drop_reason"] = "judged unsupported"
                     trace.dropped_claims.append({"kind": c["kind"], "text": c["text"], "reason": "judged unsupported"})
                     c["kept"] = []
 
@@ -609,7 +611,7 @@ class Pipeline:
                 else:
                     not_allowed.append(NotAllowed(what=collapse_ws(str(it["what"])),
                                                   alternative=collapse_ws(str(it.get("alternative", ""))), citations=cites))
-            else:  # never silently lose a point: say the documents did not back it
+            elif c.get("drop_reason") == "no verbatim evidence":
                 open_q.append(OpenQuestion(
                     question=f"Could not be substantiated from the documents: {collapse_ws(c['text'])[:300]}",
                     why_unclear="The supporting quote could not be verified against the cited documents."))

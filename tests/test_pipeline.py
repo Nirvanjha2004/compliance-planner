@@ -156,6 +156,7 @@ async def test_claims_judged_unsupported_are_dropped(make_app):
     pipe, gw, led, _ = make_app(scripted_fake(verify="unsupported"))
     out, trace = await pipe.run(SCENARIO, led.open_request())
     assert out.plan == [] and out.not_allowed == [] and len(trace.dropped_claims) == 2
+    assert not any("Could not be substantiated" in q.question for q in out.open_questions)
 
 
 async def test_partial_verdict_is_kept(make_app):

@@ -1,3 +1,6 @@
 combo_id,analyze_model,extract_model,draft_model,verify_model,stage,n_scenarios,accuracy,hallucination_rate,quality,cost_per_answer,p50_ms,p95_ms,search_cost_usd,cache_hit_rate,decision
-d7ed3056,deepseek-v4-flash,deepseek-v4-flash,deepseek-v4-flash,deepseek-v4-flash,full,17,0.3531,0.0538,0.3346,0.004931,34780,45099,0.056928,0.0,invalid
-6d96d4d2,qwen-flash,qwen-flash,qwen-flash,qwen-flash,full,17,,,,,,,0,,skipped_budget
+e430b7d2,gemini-3.5-lite,gemini-3.5-lite,gemini-3.5-lite,gemini-3.5-lite,full,17,0.8139,0.0,0.8139,0.018012,37845,59303,0.0,1.0,anchor
+b6cbcf9a,gemini-3.5-lite,gemini-3.1-lite,gemini-3.5-lite,gemini-3.5-lite,screen,6,0.8595,0.0,0.8595,0.018073,32583,44656,0.009463,0.212,screened
+b6cbcf9a,gemini-3.5-lite,gemini-3.1-lite,gemini-3.5-lite,gemini-3.5-lite,full,17,0.87,0.0,0.87,0.01598,24952,61797,0.171556,0.133,best
+d2fd0168,gemini-3.5-lite,gemini-3.1-lite,gemini-3.1-lite,gemini-3.5-lite,screen,6,0.0,0.0,0.0,nan,,,0.021833,0.0,invalid
+b6cbcf9a,gemini-3.5-lite,gemini-3.1-lite,gemini-3.5-lite,gemini-3.5-lite,test,11,0.0,0.0,0.0,nan,,,0.162867,0.0,validation

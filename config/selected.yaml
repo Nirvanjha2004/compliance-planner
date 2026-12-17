@@ -1,25 +1,27 @@
-baseline_cost_per_answer: 0.003364
-below_bar: false
-budget_exhausted: false
-cost_per_answer: 0.003364
-dev_quality: 0.8018
-evaluations: 6
-generated_at: '2026-12-15T06:14:53+00:00'
-grid_size: 81
-min_quality: 0.8
-models_config_hash: 7b8f16307d781075
-search_spend_usd: 0.2521
+# Written by `python -m planner.optimize`. The service reads `steps`; the rest is the evidence.
 steps:
   analyze:
+    model: gemini-3.5-lite
     fallbacks: []
-    model: deepseek-v4-flash
-  draft:
-    fallbacks: []
-    model: deepseek-v4-flash
   extract:
+    model: gemini-3.1-lite
+    fallbacks:
+    - gemini-3.5-lite
+  draft:
+    model: gemini-3.5-lite
     fallbacks: []
-    model: deepseek-v4-flash
   verify:
+    model: gemini-3.5-lite
     fallbacks: []
-    model: deepseek-v4-flash
+min_quality: 0.8
+dev_quality: 0.87
 test_quality: null
+cost_per_answer: 0.01598
+baseline_cost_per_answer: 0.018012
+below_bar: false
+budget_exhausted: false
+search_spend_usd: 0.3661
+evaluations: 5
+grid_size: 16
+models_config_hash: 19c02e9aa7c9cf29
+generated_at: '2026-12-17T11:44:21+00:00'

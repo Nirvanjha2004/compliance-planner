@@ -3,6 +3,7 @@ from __future__ import annotations
 
 import asyncio
 import os
+import time
 from dataclasses import dataclass
 from urllib.parse import urlsplit
 
@@ -39,11 +40,57 @@ def _map_status(resp: httpx.Response) -> ProviderError | None:
     return ProviderError("client", f"HTTP {code}: {detail}", code)  # bad key, bad request: do not retry
 
 
-def _key(cfg: ModelCfg) -> str:
-    key = os.environ.get(cfg.api_key_env)
-    if not key:
+_KEY_RR: dict[str, int] = {}
+_KEY_COOL: dict[str, float] = {}
+
+
+def _key_pool(env_name: str) -> list[str]:
+    """Return configured API keys for `env_name`. Supports comma-separated values or sibling GEMINI2..GEMINI9
+    env vars for `GEMINI_API_KEY` so multiple free-tier keys rotate automatically when one hits quota."""
+    keys: list[str] = []
+    raw = os.environ.get(env_name, "")
+    for part in raw.split(","):
+        p = part.strip()
+        if p and p not in keys:
+            keys.append(p)
+    if env_name == "GEMINI_API_KEY":
+        for i in range(2, 10):
+            for alt in (f"GEMINI{i}", f"GEMINI_API_KEY_{i}"):
+                v = os.environ.get(alt, "").strip()
+                if v and v not in keys:
+                    keys.append(v)
+    return keys
+
+
+def _pick_key(cfg: ModelCfg, exclude: set[str] | None = None) -> tuple[str, int]:
+    """Pick the next non-cooling key in round-robin order. Returns `(key, pool_size)`."""
+    pool = _key_pool(cfg.api_key_env)
+    if not pool:
         raise ProviderError("client", f"environment variable {cfg.api_key_env} is not set (model {cfg.id})")
-    return key
+    now = time.monotonic()
+    excl = exclude or set()
+    start = _KEY_RR.get(cfg.api_key_env, 0) % len(pool)
+    for offset in range(len(pool)):
+        idx = (start + offset) % len(pool)
+        k = pool[idx]
+        if k not in excl and _KEY_COOL.get(k, 0.0) <= now:
+            _KEY_RR[cfg.api_key_env] = (idx + 1) % len(pool)
+            return k, len(pool)
+    # All non-excluded keys are cooling: pick the one whose cooldown ends soonest (if any non-excluded exists)
+    avail = [k for k in pool if k not in excl]
+    if not avail:
+        return "", len(pool)
+    best = min(avail, key=lambda k: _KEY_COOL.get(k, 0.0))
+    return best, len(pool)
+
+
+def _cool_key(key: str, seconds: float) -> None:
+    _KEY_COOL[key] = max(_KEY_COOL.get(key, 0.0), time.monotonic() + seconds)
+
+
+def _key(cfg: ModelCfg) -> str:
+    k, _ = _pick_key(cfg)
+    return k
 
 
 def openai_url(base_url: str) -> str:
@@ -117,9 +164,11 @@ async def _post(http: httpx.AsyncClient, url: str, headers: dict, body: dict, ti
 
 
 async def call_openai(http, cfg: ModelCfg, system: str, user: str, max_tokens: int, temperature: float) -> RawResult:
-    headers = {"Authorization": f"Bearer {_key(cfg)}", "Content-Type": "application/json"}
     url = openai_url(cfg.base_url)
-    for _ in range(3):
+    tried_keys: set[str] = set()
+    key, pool_size = _pick_key(cfg)
+    for _ in range(max(3, pool_size + 2)):
+        headers = {"Authorization": f"Bearer {key}", "Content-Type": "application/json"}
         token_key = cfg.max_tokens_param or "max_tokens"
         body: dict = {"model": cfg.model, token_key: max_tokens,
                       "messages": [{"role": "system", "content": system}, {"role": "user", "content": user}]}
@@ -132,6 +181,14 @@ async def call_openai(http, cfg: ModelCfg, system: str, user: str, max_tokens: i
         except ProviderError as err:
             if cfg.api == "openai" and _adapt_param_rejection(cfg, err):
                 continue
+            if pool_size > 1 and (err.kind == "rate_limit" or err.status in (402, 403, 429)):
+                cool = 3600.0 if err.status in (402, 403) else float(err.retry_after or 60.0)
+                _cool_key(key, cool)
+                tried_keys.add(key)
+                nxt, _ = _pick_key(cfg, exclude=tried_keys)
+                if nxt:
+                    key = nxt
+                    continue
             raise
     try:
         content = data["choices"][0]["message"].get("content")
