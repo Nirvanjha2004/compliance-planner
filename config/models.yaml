@@ -126,3 +126,12 @@ models:
     price_per_million_tokens: {input: 0.09, output: 0.36}     # OpenRouter list price, checked 2026-12-17
     limits: {requests_per_minute: 60, tokens_per_minute: 400000}
     extra_body: {reasoning: {effort: low}}
+
+  - id: qwen-flash
+    api: openai
+    base_url: https://openrouter.ai/api/v1
+    api_key_env: OPENROUTER_API_KEY
+    model: qwen/qwen3.7-flash
+    price_per_million_tokens: {input: 0.03, output: 0.13}     # OpenRouter list price, checked 2026-12-17
+    limits: {requests_per_minute: 60, tokens_per_minute: 400000}
+    extra_body: {reasoning: {enabled: false}}

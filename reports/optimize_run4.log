@@ -1,0 +1,8 @@
+optimize: 4 steps ['analyze', 'extract', 'draft', 'verify']; bar 0.8; budget $0.06; dev 17 scenarios, test 11
+preflight:
+  usable: ['deepseek-v4-flash', 'qwen-flash']; judge: or-gpt-oss-120b
+anchor: every step on deepseek-v4-flash
+  [invalid] full {'analyze': 'deepseek-v4-flash', 'extract': 'deepseek-v4-flash', 'draft': 'deepseek-v4-flash', 'verify': 'deepseek-v4-flash'}: 10 of 17 scenarios failed (quota or provider error)
+anchor: every step on qwen-flash
+  [budget] not starting full evaluation of 6d96d4d2: 0.0569 of 0.06 spent
+optimize failed: the budget is too small for even one full evaluation

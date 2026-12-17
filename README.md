@@ -12,7 +12,8 @@ Design and decisions: `SPEC.md`. Precedence rules: `docs/precedence.md`. Inciden
 
 ```bash
 cp .env.example .env
-# Fill in GEMINI_API_KEY and GROQ_API_KEY in .env for the shipped config/models.yaml
+# Fill in OPENROUTER_API_KEY (the shipped config/selected.yaml uses deepseek-v4-flash on OpenRouter) in .env;
+# GEMINI_API_KEY / GROQ_API_KEY are only needed if you select those models in config/models.yaml
 # (or set whichever api_key_env variables your own config/models.yaml entries use).
 # Ensure the 16 documents are in data/documents/.
 
@@ -29,7 +30,7 @@ curl -s http://localhost:8000/v1/plan -H "content-type: application/json" \
 ### Without Docker (Local Virtual Environment)
 
 ```bash
-cp .env.example .env            # set GEMINI_API_KEY and GROQ_API_KEY (or your models' keys)
+cp .env.example .env            # set OPENROUTER_API_KEY (or your own models' keys)
 python -m venv .venv
 
 # Activate on Linux / macOS:

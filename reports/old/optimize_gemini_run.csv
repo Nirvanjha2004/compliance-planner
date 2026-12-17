@@ -1,0 +1,7 @@
+combo_id,analyze_model,extract_model,draft_model,verify_model,stage,n_scenarios,accuracy,hallucination_rate,quality,cost_per_answer,p50_ms,p95_ms,search_cost_usd,cache_hit_rate,decision
+a877e727,gemini-3-flash,gemini-3-flash,gemini-3-flash,gemini-3-flash,full,17,0.0,0.0,0.0,nan,,,0.037692,0.0,invalid
+6a949819,qwen-27b,qwen-27b,qwen-27b,qwen-27b,full,17,0.4069,0.0781,0.3728,0.002755,499185,678449,0.057105,0.0,invalid
+e430b7d2,gemini-3.5-lite,gemini-3.5-lite,gemini-3.5-lite,gemini-3.5-lite,full,17,0.8018,0.0,0.8018,0.003364,120561,130383,0.070433,0.092,best
+5257ed2c,gemini-3.5-lite,gpt-oss-20b,gemini-3.5-lite,gemini-3.5-lite,screen,6,0.3095,0.0,0.3095,0.001069,132156,363671,0.01048,0.261,dropped
+eb1986a2,gemini-3.5-lite,gemini-3.5-lite,gpt-oss-20b,gemini-3.5-lite,screen,6,0.35,0.0588,0.3083,0.003078,111704,113402,0.006638,0.818,invalid
+e430b7d2,gemini-3.5-lite,gemini-3.5-lite,gemini-3.5-lite,gemini-3.5-lite,rerun,17,0.6426,0.0185,0.6132,0.003535,123436,147317,0.069602,0.0,invalid

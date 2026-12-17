@@ -41,6 +41,7 @@ SCREEN_N = 6          # scenarios in the screening subset
 MARGIN = 0.05         # a cheaper candidate may score this far below the current best on the screen and still be tried in full
 CLIMB_EPS = 0.02      # below the bar, a candidate must beat the best by this much to replace it
 NOISE_BAND = 0.02     # a winner this close to the bar is re-run once before the decision
+DEFAULT_EST_PER_ANSWER = 0.02   # USD per answer assumed before anything has been measured (override: OPTIMIZE_EST_PER_ANSWER_USD)
 BUDGET_SAFETY = 1.3   # an evaluation must fit in the remaining budget with this much headroom
 
 
@@ -155,7 +156,7 @@ class Searcher:
         return hashlib.sha1(json.dumps([a[s] for s in self.steps]).encode()).hexdigest()[:8]
 
     def _affordable(self, n_scenarios: int, a: dict | None = None) -> bool:
-        per = self.spent() / self.scenarios_run if self.scenarios_run else 0.02
+        per = self.spent() / self.scenarios_run if self.scenarios_run else float(os.environ.get("OPTIMIZE_EST_PER_ANSWER_USD", DEFAULT_EST_PER_ANSWER))
         if a is not None:
             screen_key = (tuple(a[s] for s in self.steps), "screen", False)
             if (so := self.seen.get(screen_key)) is not None and so.n > 0 and so.spend_usd > 0:
