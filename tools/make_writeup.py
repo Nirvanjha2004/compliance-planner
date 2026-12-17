@@ -171,7 +171,7 @@ s += bullets(["<b>25 real parallel requests (reports/http_load_real.md):</b> 19 
               "<b>Reasoning models</b> (Haiku 5.5; gpt-oss as judge) spend the output cap thinking and return empty text; reasoning is switched off per model in models.yaml and the judge cap was raised."])
 s += section("7", "How to run")
 s += [Preformatted("docker compose up --build        # first start indexes the documents (~13 min)\npip install ./client               # the Python client\npython -m pytest tests -q          # 129 tests, fake provider, no API key\npython tools/run_eval.py --label x --split dev   # evaluation", ParagraphStyle("pre", parent=code, spaceAfter=4)),
-      P("Full commit history is kept unsquashed; API keys live only in a git-ignored .env. Details: README.md, docs/journey.md, docs/incidents.md.", small)]
+      P("Example answers (s01-s03, 122 of 122 quotes verified on the cited pages): docs/example_answers.md. Full commit history is kept unsquashed; API keys live only in a git-ignored .env. Details: README.md, docs/journey.md, docs/incidents.md.", small)]
 doc = BaseDocTemplate(str(Path(__file__).resolve().parent.parent / "docs" / "writeup.pdf"), pagesize=A4, leftMargin=M, rightMargin=M,
                       topMargin=12 * mm, bottomMargin=13 * mm, title="Compliance Planner - write-up", author="")
 doc.addPageTemplates([PageTemplate(id="p", frames=[Frame(M, 13 * mm, FW, Hh - 25 * mm, leftPadding=0, rightPadding=0, topPadding=0, bottomPadding=0)], onPage=page)])

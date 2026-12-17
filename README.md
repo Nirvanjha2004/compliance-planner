@@ -152,6 +152,11 @@ python tools/run_scenarios.py --out reports/example_scenarios.json
 python tools/eval_retrieval.py
 ```
 
+### Latest result (final setup: `deepseek-v4-flash` on every step via OpenRouter)
+
+All 28 scenarios, 0 failures: **accuracy 0.805, quality 0.762**, hallucination 4.7%, $0.0048 per answer, latency p50 37 s / p95 69 s (`reports/eval_ds_all28_final_all.json`). Quality is below the 0.8 bar; the judge was OpenRouter `gpt-oss-120b`, single vote (set `JUDGE_MODEL=or-gpt-oss-120b`). `config/selected.yaml` is set by hand for this run, not written by `optimize`.
+Answers to the 3 example scenarios (s01-s03) from this setup, with all 122 citation quotes checked against the cited pages: `docs/example_answers.md` (regenerate with `python tools/example_answers.py reports/eval_ds_all28_final_all.json`). Real 25-request load test: `reports/http_load_real.md` (`python tools/loadtest_real.py --n 25`).
+
 ### Benchmark & Metric Definitions
 `eval/scenarios.jsonl` contains **28 scenarios** (`17` dev + `11` test): `8` plain compliance plans, `8` amended/superseded circular conflicts, `7` `not_allowed` scenarios, and `5` genuinely unsettled `open_question` scenarios. Each scenario specifies expected key points and gold `(document, page)` citations verified against the 16 documents.
 
